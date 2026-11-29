@@ -60,11 +60,19 @@ ghcr.io/open-webui/open-webui:vX.Y.Z-ollama
 :::
 
 :::info 图像设置迁移到图像连接
-引擎、模型、API URL、密钥、ComfyUI 工作流及 AUTOMATIC1111 的图像环境变量（如 `IMAGE_GENERATION_ENGINE`、`IMAGES_OPENAI_API_*`、`COMFYUI_*` 和 `IMAGE_EDIT_*` 等）仅在首次启动时读取。此次启动会将现有图像生成和编辑设置及这些变量迁移成名为 OpenAI、Gemini、ComfyUI 或 AUTOMATIC1111 的图像连接。独立的编辑后端会带有 ` (edit)` 后缀，迁移后的连接向所有用户开放。此后不再读取这些变量。若设置 `ENABLE_PERSISTENT_CONFIG=false`，则每次启动都会重新迁移。在 **Settings > Images**（管理员区域）管理连接。参见[图像生成和编辑](/features/chat-conversations/image-generation-and-editing)。`ENABLE_IMAGE_GENERATION`、`ENABLE_IMAGE_EDIT` 和 `ENABLE_IMAGE_PROMPT_GENERATION` 仍然有效。
+引擎、模型、API URL、密钥、ComfyUI 工作流及 AUTOMATIC1111 的图像环境变量（如 `IMAGE_GENERATION_ENGINE`、`IMAGES_OPENAI_API_*`、`COMFYUI_*` 和 `IMAGE_EDIT_*` 等）仅在首次启动时读取。此次启动会将现有图像生成和编辑设置及这些变量迁移成名为 OpenAI、Gemini、ComfyUI 或 AUTOMATIC1111 的图像连接。独立的编辑后端会带有 ` (edit)` 后缀，迁移后的连接向所有用户开放。此后不再读取这些变量。若设置 `ENABLE_PERSISTENT_CONFIG=false`，则每次启动都会重新迁移。在 **设置 > 图像与视频**（管理员区域）管理连接。参见[图像生成和编辑](/features/chat-conversations/image-generation-and-editing)。`ENABLE_IMAGE_GENERATION`、`ENABLE_IMAGE_EDIT` 和 `ENABLE_IMAGE_PROMPT_GENERATION` 仍然有效。
 :::
 
 :::info 竞技场模型转换为路由模型
 竞技场模型现为[路由模型](/features/administration/router-models)。首次启动会把现有竞技场模型转换为默认策略为**随机**的路由模型，以保留盲测功能。已经关闭的竞技场模型转换后仍为关闭。如果竞技场模型从所有模型中抽取，或排除了部分模型，转换时会根据首次启动时已连接的模型生成固定列表。将以后连接的模型手动添加到[默认模型](/features/administration/router-models#default-models)中。只含一个模型的竞技场仍可使用，但不再隐藏回答所用模型，因为**随机**至少需要两个默认模型。启用**竞技场模型**且尚未添加任何竞技场模型时使用的内置**竞技场模型**不会转换。要保留盲测功能，请创建一个使用**随机**策略且有两个或更多默认模型的路由模型。带有**竞技场模型**选项的**评测**设置标签页已移除，改为在管理区域的**设置 > 模型**中管理。系统不再读取 `ENABLE_EVALUATION_ARENA_MODELS`。`EVALUATION_ARENA_MODELS` 由 [`ROUTER_MODELS`](/reference/env-configuration#router_models) 取代，后者使用不同的 [JSON 结构](/features/administration/router-models#set-them-up-from-the-environment)，因此使用 `EVALUATION_ARENA_MODELS` 的部署需迁移至 `ROUTER_MODELS`。
+:::
+
+:::info 终端连接更名为机器
+终端连接现在称为机器。现有连接及其访问授权会保留。API 客户端应使用 `/api/v1/machines` 替代 `/api/v1/terminals`，并使用 `/api/v1/configs/machines` 替代 `/api/v1/configs/terminal_servers`。旧路径已移除。环境变量 `TERMINAL_SERVER_CONNECTIONS`、`TERMINAL_PROXY_HEADERS` 和 `AIOHTTP_CLIENT_TIMEOUT_TERMINAL` 仍分别作为 [`MACHINE_CONNECTIONS`](/reference/env-configuration#machine_connections)、`MACHINE_PROXY_HEADERS` 和 `AIOHTTP_CLIENT_TIMEOUT_MACHINE` 的旧名称生效。
+:::
+
+:::info v0.13.5 将聊天消息迁移到独立表
+首次启动 v0.13.5 时，系统会将所有聊天的消息迁移到 `chat_message` 表。每批迁移 100 个聊天，并在日志中记录进度。大型实例的迁移需要一段时间。如果迁移中断，下次启动时会接着迁移剩余聊天。请先备份数据库，并同时更新共享该数据库的所有实例。
 :::
 
 :::info v0.12.1 为 SCIM 用户添加登录记录

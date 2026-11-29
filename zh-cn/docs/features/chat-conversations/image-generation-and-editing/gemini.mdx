@@ -24,13 +24,13 @@ Open WebUI 也支持通过 **Google AI Studio API**（也称 **Gemini API**）�
 
 ### 配置 Open WebUI {#configuring-open-webui}
 
-1. 在 Open WebUI 中前往**设置** > **图像**（管理员区域），添加连接。
+1. 在 Open WebUI 中前往**设置** > **图像与视频**（管理员区域），添加连接。
 2. 将**连接类型**设为 **Gemini**。
 3. 将 **URL** 设为 `https://generativelanguage.googleapis.com/v1beta`。
 4. 输入你的 Google AI Studio [API 密钥](https://aistudio.google.com/api-keys)。
 5. 在 **Model IDs** 中添加要用的[Imagen 模型](https://ai.google.dev/gemini-api/docs/imagen#model-versions)或 [Gemini 模型](https://ai.google.dev/gemini-api/docs/image-generation)。
 6. 打开**高级**，将**端点方法**设为与模型对应的值：Imagen 使用 `predict`，Gemini 使用 `generateContent`。
-7. 设置**访问控制**并点击**保存**。未授予访问权限时，只有管理员能使用该连接。
+7. 点击**访问**，选择可使用该连接的用户或群组，然后点击**保存**。未授予访问权限时，只有管理员能使用该连接。
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';

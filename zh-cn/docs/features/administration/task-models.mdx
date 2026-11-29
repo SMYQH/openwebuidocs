@@ -99,7 +99,7 @@ title: "任务模型"
 
 **Web Search Query Generation** 只在开启 Web 搜索时才会显示。
 
-图像提示词生成改为在 **Settings > Images**（管理员区域） 中关闭（[`ENABLE_IMAGE_PROMPT_GENERATION`](/reference/env-configuration#enable_image_prompt_generation)）。
+图像提示词生成改为在 **设置 > 图像与视频**（管理员区域） 中关闭（[`ENABLE_IMAGE_PROMPT_GENERATION`](/reference/env-configuration#enable_image_prompt_generation)）。
 
 :::tip 硬件较弱时
 优先关闭自动补全。它会在用户输入时触发，任务模型太慢会让输入框响应迟缓。
@@ -109,7 +109,7 @@ title: "任务模型"
 
 ## 修改提示词 {#changing-the-prompts}
 
-大多数任务的提示词位于 **Generation** 下，默认留空，即使用内置提示词。知识检索与 Web 搜索共用 **Query Generation Prompt**。**Image Prompt Generation Prompt** 位于 Generation 下，但对应开关在 Images 标签页中。**Context Compaction Prompt** 位于 **Chat** 下。[环境变量配置参考的 Tasks 章节](/reference/env-configuration#tasks)列出了每个内置提示词的完整文本及其支持的占位符。
+大多数任务的提示词位于 **Generation** 下，默认留空，即使用内置提示词。知识检索与 Web 搜索共用 **Query Generation Prompt**。**Image Prompt Generation Prompt** 位于 Generation 下，但对应开关在图像与视频标签页中。**Context Compaction Prompt** 位于 **Chat** 下。[环境变量配置参考的 Tasks 章节](/reference/env-configuration#tasks)列出了每个内置提示词的完整文本及其支持的占位符。
 
 保存在这些字段中的提示词会原样发送，只有字段为空时才会使用内置提示词。升级 Open WebUI 不会改动已保存的提示词，因此保存了自己文本的实例，或通过对应环境变量（例如 `TITLE_GENERATION_PROMPT_TEMPLATE`）设置提示词的实例，在内置提示词改变之后仍会继续发送该文本。
 

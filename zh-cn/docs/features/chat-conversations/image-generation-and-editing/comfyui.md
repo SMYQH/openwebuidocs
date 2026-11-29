@@ -29,13 +29,13 @@ Open WebUI 通常在 Docker 中运行，因此容器需要通过 `host.docker.in
 
 该功能会使用语言模型，根据你的初始输入自动生成更详细、更有创意的提示词，从而提升图像生成效果。它仅适用于旧版函数调用（Legacy function calling）；在默认的 Native 模式下，模型调用工具时会自行编写提示词。
 
-**图像提示词生成**开关位于**设置 > 图像**（管理员区域）的**旧版**区域。
+**图像提示词生成**开关位于**设置 > 图像与视频**（管理员区域）的**旧版**区域。
 
 若要自定义用于生成提示词的模板，请前往 **Settings > Interface**（管理员区域），在 **Generation** 部分。
 
 ## 创建图像（Image Generation） {#create-image-image-generation}
 
-1. 在 Open WebUI 中前往**设置** > **图像**（管理员区域），开启**图像生成**。
+1. 在 Open WebUI 中前往**设置** > **图像与视频**（管理员区域），开启**图像生成**。
 2. 添加连接，将**连接类型**设为 **ComfyUI**。
 3. 在 **URL** 中输入运行中的 ComfyUI 实例的地址（例如 `http://host.docker.internal:8188/`），然后点击旁边的验证图标。连接成功时会显示提示。Open WebUI 还会连接该地址的 `/ws` 建立 WebSocket，因此 ComfyUI 前方的任何代理都必须放行 WebSocket 升级。
 4. 如果 ComfyUI 实例需要 API 密钥，请在密钥字段输入。
@@ -78,7 +78,7 @@ Open WebUI 通常在 Docker 中运行，因此容器需要通过 `host.docker.in
     :::
 
 8. 将 **Model IDs** 留空可使用工作流中设定的模型，也可添加模型名称供选择。建议的名称来自上一次验证：来自被映射为 Model 的节点（它的第一个名称中含 `_name` 的输入，例如 `ckpt_name` 或 `unet_name`）；若没有映射 Model 节点，则来自 CheckpointLoaderSimple 的检查点，因此在映射节点后需要重新验证。**高级**下的**图像尺寸**和**步数**是可选默认值。不设置图像尺寸时，ComfyUI 收到的是 512x512。已映射的 Seed 节点每次请求都会得到新的随机种子。
-9. 设置**访问控制**并点击**保存**。未授予访问权限时，只有管理员能使用该连接。
+9. 点击**访问**，选择可使用该连接的用户或群组，然后点击**保存**。未授予访问权限时，只有管理员能使用该连接。
 
 ![使用 ComfyUI 在聊天中生成图片的截图。](/images/image-generation-and-editing/comfyui-create-image-in-chat.png)
 
@@ -90,7 +90,7 @@ Open WebUI 通常在 Docker 中运行，因此容器需要通过 `host.docker.in
 
 Open WebUI 同样支持通过 ComfyUI 进行图像编辑，从而修改已有图片。
 
-1. 在**设置** > **图像**（管理员区域）中开启**图像编辑**。
+1. 在**设置** > **图像与视频**（管理员区域）中开启**图像编辑**。
 2. 在同一连接的 **Edit Workflow** 区域上传为图像编辑设计的工作流，导出方式与生成工作流相同。
 3. 映射工作流节点。图像编辑包含五个参数，其默认值与生成参数不同：
 

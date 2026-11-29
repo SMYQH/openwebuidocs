@@ -105,9 +105,9 @@ title: "URL 参数"
 ### 11. **设置深链** {#11-settings-deep-link}
 
 - **说明**：`settings` 参数会在指定标签页上打开设置对话框，随后把自己从 URL 中移除
-- **如何设置**：使用用户标签页 id（`general`、`interface`、`notifications`、`shortcuts`、`personalization`、`audio`、`data_controls`、`usage`、`archived_chats`、`account`、`about`），或以 `admin:<tab>` 形式使用管理员标签页（`general`、`authentication`、`interface`、`connections`、`models`、`subagents`、`integrations`、`apps`、`documents`、`audio`、`images`、`videos`、`web`、`code-execution`、`pipelines`、`analytics`、`evaluations`、`db`）
+- **如何设置**：使用用户标签页 ID（`general`、`interface`、`notifications`、`shortcuts`、`personalization`、`audio`、`data_controls`、`usage`、`archived_chats`、`account`、`about`），或以 `admin:<tab>` 形式使用管理员标签页（`general`、`authentication`、`interface`、`connections`、`models`、`subagents`、`integrations`、`documents`、`web`、`audio`、`images`、`code-execution`、`pipelines`、`analytics`、`evaluations`、`db`）。应用位于 `admin:integrations`，视频设置位于 `admin:images`。如果标签页 ID 不存在，则打开**通用**标签页。
 - **示例**：`/?settings=admin:documents`
-- **行为**：对话框会在该标签页上打开。非管理员打开 `admin:` 链接时，会改为显示常规（General）标签页。
+- **行为**：对话框会在该标签页上打开。非管理员打开 `admin:` 链接时，会改为显示通用（General）标签页。
 
 ### 12. **新建便签** {#12-new-note}
 

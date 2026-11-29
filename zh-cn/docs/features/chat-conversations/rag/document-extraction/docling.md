@@ -187,6 +187,8 @@ Open WebUI 会把你填写的 Docling Parameters 值原样作为 multipart 表�
 
 ## 故障排查 {#troubleshooting}
 
+Open WebUI 将每个文件作为后台任务发送给 docling-serve。它先将文件提交到 `/v1/convert/file/async`，然后每隔 2 秒查询 `/v1/status/poll/<task_id>`，直到任务完成，最后从 `/v1/result/<task_id>` 获取结果。你使用的 docling-serve 版本及其前方的代理都必须提供这三条路径。
+
 ### "Task result not found. Please wait for a completion status." {#task-result-not-found-please-wait-for-a-completion-status}
 
 **原因：** 使用了多个 Uvicorn worker，而任务存储又是内存级别。
@@ -199,7 +201,7 @@ Open WebUI 会把你填写的 Docling Parameters 值原样作为 multipart 表�
 
 **解决方案：** 在 docling-serve 环境变量中加入 `DOCLING_SERVE_ENABLE_REMOTE_SERVICES=true`。
 
-### `/v1alpha/convert/file` 返回 404 Not Found {#404-not-found-on-v1alphaconvertfile}
+### `/v1/convert/file/async` 返回 404 Not Found {#404-not-found-on-v1convertfileasync}
 
 **原因：** 使用了过旧版本的 docling-serve 或 Open WebUI。
 

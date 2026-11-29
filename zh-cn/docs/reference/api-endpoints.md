@@ -64,6 +64,8 @@ curl -X POST https://open-webui.example.com/api/v1/models/model/delete \
 
 **背景图片以数据形式随行。** 模型的背景会以文件形式存储在实例上，因此 `export` 会读取该文件并以 `background_image_data`（一个 `data:image/...;base64,...` URI）的形式放入记录中，同时将 `meta.background_image_url` 设为 `null`。`import` 则反向处理：解码该 data URI，在目标实例上重新上传为文件，并把新的文件 URL 写回 `meta`。这使导出的模型可以在实例之间移植。编写脚本时有两个值得注意的结果：导出一个背景文件已丢失的模型会使整个请求以 `400` 失败；超出限制（5 MiB、2500 万像素、PNG/JPEG/WebP/GIF）的图片会在导入时被拒绝。
 
+**头像图片也会随导出数据一起迁移。** 当 `meta.profile_image_url` 指向当前实例上的文件时，`export` 会将其替换成 `data:image/...;base64,...` URI。如果无法读取该文件，导出的头像值为 `null`，请求仍会成功。
+
 **语音头像以引用的形式随行。** [语音头像](/features/chat-conversations/chat-features/voice-mode#voice-avatars) 及其动画始终以文件形式保存在源实例上，导出时只会带上它们的文件 ID。导入或同步一个头像或动画文件在目标实例上缺失或不可访问的模型时，请求会失败并返回 `403`（`Avatar or animation file is not accessible. Upload it again.`）。请先在目标实例上上传头像。
 
 **版本控制、代码驱动的工作流：**

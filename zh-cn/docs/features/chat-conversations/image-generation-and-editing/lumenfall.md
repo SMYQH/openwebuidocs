@@ -16,12 +16,12 @@ Open WebUI 还支持通过 [Lumenfall](https://lumenfall.ai) 生成图像。这�
 
 ### 配置图像生成 {#configuring-image-generation}
 
-1. 在 Open WebUI 中前往**设置** > **图像**（管理员区域），添加连接。
+1. 在 Open WebUI 中前往**设置** > **图像与视频**（管理员区域），添加连接。
 2. 将**连接类型**设为**兼容 OpenAI**（Lumenfall 使用与 OpenAI 相同的语法）。
 3. 将 **URL** 设为 `https://api.lumenfall.ai/openai/v1`，并输入 Lumenfall API 密钥。
 4. 在 **Model IDs** 中添加要使用的模型，例如 `gemini-3.1-flash-image`、`gpt-image-2` 或 `flux.2-max`。可访问 [lumenfall.ai/models](https://lumenfall.ai/models) 查看所有模型。
 5. 可选：打开**高级**并设置**图像尺寸**，例如 `1024x1024`。支持的尺寸取决于模型。
-6. 设置**访问控制**并点击**保存**。未授予访问权限时，只有管理员能使用该连接。
+6. 点击**访问**，选择可使用该连接的用户或群组，然后点击**保存**。未授予访问权限时，只有管理员能使用该连接。
 
 ### 配置图像编辑 {#configuring-image-editing}
 

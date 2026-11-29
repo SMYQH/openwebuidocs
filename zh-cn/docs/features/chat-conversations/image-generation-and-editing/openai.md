@@ -14,11 +14,11 @@ Open WebUI 支持通过 **OpenAI API** 生成和编辑图像，也支持 Azure O
 
 ### 配置 Open WebUI {#configuring-open-webui}
 
-1. 在 Open WebUI 中前往**设置** > **图像**（管理员区域），添加连接。
+1. 在 Open WebUI 中前往**设置** > **图像与视频**（管理员区域），添加连接。
 2. 将**连接类型**设为**兼容 OpenAI**，将 **URL** 设为 `https://api.openai.com/v1`，并输入 API 密钥。
 3. 将 **Model IDs** 留空可使用 `gpt-image-2`，也可添加要提供的模型，例如 `gpt-image-1.5`。
 4. 可选：打开**高级**并设置**图像尺寸**。GPT-Image 模型接受 `auto`、`1024x1024`、`1536x1024` 或 `1024x1536`。
-5. 设置**访问控制**并点击**保存**。未授予访问权限时，只有管理员能使用该连接。
+5. 点击**访问**，选择可使用该连接的用户或群组，然后点击**保存**。未授予访问权限时，只有管理员能使用该连接。
 
 ### Azure OpenAI {#azure-openai}
 

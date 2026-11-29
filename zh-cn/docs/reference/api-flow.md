@@ -175,7 +175,7 @@ curl -X POST https://<host>/api/v1/chats/new \
 
 :::note
 
-顶层的 `messages[]` 数组是为旧客户端保留的扁平列表，仅当缺少 `history.messages{}` 时才读取。`history.messages{}` 对象是权威结构。它是以消息 ID 为键的字典，前端通过 `parentId` 和 `childrenIds` 构建对话树。
+顶层的 `messages[]` 数组是为旧客户端保留的扁平列表，仅当缺少 `history.messages{}` 时才读取，响应中始终不包含该数组。`history.messages{}` 对象是权威结构。它是以消息 ID 为键的字典，前端通过 `parentId` 和 `childrenIds` 构建对话树。
 
 :::
 

@@ -1002,7 +1002,7 @@ open-webui serve --port 9999
 
 - 类型：`int`（字节）
 - 默认值：未设置（无限制）
-- 描述：内联 `data:image/...;base64,...` 头像的最大字节长度。该共享的头像校验器会在保存时拒绝更长的 data URI，适用于用户头像和模型图标。可用它来限制超大内联图片导致的 Postgres/Redis 膨胀（以及更慢的模型列表响应）。仅限制 `data:` URI；`http(s)` 头像 URL 和内建静态路径不受影响。限制按 base64 编码后的字符串长度计算（比原始图片大约大三分之一），因此 `262144`（256 KiB）大约对应 190 KiB 的实际图片。未设置（默认）时内联图片无上限。**启动时读取一次——不是 `ConfigVar`，无法在管理面板中修改。**
+- 描述：内联 `data:image/...;base64,...` 头像的最大字节长度。该共享的头像校验器会在保存时拒绝更长的 data URI，适用于以 `data:` URI 提交的用户头像和模型图标。在模型编辑器中选择的图标会保存为文件，因此不受此限制。可用它来限制超大内联图片导致的 Postgres/Redis 膨胀（以及更慢的模型列表响应）。仅限制 `data:` URI；`http(s)` 头像 URL 和内建静态路径不受影响。限制按 base64 编码后的字符串长度计算（比原始图片大约大三分之一），因此 `262144`（256 KiB）大约对应 190 KiB 的实际图片。未设置（默认）时内联图片无上限。**启动时读取一次——不是 `ConfigVar`，无法在管理面板中修改。**
 
 
 #### `CHAT_RESPONSE_STREAM_DELTA_CHUNK_SIZE` {#chat\_response\_stream\_delta\_chunk\_size}
@@ -3987,7 +3987,7 @@ Open WebUI 的 Qdrant 客户端兼容 1.19 至 1.21 版本的 Qdrant 服务器�
 
 - 类型：`bool`
 - 默认值：`False`
-- 描述：尽可能使用 gRPC 接口。
+- 描述：尽可能使用 gRPC 接口。当 [`QDRANT_URI`](#qdrant_uri) 以 `https://` 开头时，gRPC 连接使用 TLS。以 `http://` 开头时，使用明文连接。
 
 :::info
 
@@ -4620,7 +4620,7 @@ Open WebUI 会向 `/marker` 端点发起请求，而 Datalab 的 API 参考文�
 
 - 类型：`str`
 - 默认值：`local`
-- 描述：`local` 会把每个文件发送到 [`MINERU_API_URL`](#mineru_api_url) 上自托管的 MinerU 服务器并等待结果。Open WebUI 会检测该服务器运行的是 MinerU 3.x、4.0 还是 4.1，并使用对应的接口，因此三者都可用。`cloud` 使用 MinerU 的托管服务，它会批量上传文件并轮询结果，需要 [`MINERU_API_KEY`](#mineru_api_key)。
+- 描述：`local` 会把每个文件发送到 [`MINERU_API_URL`](#mineru_api_url) 上自托管的 MinerU 服务器并等待结果。Open WebUI 会检测该服务器运行的是 MinerU 3.x、4.0 还是 4.1，并使用对应的接口，因此三者都可用。`cloud` 使用 MinerU 的托管服务，它会批量上传文件并轮询结果，需要 [`MINERU_API_KEY`](#mineru_api_key)。对于 PDF，Open WebUI 使用 MinerU 提供的页面数据按页拆分文本，因此引用会显示页码，并在相应页打开 PDF。自托管的 MinerU 4.0 服务器会将每个文件作为一个完整文档返回，因此引用没有页码。页码是在提取文件时确定的，v0.13.5 之前提取的文件需要重新处理才会显示页码。
 - 持久化：这是一个 `ConfigVar` 变量。
 
 #### `MINERU_API_URL` {#mineru\_api\_url}
@@ -6831,7 +6831,7 @@ Strictly return in JSON format:
 
 ### 图像生成 {#image-creation}
 
-图像后端在 **Admin Settings > Images** 中配置为图像连接。参见[图像生成和编辑](/features/chat-conversations/image-generation-and-editing#set-up-a-connection)。
+图像后端在 **管理设置 > 图像与视频** 中配置为图像连接。参见[图像生成和编辑](/features/chat-conversations/image-generation-and-editing#set-up-a-connection)。
 
 
 #### `IMAGE_AUTO_SIZE_MODELS_REGEX_PATTERN` {#image\_auto\_size\_models\_regex\_pattern}

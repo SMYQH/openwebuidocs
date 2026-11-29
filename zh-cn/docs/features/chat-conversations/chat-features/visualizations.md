@@ -19,7 +19,13 @@ title: "可视化"
 
 ## 更改指令 {#change-the-instructions}
 
-模型收到的工具指令决定它何时绘制以及如何绘制。管理员可在**设置 > 界面 > 可视化提示词**（管理员区域）中改写指令，也可设置 [`VISUALIZATION_PROMPT_TEMPLATE`](/reference/env-configuration#visualization_prompt_template)。留空时使用默认值。
+模型收到的工具指令决定何时以及如何绘制可视化。管理员可以在**设置 > 界面**（管理员区域）的**工具**部分找到最后一项**可视化提示词**，在此修改指令，也可以设置 [`VISUALIZATION_PROMPT_TEMPLATE`](/reference/env-configuration#visualization_prompt_template)。留空时使用默认值。该字段只在管理员设置的**界面**标签页中显示。个人设置的**界面**标签页没有该字段。
+
+## 未显示可视化时 {#if-nothing-renders}
+
+- 确认当前聊天所用模型已开启**可视化**。该功能默认关闭，每个模型有自己的开关。
+- 确认该模型使用原生函数调用，并启用了**内置工具**能力。
+- 只有模型调用 `render_visualization` 时才会绘制可视化。回复中以纯文本输出的 SVG 或 HTML 不会渲染为可视化。
 
 ## 隔离和安全 {#isolation-and-security}
 

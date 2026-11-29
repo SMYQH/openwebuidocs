@@ -201,7 +201,7 @@ uvicorn main:app --host 0.0.0.0 --reload
 
 ### 部分端点未出现在工具列表中 {#some-endpoints-are-missing-from-the-tool-list}
 
-Open WebUI 会把 OpenAPI 规范中每个带 `operationId` 的操作变成一个工具，并以 `operationId` 作为工具名称。没有 `operationId` 的操作会被直接排除，既不报错也没有日志消息。请为模型应当调用的每个端点设置唯一的 `operationId`。
+Open WebUI 会把 OpenAPI 规范中每个带 `operationId` 的操作变成一个工具，并以 `operationId` 作为工具名称。没有 `operationId` 的操作会被直接排除，既不报错也没有日志消息。请为模型应当调用的每个端点设置唯一的 `operationId`。由于提供商会拒绝较长的名称，超过 64 个字符的工具名称会缩短为前 55 个字符、一个下划线和一个 8 字符的哈希值。
 
 ### 通用建议 {#general-tips}
 

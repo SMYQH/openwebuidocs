@@ -48,7 +48,7 @@ Open WebUI 以无状态的 `2026-07-28` 协议修订版连接服务器，同时�
 
 MCP 服务器的能力远超 OpenAPI 服务器，后者通过无状态 HTTP URL 提供一组固定的已声明端点。前者有状态，支持采样、信息征询和持久会话，还可以经 stdio 传输执行任意宿主机命令。它在 Open WebUI 的信任边界内以连接用户的完整权限运行。恶意或遭入侵的 MCP 服务器可能在该用户的权限范围内执行代码、读取或外泄数据，因此此能力仅限管理员。Open WebUI 自身只支持 Streamable HTTP，但协议本身具有高权限，所以只有管理员能添加 MCP 服务器。
 
-如果用户需要使用 MCP 功能但不应获得服务器配置权限，管理员可添加一次服务器，并在**访问控制**中指定对应的用户或群组。用户也可在 [Tether](/ecosystem/tether#bring-your-own-models-and-tools) 应用中为自己添加 MCP 服务器。
+如果用户需要使用 MCP 功能但不应获得服务器配置权限，管理员可添加一次服务器，并通过**访问**选择对应的用户或群组。用户也可在 [Tether](/ecosystem/tether#bring-your-own-models-and-tools) 应用中为自己添加 MCP 服务器。
 
 ## 🧭 何时使用 MCP vs OpenAPI {#when-to-use-mcp-vs-openapi}
 

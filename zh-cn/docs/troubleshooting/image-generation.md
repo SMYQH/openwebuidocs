@@ -8,11 +8,11 @@ title: "图像生成"
 ### 常见问题 {#general-issues}
 
 - **图像没有生成**（请求生成图像却没有得到图像，或聊天中出现报错）：
-    - 检查 **设置** > **图像**（管理员区域）中的**图像**设置，确认“图像生成”已切换为**开启**。
+    - 检查 **设置** > **图像与视频**（管理员区域）中的**图像**设置，确认“图像生成”已切换为**开启**。
     - 确认消息输入框的 **+** 菜单中 **图像** 开关已打开。在任何函数调用模式下，不开启它就不会发生任何与图像相关的行为。
     - 确认模型在 **工作区** > **模型** > **编辑**中具备**图像生成**能力，并且你的角色拥有**图像生成**功能权限。
-    - 在 **Settings** > **Images**（管理员区域）打开连接，检查其 **URL** 和密钥，然后点击 URL 旁的验证图标。
-    - 确认连接已启用，开启了 **Generate** 能力，并且 **Access Control** 包含该用户。未列入连接访问名单的非管理员用户看不到其模型。
+    - 在 **设置** > **图像与视频**（管理员区域）打开连接，检查其 **URL** 和密钥，然后点击 URL 旁的验证图标。
+    - 确认连接已启用，开启了 **Generate** 能力，并且已在**访问**中为该用户授予权限。未列入连接访问名单的非管理员用户看不到其模型。
     - 确认所选模型在后端服务中可用并已加载（例如查看 ComfyUI 或 Automatic1111 控制台是否有活动日志）。
     - **Azure OpenAI**：如果你看到 `[ERROR: azure-openai error: Unknown parameter: 'response_format'.]`，请确认使用的是 `2025-04-01-preview` 或更高版本的 API 版本。
 
@@ -20,7 +20,7 @@ title: "图像生成"
     - 填写 **URL**，然后重新保存。
     - 如果 **Additional Parameters** 或 **Headers** 中的 JSON 无效，系统会显示 `Invalid JSON format for Parameters` 或 `Headers must be a valid JSON object` 并拒绝保存。修正或清空相应字段后，重新保存。
 
-- **连接未显示**（**Settings** > **Images**（管理员区域）只显示 **Image Generation** 和 **Image Edit** 开关）：
+- **连接未显示**（**设置** > **图像与视频**（管理员区域）只显示 **Image Generation** 和 **Image Edit** 开关）：
     - **Image Generation** 或 **Image Edit** 开启时，会显示 **Manage Image Connections** 和 **Default Models**。
 
 - **只提供一个图像模型，或使用了错误的模型**：
@@ -71,7 +71,7 @@ title: "图像生成"
 
 ### 环境变量与配置 {#environment-variables--configuration}
 
-在 **Settings** > **Images**（管理员区域）管理图像连接。
+在 **设置** > **图像与视频**（管理员区域）管理图像连接。
 
 #### 通用图像生成 {#general-image-generation}
 
