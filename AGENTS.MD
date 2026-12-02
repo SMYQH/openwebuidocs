@@ -2,7 +2,7 @@
 
 > AGENTS.MD (this document) is time-sensitive. Agent assistants **must** update this document synchronously as the project evolves. See Section 8.
 > Do not blindly trust this document; content may be out of date.
-> Current document snapshot `Git Commit Hash`: `8bdc771`, `Commit` timestamp: `2026-11-30T07:26:21+08:00`
+> Current document snapshot `Git Commit Hash`: `0c31b31`, `Commit` timestamp: `2026-12-02T21:25:33+08:00`
 
 ---
 

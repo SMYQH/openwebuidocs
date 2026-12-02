@@ -3,29 +3,35 @@
 ## en-us Source Version
 
 - **Repo**: `en-us` (submodule)
-- **Git commit**: `0a57905629ffca6fb44600d5ef76b5cd73386bc6`
+- **Git commit**: `f2ec3299fadb1a6206a5384290641652dd39088a`
 - **Branch**: `main`
-- **Snapshot date**: 2026-11-30
+- **Snapshot date**: 2026-12-02
 
 ## Translation Progress Overview
 
 | Metric | Value |
 | --- | --- |
-| en-us source files (.md/.mdx) | 412 |
-| zh-cn files (.md/.mdx) | 412 |
+| en-us source files (.md/.mdx) | 413 |
+| zh-cn files (.md/.mdx) | 413 |
 | en-us `_category_.json` | 43 |
 | zh-cn `_category_.json` | 43 |
-| File coverage | **100%** (all 412 en-us documents have corresponding zh-cn translations) |
-| Semantic review | **38/38 changed pairs passed**. Review covered all sections, using prior bilingual evidence for unchanged sections. The checker validated the installed pairs and configuration hashes. |
-| Strict checker audit | **455/455 pairs** with 0 errors, 0 warnings, 15 notes, and 47 exact exceptions. |
+| File coverage | **100%** (all 413 en-us documents have corresponding zh-cn translations) |
+| Semantic review | **13/13 changed pairs passed**. Review covered every section. The checker validated the installed pairs and configuration hashes. |
+| Strict checker audit | **456/456 pairs** with 0 errors, 0 warnings, 15 notes, and 47 exact exceptions. |
 | Verbatim code blocks | No hard code-preservation errors. The HAProxy and Nginx Proxy Manager fence repairs were reviewed against upstream. |
 | Upstream inline code spans preserved | No unwaived hard preservation errors. Review signals and exact exceptions remain; this is not a universal preservation certification. |
 | Explicit heading IDs matching upstream | No hard heading-structure failures. The reviewed HAProxy repair restored a heading hidden by upstream fence markup. |
 | Untranslated English prose | No unwaived language warnings. Leftover English `endpoint` wording was normalized to the project terminology (`端点`, `API 端点`, `基础 API 端点`), and the `终结点` variant was replaced. |
-| Production build | **Passed on 2026-11-30** with Node.js 24.15.0 and zero broken links, anchors, Markdown links, or duplicate routes. The build generated 390 routed documentation pages. Local sitemap synchronization skips runs without `DOMAIN`. |
-| Checker behaviour tests | **185 tests passed on 2026-11-30**, including diagnostic terminology and selective review reuse. |
+| Production build | **Passed on 2026-12-02** with Node.js 24.15.0 and zero broken links, anchors, Markdown links, or duplicate routes. The build generated 391 routed documentation pages. Local sitemap synchronization skips runs without `DOMAIN`. |
+| Checker behaviour tests | **185 tests passed on 2026-12-02**, including diagnostic terminology and selective review reuse. |
 
 Workflow: [semantic review](.agents/skills/translation-semantic-review/SKILL.md) is separate from the [Python checker](.agents/skills/translation-checker/SKILL.md), which owns the scripts, tests, config, provider helpers, and ignored local artifacts. Changes to either document beyond line endings expire its exact exceptions. `scripts/restamp_exceptions.py` re-binds the surviving exceptions and reports findings that need a manual decision.
+
+### 2026-12-02 Sync through `f2ec3299`
+
+- Added a Dragonfly integration tutorial and linked it from the Redis and scaling guides.
+- Documented how automations use a shared machine configured for their folder and how Functions post inbox announcements.
+- Updated the plugin guides for loading and stream hooks, reserved arguments, frontmatter, Valves, Filter stages, Pipe model lists, and event callbacks and payloads.
 
 ### 2026-11-30 Sync through `0a579056`
 
