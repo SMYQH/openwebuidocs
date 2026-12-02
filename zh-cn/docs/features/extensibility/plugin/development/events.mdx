@@ -26,7 +26,9 @@ Open WebUI 的插件架构不仅仅是处理输入和产生输出——**它还�
 
 ### 原生 Python Tools & Functions {#native-python-tools--functions}
 
-对于直接在 Open WebUI 中使用 `__event_emitter__` 和 `__event_call__` 辅助函数定义的原生 Python Tools 和 Functions，事件**完全可用**。
+直接在 Open WebUI 中定义的原生 Python Tools 和 Functions 可以通过 `__event_emitter__` 和 `__event_call__` 辅助函数使用**全部事件**。如果调用缺少聊天、消息或会话 ID 对应的键，这两个辅助函数均为 `None`。调用前请用 `if __event_emitter__:` 检查。直接调用 API 端点 `/api/chat/completions` 时仍会收到这两个辅助函数，它们发送的事件只会显示在打开对应聊天的浏览器中。
+
+模型在[频道](/features/channels)中回复时，只有 `files` 和 `chat:message:error` 事件会生效。`status`、`message`、`replace`、`source`、`embeds` 和 `notification` 等其他事件类型都会被丢弃。
 
 ### 外部工具（OpenAPI 与 MCP） {#external-tools-openapi--mcp}
 
@@ -138,6 +140,10 @@ if isinstance(result, dict) and result.get("error"):
 | `chat:message:delta`,<br/>`message`          | 将内容追加到当前消息                                  | `{content: "text to append"}`                                                                          |
 | `chat:message`,<br/>`replace`                | 完全替换当前消息内容                                  | `{content: "replacement text"}`                                                                              |
 | `chat:message:files`,<br/>`files`            | 设置或覆盖消息文件（用于上传或输出）                  | `{files: [...]}`                                                                                     |
+| `chat:message:embeds`,<br/>`embeds`          | 将 [Rich UI](#embeds-or-chatmessageembeds) 嵌入附加到消息 | `{embeds: [...], replace: bool}` |
+| `chat:message:error` | 将消息标记为失败并显示错误 | `{error: {content: "..."}}` |
+| `chat:message:follow_ups` | 设置消息下方的后续建议 | `{follow_ups: ["...", "..."]}` |
+| `chat:reload` | 从服务器重新加载当前打开的聊天 | 忽略 |
 | `chat:title`                                 | 设置（或更新）聊天会话标题                            | 标题字符串本身                                                                                       |
 | `chat:tags`                                  | 告知浏览器重新加载该聊天的标签                        | 会被忽略。请先把标签写入数据库，然后再发出事件                                                       |
 | `source`,<br/>`citation`                     | 添加来源/引用，或代码执行结果                         | 代码请参见 [下方。](/features/extensibility/plugin/development/events#source-or-citation-and-code-execution) |
@@ -506,7 +512,7 @@ result = await __event_call__(
     }
 )
 
-if result:  # or check result contents
+if result is True:
     await __event_emitter__({
         "type": "notification",
         "data": {"type": "success", "content": "User confirmed operation."}
@@ -517,6 +523,8 @@ else:
         "data": {"type": "warning", "content": "User cancelled."}
     })
 ```
+
+用户确认时返回 `True`，取消时返回 `False`。连接中断或超时时会返回含有 `error` 键的字典。Python 会把这种字典当作真值，因此应与 `True` 比较，避免使用 `if result:`。
 
 ---
 
@@ -567,7 +575,7 @@ result = await __event_call__(
 
 #### 选择输入 {#select-input}
 
-若想提供一组固定选项而不是自由文本，请在数据载荷中传入 `"input": {"type": "select", "options": ["a", "b"]}`。取消对话框时返回的是 `false` 而不是字符串，因此使用该值之前请先判断。
+若要提供固定选项，请在数据载荷中传入 `"input": {"type": "select", "options": ["a", "b"]}`。与所有 `input` 对话框一样，取消时会返回布尔值 `False`。使用返回值前请先检查用户是否已取消。
 
 ### `execute`（同时适用于 `__event_call__` 和 `__event_emitter__`） {#execute-works-with-both-\_\_event\_call\_\_-and-\_\_event\_emitter\_\_}
 
@@ -777,7 +785,8 @@ response = await __event_call__({
     }
 })
 
-# response is the raw string the user typed
+# response is the string the user typed, False if they cancelled,
+# or a dict with an "error" key if the browser disconnected or the call timed out
 ```
 
 ### 问：`__event_call__` 可用哪些事件类型？ {#q-what-event-types-are-available-for-\_\_event\_call\_\_}
@@ -1011,7 +1020,7 @@ Pipe、Tool 或 Action 的执行 **没有超时限制**。你的代码可以运�
 | `execute`（通过 `__event_call__`） | 使用 `sio.call()`，等待客户端响应，超时后返回一个错误字典 |
 | `execute`（通过 `__event_emitter__`） | 只发出不等待——**不会报错**，但如果没有浏览器连接，JS 可能不会运行 |
 
-`confirmation` 和 `input` 通过 `__event_call__` 调用，需要浏览器已处于连接状态。如果标签页被关闭，会话就没了，因此这次调用会立即返回 `{"error": "Client session disconnected."}`。在已保存的聊天中，如果对话框打开期间连接中断，调用会等待最多 60 秒，等用户重新打开该聊天，然后再次显示对话框。如果标签页只是处于不活跃状态，调用会等待 [`WEBSOCKET_EVENT_CALLER_TIMEOUT`](/reference/env-configuration#websocket_event_caller_timeout)。该变量默认未设置，因此会无限等待；把它设为秒数，一旦超时，调用会返回 `{"error": "Event call timed out. The browser tab may be inactive or closed."}`。两种情况都不会抛出异常，所以请检查返回值而不要依赖 `try`/`except`；另外要注意，超时并不会断开浏览器会话：作答较慢的用户仍然可以被再次提示。
+`confirmation` 和 `input` 通过 `__event_call__` 调用，需要浏览器保持连接。如果标签页已经关闭，会话已断开，调用会立即返回 `{"error": "Client session disconnected."}`。在已保存的聊天或临时聊天中，如果对话框打开期间连接中断，调用最多等待 60 秒。用户重新打开该聊天后会再次看到对话框。如果标签页只是处于非活动状态，调用会按 [`WEBSOCKET_EVENT_CALLER_TIMEOUT`](/reference/env-configuration#websocket_event_caller_timeout) 等待。该变量默认未设置，因此会无限等待。将它设置为秒数后，超时会返回 `{"error": "Event call timed out. The browser tab may be inactive or closed."}`。两种情况都不会抛出异常，请检查返回值，不要依赖 `try`/`except`。超时后浏览器会话仍保持连接，因此可以再次提示作答较慢的用户。
 
 `execute` 更灵活：当它通过 `__event_emitter__` 使用时，它会在不等待响应的情况下发出，所以关闭标签页时不会报错（不过如果没有浏览器在监听，JS 也不会执行）。因此，在你不需要返回值的 `execute` 调用里，`__event_emitter__` 更安全——尤其是在 iOS PWA 的文件下载场景中，双向通道可能会报 `"TypeError: Load failed"`。
 

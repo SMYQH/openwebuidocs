@@ -84,7 +84,7 @@ WEBSOCKET_MANAGER=redis
 
 请让 [`ENABLE_WEBSOCKET_SUPPORT`](/reference/env-configuration#enable_websocket_support) 保持默认值 `true`。
 
-Open WebUI 使用的是普通 Redis 命令，因此像 [**Valkey**](/tutorials/integrations/valkey) 或 **Dragonfly** 这样的 Redis 协议服务器用同样的设置也能工作。两者都不在 Open WebUI 的测试范围内。请使用较新的版本，并让 Dragonfly 以独立模式运行，因为它的集群模式不具备实时更新所依赖的发布/订阅能力。
+Open WebUI 使用的是普通 Redis 命令，因此像 [**Valkey**](/tutorials/integrations/valkey) 或 [**Dragonfly**](/tutorials/integrations/dragonfly) 这样的 Redis 协议服务器用同样的设置也能工作。两者都不在 Open WebUI 的测试范围内。请使用较新的版本，并让 Dragonfly 以独立模式运行，因为它的集群模式不具备实时更新所依赖的发布/订阅能力。
 
 **需要了解的关键点：**
 

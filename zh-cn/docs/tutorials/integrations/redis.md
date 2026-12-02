@@ -625,6 +625,7 @@ REDIS_HEALTH_CHECK_INTERVAL=60
 
 - [Redis 文档](https://redis.io/docs)
 - [使用 Valkey](/tutorials/integrations/valkey)：开源、兼容 Redis 的即插即用替代方案
+- [使用 Dragonfly](/tutorials/integrations/dragonfly)（另一种兼容 Redis 的服务器）
 - [Docker Compose 文档](https://docs.docker.com/compose/overview/)
 - [Open WebUI 环境变量](/reference/env-configuration/)
 - [sysctl 文档](https://man7.org/linux/man-pages/man8/sysctl.8.html)

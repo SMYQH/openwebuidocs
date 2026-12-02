@@ -72,9 +72,17 @@ class Filter:
 
 </details>
 
+## 已保存的值如何传入代码 {#how-saved-values-reach-your-code}
+
+每次调用前，Open WebUI 都会将已保存的 Valves 值加载到 `self.valves` 中。要接收这些值，必须像示例中那样在 `__init__` 中执行 `self.valves = self.Valves()`。缺少该属性时，代码无法读取管理员保存的值。
+
+仅当处理程序声明了 `__user__` 参数且类定义了 `UserValves` 时，才会设置 `__user__["valves"]`。如果用户保存的值无法通过当前 `UserValves` 的校验，Pipe 会收到默认值，Filter 或 Action 则不会收到 `valves` 键。请在后两者中使用 `__user__.get("valves")` 读取。
+
+保存阀门值会发布 `function.valves_updated` 或 `tool.valves_updated` 事件，事件的主体是插件 ID。用户保存自己的 UserValves 时，`data.scope` 为 `"user"`。事件不包含具体的值，响应它的 [Event 函数](/features/extensibility/plugin/functions/event)应从数据库读取这些值。
+
 ## 修改现有代码中的阀门 {#changing-valves-in-existing-code}
 
-保存工具或函数时，系统会把已存储的 Valve 值与新代码进行校验。当某个已存储的值无法通过校验时——例如新代码改变了字段的类型或取值范围——保存会被拒绝，并提示 `Current Valves are incompatible with this code: <field>: <message>`，已保存的代码保持原样。请让修改后的字段与已存储的值保持兼容，或者先调整 Valves。只有存在已存储值的字段才会被校验。将较旧的版本设为生产版时同样会执行该检查。
+保存工具或函数时，系统会把已存储的 Valve 值与新代码进行校验。当某个已存储的值无法通过校验时——例如新代码改变了字段的类型或取值范围——保存会被拒绝，并提示 `Current Valves are incompatible with this code: <field>: <message>`，已保存的代码保持原样。请让修改后的字段与已存储的值保持兼容，或者先调整 Valves。只有存在已存储值的字段才会被校验。将较旧的版本设为生产版时同样会执行该检查。用户为 `UserValves` 保存的值不参与校验。
 
 ## 翻译阀门标签 {#translating-valve-labels}
 
@@ -84,7 +92,9 @@ class Filter:
 
 Valves 支持一些特殊输入类型，它们会影响字段在 UI 中的渲染方式。你可以在 Pydantic `Field` 中通过 `json_schema_extra` 的 `input` 键进行配置。
 
-渲染器会按固定顺序选择控件：`Literal` 或枚举字段始终渲染为下拉选择，`bool` 渲染为开关，多选渲染为独立控件，区间渲染为滑块，其他所有非字符串类型渲染为普通文本框并忽略 `input.type`。因此 `password` 和 `select` 输入类型只对 `str` 字段生效。
+渲染器按固定顺序选择控件。`Literal` 或枚举字段始终渲染为下拉列表，`bool` 渲染为开关，多选使用专用控件，区间使用滑块。其余非字符串类型都使用普通文本框，并忽略 `input.type`。`password`、`select` 和 `color` 输入类型只对普通的 `str` 字段生效。`Optional[str]` 字段在架构中没有独立的字符串类型，因此也会渲染为普通文本框。请改用 `str` 并设置 `default=""`。
+
+没有设置 `input` 的 `str` 字段会渲染为多行文本框。如果 `str` 字段的 `input.type` 不属于本页所列类型，就不会渲染任何控件。不带选项的 `select` 也不会渲染控件。
 
 ### Password Input（掩码输入） {#password-input-masked-fields}
 
@@ -110,7 +120,7 @@ class Tools:
 
 ### 静态加密阀门值 {#encrypting-valve-values-at-rest}
 
-password 输入类型只会遮蔽界面中的显示，并不会改变值的存储方式。默认情况下，Valve 的值（包括各种 secret）会以明文 JSON 形式保存在数据库中。若要静态加密，管理员可以设置 [`ENABLE_VALVE_ENCRYPTION=true`](/reference/env-configuration#enable_valve_encryption)，它会使用由 [`WEBUI_SECRET_KEY`](/reference/env-configuration#webui_secret_key) 派生的密钥，以 Fernet（AES-128）加密工具与函数的 Valve 值。
+password 输入类型只会遮蔽界面中的显示，并不会改变值的存储方式。默认情况下，Valve 的值（包括各种 secret）会以明文 JSON 形式保存在数据库中。若要静态加密，管理员可以设置 [`ENABLE_VALVE_ENCRYPTION=true`](/reference/env-configuration#enable_valve_encryption)。这会使用由 [`WEBUI_SECRET_KEY`](/reference/env-configuration#webui_secret_key) 派生的密钥，以 Fernet（AES-128）加密工具与函数的 Valve 和 UserValve 值。
 
 :::warning
 任意长度的 `WEBUI_SECRET_KEY` 都会被哈希成合法的 Fernet 密钥，但有一个例外：长度恰好为 44 个字符的密钥会被原样使用，因此它必须是能够解码为 32 字节的 URL 安全 Base64 字符串。最关键的是它必须保持稳定，因为轮换该密钥会导致此前加密的 Valve 值无法读取，必须重新填写。详情参见 [`ENABLE_VALVE_ENCRYPTION`](/reference/env-configuration#enable_valve_encryption)。
@@ -290,3 +300,19 @@ class Tools:
 ```
 
 `step` 是可选的。不设置时，滑块以 1 为步长移动。请始终设置 `ge` 和 `le`，否则滑块的取值范围是 0 到 100。它在 `Valves` 和 `UserValves` 中都有效。
+
+### 颜色输入 {#color-input}
+
+使用颜色输入类型的 `str` 字段会在十六进制值旁显示颜色选择器。选择器将值保存为大写的十六进制字符串，例如 `#FF0000`。旁边的十六进制文本框只读。
+
+```python
+from pydantic import BaseModel, Field
+
+class Filter:
+    class UserValves(BaseModel):
+        accent: str = Field(
+            default="#2563EB",
+            description="Accent color",
+            json_schema_extra={"input": {"type": "color"}}
+        )
+```

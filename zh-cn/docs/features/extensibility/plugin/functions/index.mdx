@@ -43,9 +43,10 @@ Pipe 将自己注册为 Open WebUI 中的新"模型"。当用户选择它并发�
 
 ### Filter 函数 {#filter-functions}
 
-Filter 位于用户和模型之间，在三个阶段拦截数据：
+Filter 位于用户和模型之间，在四个阶段拦截数据。
 
 - **`inlet()`**：在请求到达模型**之前**修改它（添加上下文、净化输入、检测语言、执行速率限制、估算令牌成本）。
+- **`request()`** 在**每次调用**模型前运行，包括工具循环中的每一次调用。参见 [`request` 步骤](/features/extensibility/plugin/functions/filter#the-request-step)。
 - **`stream()`**：实时拦截来自模型的**流式块**（审查内容、替换术语、追踪令牌使用）。
 - **`outlet()`**：在生成**之后**处理完整响应（记录到可观测性平台、格式化引用、追加免责声明、缓存响应）。
 
@@ -104,13 +105,15 @@ Python 源代码通过 `exec()` 加载到临时模块命名空间中。一旦加
 
 ### Frontmatter（前置信息） {#frontmatter}
 
-文件顶部的三引号文档字符串被解析为元数据的 YAML 前置信息：
+函数的元数据放在文件开头的三引号文档字符串中。第一行必须只有开始标记 `"""`。Open WebUI 按纯文本 `key: value` 键值对逐行读取文档字符串，不解析 YAML。每个值取该行余下的全部文本，因此不支持列表或多行值。
 
 ```python
 """
 title: My Custom Function
 author: your_name
 author_url: https://github.com/your_name
+description: One line about what the function does
+funding_url: https://github.com/sponsors/your_name
 version: 1.0.0
 icon_url: https://example.com/icon.svg
 required_open_webui_version: 0.4.0
@@ -120,11 +123,13 @@ requirements: requests, beautifulsoup4
 
 | 字段 | 作用 |
 |:------|:--------|
-| `title` | 管理界面中的显示名称 |
+| `title` | 创建函数时，填充仍为空的**名称**和 **ID** 字段 |
+| `description` | **描述**字段为空时，填充该字段 |
 | `author` / `author_url` | 作者归属元数据 |
-| `version` | 版本标识符 |
-| `icon_url` | 显示在函数名称旁边的图标（使用 URL，而非 base64） |
-| `required_open_webui_version` | 最低兼容的 Open WebUI 版本 |
+| `funding_url` | 在**管理面板 > 函数**中为该函数所在行添加带心形图标的**支持**按钮 |
+| `version` | 在**管理面板 > 函数**中显示在函数名称旁的版本徽标 |
+| `icon_url` | 用于消息下方的 Action 按钮和聊天输入框中的 Filter 开关。请使用 URL，勿用 base64。 |
+| `required_open_webui_version` | 所需的最低 Open WebUI 版本。版本过低时，函数编辑器会拒绝保存并提示所需版本。 |
 | `requirements` | 自动安装的 pip 包列表，使用逗号分隔 |
 
 :::tip 自动依赖安装

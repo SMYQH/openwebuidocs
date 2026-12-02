@@ -92,7 +92,7 @@ title: "保留参数"
 
 ### `__metadata__` {#\_\_metadata\_\_}
 
-一个 `dict`，其中包含关于聊天、模型、文件等的大量上下文信息。
+一个 `dict`，其中包含聊天、模型、文件等上下文信息。Filter、Pipe 和 Tool 会收到它。Action 不会收到它，需要从 `body` 读取 `chat_id`、`session_id` 和消息的 `id`。
 
 <details>
 <summary>示例</summary>
@@ -103,6 +103,9 @@ title: "保留参数"
   "chat_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
   "message_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
   "session_id": "xxxxxxxxxxxxxxxxxxxx",
+  "model_id": "my-model",
+  "client_ip": "203.0.113.7",
+  # the caller's IP address as the server saw it.
   "user_agent": "Mozilla/5.0 ...",
   # the caller's User-Agent header, or "" when absent.
   "internal": false,
@@ -114,14 +117,12 @@ title: "保留参数"
   # set when an automation started the turn.
   "folder_id": null,
   "filter_ids": [],
-  # filters selected for this request, on top of the model's own.
+  # toggleable filters switched on for this request. Only filters that are
+  # global or attached to the model can be switched on this way.
   "chat_variables": {},
   # variables stored on the chat itself, as opposed to the request-level "variables" below.
-  "user_prompt": "What is in this picture?",
-  # the user's most recent message, captured before any source citation wrap.
-  # this is what the native tool call loop and Pipes should read.
-  "system_prompt": "You are a helpful assistant.",
-  # the chat's system message, captured at the same point.
+  "base_user_prompt": "What is in this picture?",
+  # the text of the user's most recent message, captured before any source citation wrap.
   "sources": [],
   # resolved sources for this turn (e.g. file context).
   # Empty when no sources are attached.
@@ -187,12 +188,14 @@ async def inlet(self, body: dict, __metadata__: dict = None) -> dict:
 
 当消息带有来源（sources）时，chat-completions 中间件会用默认引用模板包裹用户的最新消息。包裹发生在 Pipe 或 `pipe()` 调用看到 body 之前，仅当消息附带了来源时触发。直接读取 `body["messages"][-1]["content"]` 的 Pipe 会看到包裹后的形式。
 
-`__metadata__["user_prompt"]` 保存的是包裹发生前的原始用户消息。原生工具调用循环和 Pipes 都从此读取，因此无论是否附加来源，它都是安全的。对于任何需要将用户输入交给下游模型的 Pipe，都应使用它。
+`__metadata__["base_user_prompt"]` 保存引用模板包裹前的用户消息文本，无论是否附加来源都可以读取它。需要将用户本轮消息传给下游模型的 Pipe 应使用它。系统提示词没有对应的键，需要从 `body["messages"]` 中读取系统消息。
 
 ```python
 async def pipe(self, body: dict, __metadata__: dict, __user__: dict) -> str:
-    user_prompt = __metadata__.get("user_prompt") or ""
-    system_prompt = __metadata__.get("system_prompt")
+    user_prompt = __metadata__.get("base_user_prompt") or ""
+    system_prompt = next(
+        (m["content"] for m in body["messages"] if m["role"] == "system"), None
+    )
 
     messages = []
     if system_prompt:
@@ -207,7 +210,7 @@ async def pipe(self, body: dict, __metadata__: dict, __user__: dict) -> str:
 
 ### `__model__` {#\_\_model\_\_}
 
-一个 `dict`，包含当前模型的信息。
+一个 `dict`，包含当前模型的信息。Filter、Action 和 Tool 会收到它。Pipe 不会收到它，需要从 `body["model"]` 读取模型 ID。
 
 <details>
 <summary>示例</summary>
@@ -289,9 +292,9 @@ async def pipe(self, body: dict, __metadata__: dict, __user__: dict) -> str:
 
 当前聊天或会话的唯一标识 `chat_id`，类型为 `str`。
 
-Pipe、Tool 以及过滤器的 `inlet()` 和 `request()` 会在源自聊天上下文的调用中收到它。当 Pipe 的模型是 [task model](/features/administration/task-models) 时，它在内部任务调用（标题生成、查询生成、标签生成等）中也会收到它。过滤器在内部任务调用中根本不会运行。
+在聊天上下文发起的调用中，Pipe、Tool 以及 Filter 的 `inlet()`、`request()` 和 `stream()` 会收到它。当 Pipe 的模型是[任务模型](/features/administration/task-models)时，它在内部任务调用（生成标题、查询、标签等）中也会收到它。Filter 不会在内部任务调用中运行。
 
-过滤器的 `stream()` 和 `outlet()` 拿不到它，Action 也一样。在那里请改读 `body["chat_id"]`。
+Filter 的 `outlet()` 和 Action 均不会收到它，请在这些地方读取 `body["chat_id"]`。
 
 这使得有状态的 functions / pipes / manifolds 能够以聊天粒度维护状态，而不会碎片化。
 
@@ -299,7 +302,7 @@ Pipe、Tool 以及过滤器的 `inlet()` 和 `request()` 会在源自聊天上�
 
 ### `__session_id__` {#\_\_session\_id\_\_}
 
-`session_id` 的值，类型为 `str`。
+`session_id` 的值，类型为 `str`。只有 Pipe 会收到它。Filter 从 `__metadata__["session_id"]` 读取，Action 从 `body["session_id"]` 读取。
 
 可参考 `__metadata__["session_id"]`。
 
@@ -444,7 +447,7 @@ assert the_file.exists()
 
 ### `__oauth_token__` {#\_\_oauth\_token\_\_}
 
-已登录用户的 OAuth 令牌数据（`access_token` 以及提供商返回的其余内容，过期后会刷新）组成的 `dict`；若该用户不是通过 OAuth 登录，或没有存储会话令牌，则为 `None`。管道、工具以及过滤器的 `inlet()` 和 `request()` 都会收到它。该令牌来自浏览器的 OAuth 会话 cookie；对于自动化以及不带 cookie 发起的 API 调用，会回退到该用户最近一次存储的 OAuth 会话。
+已登录用户的 OAuth 令牌数据组成的 `dict`，包括 `access_token` 和提供商返回的其余内容，过期后会刷新。用户未通过 OAuth 登录或未存储会话令牌时，该值为 `None`。Pipe、Tool 以及 Filter 的 `inlet()`、`request()` 和 `stream()` 会收到它。令牌来自浏览器的 OAuth 会话 cookie。自动化以及不带此 cookie 的 API 调用会使用该用户最近一次存储的 OAuth 会话。
 
 ### `__id__` {#\_\_id\_\_}
 
@@ -452,8 +455,8 @@ assert the_file.exists()
 
 ### `__body__` {#\_\_body\_\_}
 
-仅过滤器可用。`stream()` 会把每个数据块作为 `event` 而非 `body` 接收，因此 `__body__` 承载的是该轮次发起时的请求体，其状态为 `inlet()` 过滤器运行之后。
+仅 Filter 可用。`stream()` 通过 `event` 接收每个分片，没有 `body` 参数。因此 `__body__` 提供本次流式调用中发给模型的负载，反映 `request()` 过滤器运行后的状态。工具循环中的每次调用都有自己的负载。只有将回复流式传输到 Web 界面时才会传入此参数。直接通过 API 进行流式调用时不会收到它。
 
 ### `__features__` {#\_\_features\_\_}
 
-仅工具可用。来自请求的 `features` 字典（`web_search`、`image_generation`、`code_interpreter` 以及客户端发送的其他开关），取自 `inlet()` 过滤器运行之后的请求体，因此工具可以看到用户开启了哪些开关。
+Tool 会收到此参数，Filter 的 `request()` 也会在本轮首次调用时收到它。这是请求的 `features` 字典，包含 `web_search`、`image_generation`、`code_interpreter` 和客户端发送的其他开关。字典取自 `inlet()` 过滤器运行后的请求体，因此 Tool 可以看到用户开启了哪些开关。

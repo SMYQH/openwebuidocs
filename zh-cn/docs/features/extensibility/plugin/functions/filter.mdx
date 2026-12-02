@@ -146,7 +146,7 @@ async def request(self, body: dict) -> dict:
 
 `request` 会在每一次提供商调用时运行，因此其中任何昂贵操作都会在同一次回答内被反复付出代价。由于每次调用都要重新扫描完整历史，成本会随对话长度和工具调用次数一起增长。如果这部分工作很重，可以按内容哈希做缓存。
 
-抛出异常的后果取决于所在的钩子。从 `inlet` 抛出，或从一轮中的第一次 `request` 调用抛出，会中止这一轮；从工具循环后续某跳的 `request` 抛出，则会以错误结束循环，而已经流式输出的内容保留；从 `stream` 抛出，在 WebUI 路径中会丢掉那一个事件，但对直接调用 API 流式接口的调用方则会结束整个流；从 `outlet` 抛出，只会在 debug 级别记录日志并被忽略，只有经由 `/api/chat/completed` 时才会变成 HTTP 400。如果你的过滤器在遇到格式错误的输入时可能失败，而你更希望降级而不是毁掉整个回答，请自己捕获异常并原样返回 body。
+抛出异常的后果取决于所在的钩子。`inlet` 或本轮第一次 `request` 调用抛出异常时，会中止本轮。工具循环中后续的 `request` 抛出异常时，循环会出错并结束，已流式输出的内容会保留。`stream` 抛出异常时，WebUI 会丢弃这一个事件，直接通过 API 流式调用则会结束整个流。`outlet` 抛出异常时，系统会记录错误并终止整个 outlet 阶段。后续 outlet 过滤器不会运行，任何 outlet 过滤器的修改都不会保存或发送给浏览器。经由 `/api/chat/completed` 调用时会返回 HTTP 400。如果过滤器可能因输入格式错误而失败，你可以自行捕获异常并原样返回 body，让回答继续生成。
 
 `file_handler` 对 `request` 过滤器无效；参见[下面的说明](#owning-retrieval-with-file_handler)。
 
@@ -882,7 +882,7 @@ Filter 可以在函数签名中声明以下任意参数，以自动接收它们�
 | `__message_id__` | 正在生成的助手消息的 ID。不会传给 `outlet()` |
 | `__oauth_token__` | 用户的 OAuth token 数据，或者 `None`。不会传给 `outlet()` |
 | `__id__` | 该 Filter 自身的函数 ID |
-| `__body__` | 仅 `stream()`：正在回应的请求体，因为 `stream()` 接收到的分片是 `event` |
+| `__body__` | 仅在回复流式传输到 Web 界面时传给 `stream()`。由于 `stream()` 将分片作为 `event` 接收，此参数提供本次调用发给模型的负载。 |
 | `__request__` | 原始的 FastAPI `Request` 对象 |
 
 只有你在函数签名中声明的参数才会被注入——Open WebUI 会在运行时检查签名，决定该传入什么。
@@ -1298,7 +1298,7 @@ async def stream(self, event: dict) -> dict:
 `outlet` 函数就像一位 **校对员**：它在 *LLM 处理完成后*整理 AI 的回复或进行最后修改。
 
 📤 **输入**：
-- **`body`**：这里包含聊天中的**所有当前消息**（用户历史 + LLM 回复）。
+- **`body`**：包含聊天中的**所有当前消息**（用户历史消息和 LLM 回复）。除了 `messages`，还包含 `model`、`chat_id`、`session_id`、`filter_ids` 和刚结束的回复的 `id`。只有对消息的 `content` 和 `output` 的修改会保存到聊天中。其他字段的修改不会存储。
 
 每条消息都带有 `id`、`role`、`content`、`info` 和 `timestamp`，如果存在还会带有 `output`、`usage` 和 `sources`。只有刚刚结束的那条回复会带有 **`finish_reason`**：这是提供商给出的结束原因，例如 `stop`、`length`（回复触及 token 上限）或 `tool_calls`。当回复涉及工具调用时，它是该轮最后一次模型调用返回的值。
 

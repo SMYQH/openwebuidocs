@@ -72,13 +72,13 @@ class Event:
 
 | 参数 | 描述 |
 | :--- | :--- |
-| `event` | 事件负载（一个 `dict`）：记录变更内容，以及适用时的 `actor`（触发事件的用户）。负载交给函数之前，敏感字段会被遮蔽。 |
+| `event` | `dict` 形式的事件负载，包含变更内容、触发者和事件主体。参见[事件负载](#the-event-payload)。 |
 | `__event_name__` | 事件的名称，例如 `auth.signup` 或 `chat.deleted`。用于过滤。 |
 | `__event_id__` | 此特定事件发生的唯一 ID。 |
-| `__event__` | 以 pydantic `Event` 对象（而非 dict）形式提供的同一个事件，方便你使用属性访问。 |
+| `__event__` | 同一事件的 pydantic `Event` 对象，可通过属性访问。用 `__event__.schema_` 读取 `schema` 字段。 |
 | `__id__` | 你的 Event 函数的 ID。 |
 | `__app__` | Open WebUI FastAPI 应用实例。这让你可以注册新的 API 路由、读取或更新应用状态以及调用内部服务（参见[注册端点](#registering-endpoints-and-self-installing-plugins)）。 |
-| `__request__` | 当前请求（如果事件是由请求触发的）。 |
+| `__request__` | 触发事件的请求。对于 `system.*` 事件，这是 Open WebUI 在启动时构建的占位请求，没有标头或已登录用户。请在这类事件中使用 `__app__`。 |
 
 ### 按事件过滤 {#filtering-by-event}
 
@@ -90,11 +90,31 @@ async def event(self, event: dict, __event_name__: str = None, **kwargs):
         await self.on_startup()
 ```
 
+### 事件负载 {#the-event-payload}
+
+`event` 与[事件 Webhook](/features/administration/webhooks#payload-format) 发送的封装结构相同。
+
+| 字段 | 含义 |
+| :--- | :--- |
+| `schema`、`version` | 生成事件的 Open WebUI 版本。 |
+| `id` | 本次事件的 ID，与 `__event_id__` 相同。 |
+| `event` | 事件名称，与 `__event_name__` 相同。 |
+| `resource`、`operation` | 以最后一个点号拆分事件名称。`auth.mfa.enrolled` 的资源为 `auth.mfa`，操作为 `enrolled`。 |
+| `created_at` | Unix 时间戳，单位为秒。 |
+| `instance_id` | 生成事件的副本，值来自 [`INSTANCE_ID`](/reference/env-configuration#instance_id)。 |
+| `source` | 事件来源。普通请求为 `api`，启动与关闭为 `system`，登录与目录相关流程使用 `oauth`、`ldap`、`scim` 或 `trusted_header` 等值。 |
+| `actor` | 触发事件的用户，仅包含 `id`、`name`、`email`、`role`、`created_at`、`updated_at` 和 `type`（`user`）。没有用户参与时为 `None`，例如 `system.*` 事件。 |
+| `subject` | 事件主体，格式为 `{"type": ..., "id": ...}`。类型默认为资源。没有主体时为 `None`。 |
+| `data` | 本次事件的详细信息，键随事件而异。 |
+| `message` | Open WebUI 发布的事件中，此值为 `None`。 |
+
+将负载交给函数前，Open WebUI 会从 `actor`、`subject` 和 `data` 的所有嵌套层级移除可能包含机密信息的键，包括 `password`、`hashed_password`、`token`、`access_token`、`refresh_token`、`id_token`、`api_key`、`secret`、`key`、`authorization`、`cookie`、`webhook_token`，以及以 `_token`、`_secret` 或 `_key` 结尾的键。移除后的键不再存在，请用 `.get()` 读取可选字段。超过 1,000 个字符的字符串仅保留前 1,000 个字符，末尾加上 `...`。
+
 ---
 
 ## 事件目录 {#the-event-catalog}
 
-Open WebUI 发出 **170+ 事件**，涵盖每个子系统。每个名称以 `<area>.<action>` 命名空间组织。代表性选择：
+Open WebUI 发出**约 200 种事件**，涵盖每个子系统。事件名称采用 `<area>.<action>` 格式。下表列举部分事件。
 
 | 区域 | 示例事件 |
 | :--- | :--- |
@@ -141,6 +161,8 @@ async def event(self, event: dict, __event_name__: str = None, __app__=None, **k
 
 两者都在改动写入**之前**触发，这正是 `_started` 后缀所标示的。在处理函数内部，函数之前的状态仍然有效，因此 `function.disable_started` 是函数在仍然活跃的情况下完成收尾工作的最后时机。
 
+这两个事件会同步分发。启用或停用操作会等所有 Event 函数处理完事件后再写入变更。请让这些处理程序尽快结束，避免延迟管理员的操作。处理程序抛出的异常会被记录，启用或停用操作仍会继续。
+
 每个活跃的事件函数都会获知每一次切换，包括其它插件的切换，因此在动作之前请先检查事件主体。事件的 `subject` 持有 `{"type": "function", "id": ...}`，而 `__id__` 是你自己函数的 ID：
 
 ```python
@@ -170,7 +192,7 @@ async def event(self, event: dict, __event_name__: str = None, __id__: str = Non
 ## 并发、多副本和精确一次执行 {#concurrency-multiple-replicas-and-exactly-once}
 
 :::danger 你负责去重
-Open WebUI **在处理活动的实例上进程内**分发事件，即发即弃：失败的处理程序会被记录但不会重试，并且**没有精确一次执行的保证，也没有跨副本的协调**。如果你的处理程序有必须执行一次的副作用，你必须自己强制执行。
+Open WebUI **在处理该活动的实例进程内**分发事件。后台分发时，触发请求无需等待处理结束。处理程序失败时会记录日志，不会重试。**系统不保证精确一次执行，也不在副本之间协调。** 如果某项副作用必须只执行一次，请在处理程序中自行保证。
 :::
 
 你的 `event()` 运行频率取决于事件：
@@ -181,13 +203,13 @@ Open WebUI **在处理活动的实例上进程内**分发事件，即发即弃�
 
 所以经典的陷阱是：一个记录注册、发送"服务器已启动"告警或在启动时预配资源的 Event 函数，当你扩展到超过单个实例时，会**每副本执行一次**，而不是全局一次。
 
-解决方案是共享锁或幂等性密钥。在正确配置的多实例部署中，`REDIS_URL` 已经设置（websocket 和共享缓存需要它），因此使用 Redis 来让恰好一个副本认领工作：
+可以用共享锁或幂等键防止重复执行。正确配置的多实例部署已经配置了 Redis，WebSocket 和共享缓存都依赖它。使用 Redis 可让恰好一个副本认领任务。
 
 ```python
-from open_webui.utils.redis import get_redis_connection
-from open_webui.env import REDIS_URL, REDIS_KEY_PREFIX
+from open_webui.utils.redis import get_redis_client
+from open_webui.env import REDIS_KEY_PREFIX
 
-_redis = get_redis_connection(REDIS_URL, decode_responses=True) if REDIS_URL else None
+_redis = get_redis_client()
 
 
 def run_once(key: str, ttl: int = 300) -> bool:
@@ -227,9 +249,53 @@ class Event:
 
 ---
 
+## 向用户收件箱发布公告 {#posting-to-a-users-inbox}
+
+函数可以用 `system.announcement` 类型向用户的[收件箱](/features/chat-conversations/chat-features/notifications#inbox)添加条目。点击侧边栏顶部的铃铛即可打开收件箱。条目的标题为**公告**，下方显示消息并保留换行。点击条目只会将其标为已读。
+
+以下示例在有新用户注册时通知所有管理员。
+
+```python
+from open_webui.internal.db import get_async_db
+from open_webui.models.notifications import emit_changes, insert_notifications
+from open_webui.models.users import Users
+
+
+class Event:
+    async def event(self, event: dict, __event_name__: str = None, **kwargs):
+        if __event_name__ != "auth.signup":
+            return
+
+        new_user = event.get("actor") or {}
+        admins = (await Users.get_users(filter={"roles": ["admin"]}))["users"]
+
+        async with get_async_db() as db:
+            notified = await insert_notifications(
+                recipients={admin.id: "system.announcement" for admin in admins},
+                event_key=f"signup:{event['id']}",
+                data={"message": f"{new_user.get('email')} signed up and is waiting for approval."},
+                db=db,
+            )
+            await db.commit()
+
+        await emit_changes(notified)
+```
+
+- `recipients` 将每个用户 ID 映射到 `system.announcement`。只有角色为 `user` 或 `admin` 的账号会收到公告。`pending` 账号会被跳过。
+- `event_key` 标识本次事件，最多 512 个字符。每位用户对同一个键只会收到一条公告，因此用同一个键再次插入时不会新增条目。示例使用事件的 `id` 构造键，防止重复投递同一事件时发布两次。
+- `data` 只接受 `message`，长度须为 1 到 2,000 个字符。其他键会被拒绝。
+- `actor_id` 为可选项。提供用户 ID 时，条目会显示该用户的头像。省略时显示铃铛。
+- 公告不能指向聊天、频道或其他对象。传入 `resource_type`、`resource_id`、`object_type` 或 `object_id` 会引发错误。
+- `insert_notifications` 不会提交事务，请自行调用 `await db.commit()`。它返回收到新条目的用户 ID。
+- `emit_changes` 通知这些用户已打开的标签页刷新收件箱。省略该调用时，条目会在下次加载收件箱时出现。
+
+管理员关闭收件箱后，`insert_notifications` 不会添加任何条目，并返回空集合。这些辅助函数属于 Open WebUI 内部接口，可能随版本变化。参见[容易踩的坑](/features/extensibility/plugin/development/under-the-hood#footguns)。
+
+---
+
 ## 使用阀门进行配置 {#configuration-with-valves}
 
-与其他函数一样，Event 函数支持[阀门](/features/extensibility/plugin/development/valves)用于管理员可配置的设置。它们没有 `UserValves`，因为 `event()` 是在没有用户的情况下调用的。将你的端点、允许列表、调度、API 密钥和开关放在 `Valves` 中，这样行为就可以从**管理面板 → 函数 → ⚙️** 配置，而不是硬编码。
+与其他函数一样，Event 函数支持[阀门](/features/extensibility/plugin/development/valves)供管理员配置。Open WebUI 每次投递事件前都会根据已保存的值重新构建 `self.valves`，因此处理程序总是读取当前的阀门值。`event()` 调用不带用户上下文，因此 Event 函数不会收到 `UserValves`。把端点、允许列表、计划、API 密钥和开关放在 `Valves` 中，即可通过**管理面板 → 函数 → ⚙️**配置这些设置，无需在代码中写死。
 
 `function.valves_updated` 事件也会在管理员保存新的阀门值时触发，因此函数可以**响应自身配置的变化**并实时应用。
 
@@ -237,10 +303,10 @@ class Event:
 
 ## 示例用例 {#example-use-cases}
 
-Event 函数将一次性管理任务和外部粘合脚本转换为存在于 Open WebUI 内部的配置。因为它们接收 `__app__`，它们可以读写应用状态、调用内部服务、注册路由和运行定时工作，全部通过[阀门](#configuration-with-valves)门控。
+Event 函数将一次性管理任务和外部粘合脚本转换为存在于 Open WebUI 内部的配置。因为它们接收 `__app__`，它们可以读写应用状态、调用内部服务、注册路由和运行定时任务，所有行为都由[阀门](#configuration-with-valves)控制。下文按场景介绍这些用途。
 
 :::info 响应而非拦截
-Event 函数在它所响应的活动**之后**运行（用户已创建、消息已存在）。它可以响应、补救或通知，但不能在带内阻塞或重写触发操作。要验证或转换正在流转的聊天请求，请使用 [Filter](./filter)；要对注册进行门控，将新创建的账户保持为 `pending` 状态，而不是试图阻止请求。
+对于在触发操作**之后**投递的事件（例如用户已创建、消息已存在），Event 函数只能响应、补救或通知，无法拦截或重写已发生的操作。要验证或转换正在处理的聊天请求，请使用 [Filter](./filter)。要控制注册后的访问权限，请让新账户保持 `pending` 状态，无需拦截注册请求。
 :::
 
 ### 入职和预配 {#onboarding-and-provisioning}
