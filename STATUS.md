@@ -2,30 +2,36 @@
 
 ## en-us Source Version
 
-- **Repo**: `en-us` (submodule)
-- **Git commit**: `f2ec3299fadb1a6206a5384290641652dd39088a`
-- **Branch**: `main`
-- **Snapshot date**: 2026-12-02
+- **Repo** `en-us` (submodule)
+- **Git commit** `baa33de956196520e28c79cd130c396d4fd77cd7`
+- **Upstream branch** `main`
+- **Snapshot date** 2026-12-11 (Asia/Shanghai)
 
 ## Translation Progress Overview
 
 | Metric | Value |
 | --- | --- |
-| en-us source files (.md/.mdx) | 413 |
-| zh-cn files (.md/.mdx) | 413 |
-| en-us `_category_.json` | 43 |
-| zh-cn `_category_.json` | 43 |
-| File coverage | **100%** (all 413 en-us documents have corresponding zh-cn translations) |
-| Semantic review | **13/13 changed pairs passed**. Review covered every section. The checker validated the installed pairs and configuration hashes. |
-| Strict checker audit | **456/456 pairs** with 0 errors, 0 warnings, 15 notes, and 47 exact exceptions. |
-| Verbatim code blocks | No hard code-preservation errors. The HAProxy and Nginx Proxy Manager fence repairs were reviewed against upstream. |
-| Upstream inline code spans preserved | No unwaived hard preservation errors. Review signals and exact exceptions remain; this is not a universal preservation certification. |
-| Explicit heading IDs matching upstream | No hard heading-structure failures. The reviewed HAProxy repair restored a heading hidden by upstream fence markup. |
-| Untranslated English prose | No unwaived language warnings. Leftover English `endpoint` wording was normalized to the project terminology (`端点`, `API 端点`, `基础 API 端点`), and the `终结点` variant was replaced. |
-| Production build | **Passed on 2026-12-02** with Node.js 24.15.0 and zero broken links, anchors, Markdown links, or duplicate routes. The build generated 391 routed documentation pages. Local sitemap synchronization skips runs without `DOMAIN`. |
-| Checker behaviour tests | **185 tests passed on 2026-12-02**, including diagnostic terminology and selective review reuse. |
+| en-us source files (.md/.mdx) | 334 |
+| zh-cn files (.md/.mdx) | 334 |
+| en-us `_category_.json` | 50 |
+| zh-cn `_category_.json` | 50 |
+| File coverage | **100%**. Every upstream document and category has a Chinese counterpart. |
+| Semantic review | **304/304 changed pairs passed**. The checker validated source, target, and configuration hashes. |
+| Strict checker audit | **384/384 pairs** with 0 errors, 0 warnings, 0 notes, and 21 exact exceptions. |
+| Production build | **Passed** with Node.js 24.15.0. Generated 316 routed documentation pages with zero broken links, anchors, Markdown links, or duplicate routes. |
+| Other checks | TypeScript typecheck, 185 checker behavior tests, and both offline DeepL plans passed. |
+| Optional search smoke test | Blocked by the existing missing `zh-cn/workers/docs-search/src/search.mjs` import. The production build generated the search corpus. |
 
-Workflow: [semantic review](.agents/skills/translation-semantic-review/SKILL.md) is separate from the [Python checker](.agents/skills/translation-checker/SKILL.md), which owns the scripts, tests, config, provider helpers, and ignored local artifacts. Changes to either document beyond line endings expire its exact exceptions. `scripts/restamp_exceptions.py` re-binds the surviving exceptions and reports findings that need a manual decision.
+See the [semantic review workflow](.agents/skills/translation-semantic-review/SKILL.md) and [checker workflow](.agents/skills/translation-checker/SKILL.md). Exact exceptions expire when either document changes beyond line endings.
+
+### 2026-12-11 Sync through `baa33de9`
+
+- Reorganized Features into six sidebar groups and replaced the old troubleshooting pages with six symptom guides.
+- Split the API and plugin development references by task. Moved HTTPS, monitoring, and network diagrams to Getting Started → Advanced Topics.
+- Added the backend-driven chat and save-search-results tutorials. Updated the database schema, teams, automations, and authentication guides.
+- Synced 70 static assets, inline anchor support, and the database schema generator. The local production build skipped sitemap synchronization because `DOMAIN` was unset.
+- Closed the upstream LDAP and Keycloak EOF fences in Chinese while preserving their code bodies. Kept `#chats` on the Chats API endpoint section and gave the page heading a distinct source ID.
+- Retained the Dify adapter requirement and the Onyx distinction between periodic connector indexing and paid source permission sync.
 
 ### 2026-12-02 Sync through `f2ec3299`
 
