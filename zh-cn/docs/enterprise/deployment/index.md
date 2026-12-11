@@ -5,14 +5,14 @@ title: "部署选项"
 
 # 可扩展的企业部署选项 {#scalable-enterprise-deployment-options}
 
-Open WebUI 的**无状态、容器优先架构**意味着：无论你把它部署为虚拟机上的 Python 进程、托管容器服务中的容器，还是 Kubernetes 集群中的 Pod，本质上运行的都是同一个应用。不同部署模式之间的差异，在于你如何**编排、扩展和运维**它，而不是应用本身的行为发生改变。
+Open WebUI 采用**无状态、容器优先的架构**。无论以虚拟机上的 Python 进程、托管服务中的容器，还是 Kubernetes 集群中的 Pod 部署，应用行为均相同。不同方式的区别在于如何**编排、扩展和运维**应用。
 
 :::tip 模型推理是独立维度
 LLM 模型如何提供服务，与 Open WebUI 如何部署是两个独立问题。无论采用哪种部署模式，你都可以使用**托管 API**（OpenAI、Anthropic、Azure OpenAI、Google Gemini）或**自托管推理**（Ollama、vLLM）。关于模型接入方式，详见[集成](/enterprise/integration)。
 :::
 
 :::info 主权 AI 规划
-对于主权 AI 部署，在选择运行时模式之前，请先定义四个边界：部署边界、模型边界、身份边界和数据边界。[主权 AI 平台](/enterprise/sovereign-ai)指南将这些决策映射到相应的 Open WebUI 控制项。
+对于主权 AI 部署，先划定部署、模型、身份和数据这四项边界，再选择运行方式。[主权 AI 平台](/enterprise/sovereign-ai)指南将这些决策对应到 Open WebUI 中的相关控制措施。
 :::
 
 ---
@@ -70,7 +70,7 @@ ENABLE_DB_MIGRATIONS=false
 :::warning 数据库迁移
 除一个实例外，**所有实例**都应设置 `ENABLE_DB_MIGRATIONS=false`。更新时，先缩容到单实例，等待迁移完成，再重新扩容。并发迁移可能损坏数据库。
 
-即使你的平台提供了滚动部署能力，也不支持跨越会改变 schema 的发布进行滚动更新：每个实例都必须同时升到新版本，而旧实例和新实例绝不能同时对同一个数据库提供服务。开始前请先备份数据库。参见[更新与迁移](/troubleshooting/multi-replica#updates-and-migrations)。
+如果版本变更了数据库架构，应一次性将所有实例切换到新版本。无论平台支持何种滚动部署机制，都不得让新旧实例同时在同一个数据库上处理流量。开始前先备份数据库。参见[更新与迁移](/troubleshooting/wont-start#updates-and-migrations)。
 :::
 
 如需完整的逐步扩展指南，请参阅 [扩展 Open WebUI](/getting-started/advanced-topics/scaling)。完整环境变量参考见 [环境变量配置](/reference/env-configuration)。
@@ -87,7 +87,7 @@ Open WebUI 支持三种生产级部署模式。每份指南都涵盖该模式对
 
 ### [容器服务](./container-service) {#container-service}
 
-在 AWS ECS/Fargate、Azure Container Apps、Google Cloud Run 等托管平台上运行官方 Open WebUI 容器镜像。适合希望获得容器优势（不可变镜像、版本化部署、无需管理操作系统），但又不想引入 Kubernetes 复杂度的团队。
+运行官方 Open WebUI 容器镜像，托管平台可选 AWS ECS/Fargate、Azure Container Apps 和 Google Cloud Run 等。适合希望获得不可变镜像、版本化部署和免操作系统维护等容器优势，又想免去 Kubernetes 复杂性的团队。
 
 ### [使用 Helm 的 Kubernetes](./kubernetes-helm) {#kubernetes-with-helm}
 
@@ -117,9 +117,9 @@ Open WebUI 支持三种生产级部署模式。每份指南都涵盖该模式对
 
 - **`/health`** —— 存活检查。进程处于运行状态时返回 HTTP 200。
 - **`/ready`** —— 就绪检查。在启动完成、且数据库与 Redis（如果已配置）响应 ping 之前返回 503。用于就绪探测和负载均衡器健康检查。
-- **`/api/models`** —— 列出调用者可用的模型。当模型后端不可达时它仍会返回 200，因此并不能证明后端的健康状况。需要已认证的用户令牌；只有管理员启用 API 密钥后（`ENABLE_API_KEYS`，默认关闭），这类密钥才可用。
+- **`/api/models`** 列出调用者可使用的模型。模型后端无法访问时仍返回 200，因此无法据此判断后端是否健康。请求需要已验证身份的用户 token。API 密钥只有在管理员启用后才可使用（`ENABLE_API_KEYS`，默认关闭）。
 
-### OpenTelemetry {#opentelemetry}
+### OpenTelemetry
 
 Open WebUI 支持使用 **OpenTelemetry** 进行分布式追踪和 HTTP 指标采集。启用方式如下：
 
@@ -132,7 +132,7 @@ OTEL_EXPORTER_OTLP_INSECURE=true
 OTEL_SERVICE_NAME=open-webui
 ```
 
-它会自动为 FastAPI、SQLAlchemy、Redis 和 HTTP 客户端注入观测能力，从而帮助你了解请求延迟、数据库查询性能和跨服务链路。单独设置 `ENABLE_OTEL` 不会导出任何数据：每种信号都有各自的开关（日志对应 `ENABLE_OTEL_LOGS`）。导出器默认使用 gRPC 传输 OTLP，这也是端点使用 4317 端口的原因。当收集器的 gRPC 端口没有 TLS 时，请设置 `OTEL_EXPORTER_OTLP_INSECURE=true`；Open WebUI 会显式传递该标志，因此仅把端点写成 `http://` 并不会关闭 TLS。若要改用 HTTP 收集器，请设置 `OTEL_OTLP_SPAN_EXPORTER=http` 并给出完整的信号 URL，例如 `http://your-collector:4318/v1/traces`（以及分别以 `/v1/metrics` 和 `/v1/logs` 结尾的 `OTEL_METRICS_EXPORTER_OTLP_ENDPOINT` 和 `OTEL_LOGS_EXPORTER_OTLP_ENDPOINT`），因为 Open WebUI 会把端点原样传给导出器。
+这会自动为 FastAPI、SQLAlchemy、Redis 和 HTTP 客户端添加检测，以观测请求延迟、数据库查询性能和跨服务链路。仅启用 `ENABLE_OTEL` 不会导出任何数据，每类信号都有单独的开关（日志使用 `ENABLE_OTEL_LOGS`）。导出器默认通过 gRPC 传输 OTLP，所以端点使用 4317 端口。请在采集器未配置 TLS 时设置 `OTEL_EXPORTER_OTLP_INSECURE=true`，这里涉及的是采集器的 gRPC 端口。Open WebUI 会显式传递该标志，仅使用 `http://` 端点不会关闭 TLS。如需改用 HTTP 采集器，请设置 `OTEL_OTLP_SPAN_EXPORTER=http` 并提供完整的信号 URL，例如 `http://your-collector:4318/v1/traces`（`OTEL_METRICS_EXPORTER_OTLP_ENDPOINT` 和 `OTEL_LOGS_EXPORTER_OTLP_ENDPOINT` 分别以 `/v1/metrics` 和 `/v1/logs` 结尾）。这是因为 Open WebUI 会将该端点原样传给导出器。
 
 ### 结构化日志 {#structured-logging}
 
@@ -143,7 +143,7 @@ LOG_FORMAT=json
 GLOBAL_LOG_LEVEL=INFO
 ```
 
-完整监控配置详情请参阅 [监控](/reference/monitoring) 和 [OpenTelemetry](/reference/monitoring/otel)。
+完整监控配置详情请参阅 [监控](/getting-started/advanced-topics/monitoring) 和 [OpenTelemetry](/getting-started/advanced-topics/monitoring/otel)。
 
 ---
 
@@ -153,7 +153,7 @@ GLOBAL_LOG_LEVEL=INFO
 - **[安全](/enterprise/security)** —— 合规框架、SSO/LDAP 集成、RBAC 与审计日志。
 - **[集成](/enterprise/integration)** —— 连接 AI 模型、Pipeline，并扩展平台能力。
 - **[扩展 Open WebUI](/getting-started/advanced-topics/scaling)** —— 完整的逐步技术扩展指南。
-- **[多副本故障排查](/troubleshooting/multi-replica)** —— 多副本扩展部署中的常见问题解决方案。
+- **[多副本故障排查](/troubleshooting/broken-page-or-replies#several-replicas)** —— 多副本扩展部署中的常见问题解决方案。
 
 ---
 

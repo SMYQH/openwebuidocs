@@ -17,292 +17,144 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
   style={{ width: '100%', margin: '0.25rem 0 1.75rem' }}
 />
 
-**日程安排、事件跟踪与管理——AI 可以为您规划。**
+打开**用户菜单 > 日历**。首次访问时，系统会创建你的**个人**日历。你可以添加带提醒的活动、创建和共享其他日历、导入 iCloud、Fastmail、Nextcloud 或任意 iCal 链接提供的日历，也可以让模型帮你安排日程。如果你使用[自动化](/features/automations/)，运行记录会出现在只读的**计划任务**日历中。
 
-日历是一项内置的日程安排功能，为每个用户提供个人日历。创建事件、设置重复日程、通过 API 与队友共享日历，并让 AI 模型通过自然对话自主创建和管理事件。
+日历默认启用。管理员始终有权使用，其他用户需要**日历**权限。该权限位于**功能**下，默认开启。参见[开启或关闭日历](#turn-calendar-on-or-off)。
 
-活跃的[自动化](/features/chat-conversations/chat-features/automations)会自动显示在专用的**定时任务**日历中，让您在同一界面同时查看手动事件和自动化工作流。
+按住**Shift**可在**用户菜单**中显示固定按钮。固定**日历**后，它会出现在侧边栏的图标区。
 
-:::note
-日历默认启用，但管理员可通过 [`ENABLE_CALENDAR`](/reference/env-configuration#enable_calendar) 环境变量或管理面板开关禁用。
-:::
+## 创建活动 {#create-an-event}
 
----
+1. 点击顶部栏的**+**（**创建**），或在周视图或日视图中点击一个整点时段。
+2. 填写**标题**（必填）、**日历**、**时间**（也可开启**全天**）、**地点**、**重复**、**提醒**和**描述**。
+3. 点击**创建**。
 
-## 为什么使用日历？ {#why-calendar}
+点击**+**会打开今天的活动表单，起止时间按你的本地时钟设为当前时间至一小时后。点击一个整点时段会以该时间打开表单，例如 09:00 至 10:00。点击月视图中的某一天，或周视图中的日期标题，会打开当天的日视图。
 
-日历为模型提供了一种与时间交互的方式。启用之后，你可以让模型在某时提醒你做某事、安排一个重复任务，或者查看本周有哪些安排——开箱即用。
+## 修改、移动或删除活动 {#change-move-or-delete-an-event}
 
-### AI 驱动的日程安排 {#ai-powered-scheduling}
+点击活动打开详情。修改后点击**保存**，也可点击**删除**。将单次活动拖到另一天即可移动日期。周视图和日视图还支持将活动拖到其他时间，步长为 15 分钟。
 
-启用[原生函数调用](/features/extensibility/plugin/tools#tool-calling-modes-default-vs-native)后，模型可以通过自然语言搜索、创建、更新和删除日历事件。例如说出"*周五下午 3 点提醒我跟进设计团队*"，模型就会创建一个带提醒的事件。到达时间后，你会收到 toast 通知、浏览器通知，以及（可选的）Webhook，全程无需你手动创建事件。
+点击周期性活动的任意一次安排，会打开整个系列，日期从首次安排算起。点击**保存**会更改所有安排，点击**删除**会删除整个系列。要移动周期性活动，请使用编辑器，拖动操作不适用。
 
-### 与自动化集成 {#automation-integration}
+以读取权限共享给你的日历中的活动，以及订阅日历中的活动，都以只读方式打开。
 
-活跃的[自动化](/features/chat-conversations/chat-features/automations)会作为虚拟事件显示在专用的**定时任务**日历中。即将到来的运行会显示下一次执行的时间，已完成的运行会直接链接到它生成的对话，让你能在同一时间轴上同时看到自己的事件与自动化工作流。
+## 设置周期性活动 {#repeat-an-event}
 
-### 共享日历 {#shared-calendars}
+将**重复**设为**不重复**（默认）、**每天**、**周一至周五**、**每周**、**每月**或**每年**。各次安排从活动开始时间算起。每周活动在每周同一天举行，每月活动在每月同一日举行。
 
-日历可以按[共享日历](#sharing-calendars)一节所述通过 API 共享给特定用户或用户组。日历视图没有共享控件。团队成员会看到与他人共享的日历中的事件以及自己的事件。参与者及其 RSVP 状态（待定、已接受、已拒绝、暂定）同样通过 API 设置。
+每次安排都保留你在自己时区设置的时间。例如，设在 09:00 的站会一直在 09:00 举行，服务器时区或夏令时切换均不影响。时区来自浏览器，并存储在你的账户中。账户没有可用时区时，周期性活动使用服务器时区。
 
-### 多日历组织 {#multi-calendar-organization}
+### 为何活动每天最多重复一次？ {#why-cant-an-event-repeat-more-often-than-daily}
 
-跨多个日历组织事件（例如"个人"、"团队会议"、"值班"），并使用颜色编码。每个用户首次访问时会自动创建**个人**和**定时任务**日历。
+服务器会拒绝每日重复多次的规则，并返回 **Recurring events cannot repeat more often than daily**。通过界面、API 或模型创建的活动都受此限制。若需要更高的频率，请使用[自动化](/features/automations/)。已有活动若使用了这类规则，须先更改重复规则才能重新保存。
 
----
+## 在活动开始前接收提醒 {#get-a-reminder-before-an-event}
 
-## 主要功能 {#key-features}
+活动的**提醒**设置决定何时发出提醒：**无**、**活动开始时**、提前 **5**、**10**、**15** 或 **30 分钟**，提前 **1 小时**或 **2 小时**，也可提前 **1 天**、**2 天**或 **1 周**。新活动默认**提前 10 分钟**。
 
-| | |
-| :--- | :--- |
-| 📅 **月/周/日视图** | 完整的日历 UI，支持月、周、日视图 |
-| 🔁 **重复事件** | 基于 RRULE 的重复规则（每日、每周、每月、自定义） |
-| 🤖 **智能体管理** | 模型可以自主搜索、创建、更新和删除事件 |
-| ⚡ **自动化叠加** | 活跃自动化和过去运行以虚拟日历事件形式显示 |
-| 👥 **日历共享** | 通过 API 与用户或用户组共享日历 |
-| 📍 **地点和描述** | 为事件添加地点和详细描述 |
-| 🎨 **颜色编码** | 按日历和按事件自定义颜色 |
-| ✅ **RSVP/参与者** | 通过 API 邀请用户参加事件，支持待定/接受/拒绝/暂定状态 |
-| 🔔 **提醒** | 通过 toast 通知、浏览器通知和 Webhook 发送每事件提醒 |
+从 `.ics` 文件、订阅日历或 CalDAV 账户导入的活动会保留原有提醒。原先没有提醒的活动不会添加提醒。如果保存时未指定提醒设置，例如通过 API 保存，活动会在开始前 [`CALENDAR_ALERT_LOOKAHEAD_MINUTES`](/reference/env-configuration#calendar_alert_lookahead_minutes) 分钟发出提醒（默认 10）。
 
----
+只有活动创建者会收到提醒。每个开始时间最多触发一次提醒，移动活动后会重新安排提醒。
 
-## 访问控制 {#access-control}
+### 提醒显示在哪里 {#where-reminders-show-up}
 
-日历对非管理员用户实行权限门控。
+- **弹出提示**会出现在每个打开的 Open WebUI 标签页中，显示活动标题和剩余时间，持续 30 秒。点击提示可打开日历。
+- **浏览器通知**由你最近使用的标签页发出。请开启**浏览器通知**，开关位于**设置 > 通知**。
+- 管理员保持收件箱开启时，提醒也会进入**你的[收件箱](/features/chat/#inbox)**（侧边栏顶部的铃铛）。
 
-- **管理员**：始终有权访问日历
-- **用户**：需要 **功能 > 日历** 权限
+### 关闭标签页后接收提醒 {#get-reminders-when-the-tab-is-closed}
 
-若未获得所需权限而打开 `/calendar`，系统将把用户重定向至主页。
+弹出提示和浏览器通知需要至少打开一个 Open WebUI 标签页。即使全部关闭，提醒仍会进入收件箱，供以后查看。以下方式可以立即通知你：
 
-有关权限类别，请参阅 [RBAC 权限](/features/authentication-access/rbac/permissions#4-features-permissions)。
+- **向 Slack、Discord 或你的端点发送 webhook。**在**通知目标**下添加一个目标，路径为**设置 > 通知**。选中**日历提醒**，此选项位于**自动事件**下。**自动发送**设为**仅离开时**（默认）时，只有约三分钟未使用 Open WebUI 才会发送。选择**始终**则每次都发送。载荷的 `action` 为 `calendar_alert`。管理员须启用**用户 Webhook**并授权。参见[在其他位置接收通知](/features/chat/#get-notified-somewhere-else-webhooks)。
+- **通过 [Tether](/ecosystem/tether) 接收桌面通知。**在后台运行 Tether，并开启**浏览器通知**（位于**设置 > 通知**）后，即使浏览器已关闭，也会收到系统日历提醒。
+- **通过 CalDAV 使用手机日历应用。**保存到 [CalDAV 日历](#connect-a-caldav-account)的活动及其提醒会一并写入服务器，因此设备上的 iCloud、Fastmail 或 Nextcloud 应用会自行提醒你。
 
-授予用户访问权限：
+日历不提供电子邮件提醒。
 
-1. 打开 **管理面板 > 用户 > 用户组**
-2. 编辑 **默认权限** 或特定用户组
-3. 启用 **功能 > 日历**
+## 用日历整理活动 {#organize-events-into-calendars}
 
-也可以通过 [`USER_PERMISSIONS_FEATURES_CALENDAR`](/reference/env-configuration#user_permissions_features_calendar) 设置此默认值。
+打开**日历**菜单（顶部栏中的筛选图标）：
 
----
+- 点击**新建日历**，输入名称并选择颜色，即可创建日历。该日历归你所有，可以[共享](#share-a-calendar)。
+- 在**编辑**下选择日历，可以重命名或更改颜色。在同一个对话框中，也可在确认后删除自己创建的日历及其所有活动。**个人**日历无法删除。
+- 点击菜单中的日历可显示或隐藏其活动。显示的日历旁有勾选标记，按钮上出现圆点表示至少有一个日历被隐藏。重新加载页面后，所有日历都会重新显示。
 
-## 入门指南 {#getting-started}
+在顶部栏切换**月**、**周**和**日**视图。使用箭头前后浏览，点击**今天**返回当天。点击顶部栏中的日期可打开小型月历，再点击其中的某一天即可打开当天视图。
 
-### 访问日历 {#access-the-calendar}
+## 在日历中查看自动化任务 {#see-your-automations-on-the-calendar}
 
-从侧边栏打开 **用户菜单 > 日历**。首次访问时，会自动创建两个默认日历：
+有权使用自动化的用户可以看到**计划任务**日历。每次加载日历时，系统都会根据已启用的自动化任务生成它。它不会被存储，也无法在日历中编辑。
 
-:::tip 快速访问
-在用户菜单中按住 **Shift** 键可显示固定/取消固定按钮。固定日历会在侧边栏导航栏添加快捷图标，一键访问。
-:::
+- **即将运行**的任务按你的时区根据各自的计划计算。点击条目可打开对应的自动化任务。
+- **过去的运行**会显示自动化任务名称。点击条目可打开该次运行创建的聊天。
 
-- **个人** — 用于手动事件的默认日历（蓝色，首次访问时自动创建）
-- **定时任务** — 自动化日程和运行的虚拟只读叠加层（紫色，仅在用户有[自动化](/features/chat-conversations/chat-features/automations)访问权限时可见）
+要管理自动化任务，请前往[自动化](/features/automations/)页面。
 
-### 创建日历 {#create-a-calendar}
+## 让模型管理日历 {#let-a-model-manage-your-calendar}
 
-点击日历侧边栏中**日历**标题旁的小 **+** 按钮，打开**新建日历**对话框。输入名称，并从预设调色板中选择颜色（蓝、红、绿、琥珀、紫、粉、青、橙），然后点击**创建**。新日历会立刻出现在侧边栏中，并在创建或编辑事件时显示在日历选择器中。每个日历归其创建者所有，可以按[共享日历](#sharing-calendars)一节所述通过 API 进行共享。
+开启[原生函数调用](/features/tools#tool-calling-modes-default-vs-native)和模型内置工具下的**日历**类别（均为默认设置）后，模型可以列出日历，并按你的时区搜索、创建、更新或删除活动：
 
-要重命名个人日历或你创建的日历，或更改其颜色，请在侧边栏中将鼠标悬停在该日历上，点击铅笔图标（**编辑**），更改名称或颜色后点击**保存**。
-
-### 创建事件 {#create-an-event}
-
-1. 点击 **新建事件**（侧边栏或顶部栏），或点击日历网格上的任意日期/时间格
-2. 填写事件详情：
-   - **标题**（必填）
-   - **日历** — 将事件添加到哪个日历
-   - **时间** — 日期和时间，或切换**全天**
-   - **地点**（可选）
-   - **重复**：事件重复的频率，参见 [重复事件](#recurring-events)
-   - **描述**（可选）
-3. 点击 **创建**
-
-**新建事件** 会打开一个表单。事件的默认日期为今天；开始时间是当前本地时间，结束时间是开始时间后一小时。这两个时间均采用设备时钟，因此即使在深夜或凌晨，日期仍显示为今天。若通过点击网格打开表单，则会预填该时间段：在周视图和日视图中，预填您点击时的具体小时；在月视图中，预填 09:00。
-
-### 编辑或删除事件 {#edit-or-delete-an-event}
-
-点击日历上的任意事件打开事件编辑器。在那里您可以更新详情或删除事件。自动化生成的虚拟事件无法直接编辑——点击它们会导航到自动化或运行的对话。
-
-单击重复事件中的某一次，即可打开整个系列，日期从该事件的首次出现开始计算。 **保存** 会更改该系列中的每次事件，而 **删除** 则会删除整个系列。
-
----
-
-## 日历视图 {#calendar-views}
-
-使用顶部栏的下拉菜单切换视图：
-
-| 视图 | 说明 |
-|------|-------------|
-| **月视图** | 完整的月度网格，显示事件标签。 |
-| **周视图** | 7 天时间网格，带每小时时间槽。垂直滚动浏览全天。 |
-| **日视图** | 单天时间网格，带每小时时间槽，用于精细日程安排。 |
-
-使用**箭头按钮**向前/后导航，或点击**今天**跳转到当前日期。侧边栏中的小型日历提供快速日期导航。
-
----
-
-## 重复事件 {#recurring-events}
-
-在事件表单中设置**重复**，让事件再次出现：**不重复**（默认）、**每天**、**周一至周五**、**每周**、**每月**或**每年**。重复规则以事件自身的开始时间为基准，因此每周重复的事件会在与首次发生日相同的星期几出现，每月重复的事件会在每月的同一日出现。
-
-每次重复都按你设定的当地时间发生，以你的时区为准。无论服务器使用 UTC 还是其他时区，09:00 的站会都显示为 09:00。切换到夏令时或切回标准时间后仍是 09:00。
-
-你的时区来自浏览器并保存在你的账户上，因此无需任何配置。当某个账户没有可用的时区时，它的重复事件会回退到服务器的时区。
-
-### 事件最多每天重复一次 {#daily-is-as-often-as-an-event-can-repeat}
-
-事件的重复频率不能高于每天一次。保存每小时或每十五分钟就重复一次的规则时，会被拒绝并提示 **Recurring events cannot repeat more often than daily**。该校验在服务端执行，因此对通过 API 创建、由模型创建以及在界面中创建的事件同样有效。
-
-比每天更频繁的是任务而不是约会，它应当放在[自动化](/features/chat-conversations/chat-features/automations)中，自动化正是为这类调度设计的。
-
-此限制生效前已保存、重复频率高于每天一次的事件仍会照常运行。它们在重复规则被更改之前无法再次保存，因此若要修改这类事件的其他属性，就需要同时修正重复规则。
-
----
-
-## 自动化集成 {#automation-integration-1}
-
-**定时任务**日历连接了自动化和日历视图。它是一个**虚拟日历**——不存储在数据库中——在用户有自动化功能访问权限时，于 API 响应时间动态生成。
-
-### 未来运行 {#future-runs}
-
-对于每个具有 RRULE 日程的活跃自动化，日历计算即将发生的事件，并在请求的日期范围内按你自己的时区将其渲染为虚拟事件。
-
-### 过去运行 {#past-runs}
-
-已完成的自动化运行显示为历史事件。每个事件显示自动化名称，并包含链接到生成的对话（如果有）的元数据。点击过去的运行事件可打开其创建的对话。
-
-### 工作原理 {#how-it-works}
-
-- 虚拟日历使用固定 ID（`__scheduled_tasks__`），并从事件编辑器的日历选择器中排除
-- 虚拟事件 ID 以 `auto_`（未来）或 `run_`（过去）为前缀
-- 无法从日历 UI 中编辑或删除
-- 点击未来运行事件导航到自动化编辑器
-- 点击过去运行事件导航到运行的对话
-
----
-
-## 智能体事件管理 {#agentic-event-management}
-
-启用[**原生函数调用**](/features/extensibility/plugin/tools#tool-calling-modes-default-vs-native)后，模型可以自主管理您的日历：
-
-| 工具 | 功能 |
-|------|-------------|
-| `search_calendar_events` | 跨所有可访问日历按文本和/或日期范围搜索事件 |
-| `create_calendar_event` | 在默认或指定日历上创建新事件 |
-| `update_calendar_event` | 更新事件的标题、时间、描述、地点，或取消事件 |
-| `delete_calendar_event` | 永久删除事件 |
-
-> **您：** 从下周一开始，每个工作日上午 9 点安排团队站立会议。
+> **你：**从下周一开始，在每个工作日的 9am 安排一次团队站会。
 >
-> **您：** 本周我的日历上有什么安排？
+> **你：**本周我的日历上有什么安排？
 >
-> **您：** 把明天的设计评审改到下午 3 点，并将地点添加为 A 楼。
+> **你：**把明天的设计评审移到 3pm，地点设为 A 座。
 
-### 要求 {#requirements}
+更改周期性活动会影响整个系列，删除后无法恢复。实例必须开启日历，你也须拥有**日历**权限。工具和参数详见[内置工具参考](/features/tools/built-in-tools#calendar)。
 
-要使基于对话的日历工具可用：
+## 共享日历 {#share-a-calendar}
 
-1. 模型必须启用**原生函数调用**
-2. 模型必须启用**内置工具**能力
-3. 模型的内置工具设置中必须启用**日历**类别（默认启用）
-4. **`ENABLE_CALENDAR`** 必须全局启用（默认启用）
-5. 用户必须有 **功能 > 日历** 权限（管理员始终通过）
+编辑你拥有的日历，点击**访问权限**，为用户或群组授予**读取**（查看日历及其活动）或**写入**权限（还可创建、更改和删除活动）。只有所有者或管理员可以更改共享设置或删除日历。共享给你的日历会在**日历**菜单中显示所有者姓名。
 
-所有日期时间值会自动按用户检测到的时区处理。
+订阅日历只能以只读方式共享。CalDAV 日历支持两个权限级别。若要让所有有权使用日历的用户都能读取或写入某个日历，需要**日历公开共享**权限，默认关闭（参见[共享权限](/features/authentication-access/rbac/permissions#2-sharing-permissions)）。与特定人员和群组共享无需该权限。
 
-有关所有内置工具的完整详情，请参阅[内置工具参考](/features/extensibility/plugin/tools#built-in-system-tools-nativeagentic-mode)。
+## 连接其他日历 {#connect-other-calendars}
 
----
+**日历**菜单提供**订阅日历…**和**添加 CalDAV 账户…**。编辑你自己的日历时还有**导入 .ics**和**发布日历**。各项功能都须由管理员开启后才能使用。
 
-## 共享日历 {#sharing-calendars}
+### 能与 Google 日历同步吗？ {#does-it-sync-with-google-calendar}
 
-日历支持与知识库、模型及其他资源相同的访问授权系统。
+仅支持单向同步。Open WebUI 使用用户名和密码连接 CalDAV 服务器，但 Google 的 CalDAV 要求使用 Google 自己的登录方式，因此 Google 账户无法通过**添加 CalDAV 账户…**添加。支持以下方式：
 
-### 共享日历 {#share-a-calendar}
+- **从 Google 同步到 Open WebUI，只读。**在 Google 日历中，打开某个日历的设置，复制其**iCal 格式的私密地址**并[订阅](#subscribe-to-an-ical-link)。Google 中的更改会在每次刷新时同步。
+- **从 Open WebUI 同步到 Google，只读。**[发布日历](#publish-a-calendar-for-other-apps)后，在 Google 日历中选择**通过 URL 添加**并输入链接。Google 从自己的服务器抓取链接，因此你的 Open WebUI 必须能从互联网访问。
+- **一次性复制。**导出 `.ics` 文件，来源为 Google，然后[导入](#import-an-ics-file)。
 
-日历视图没有共享控件。共享通过 API 完成：把该日历完整的访问授权列表发送到 `POST /api/v1/calendars/{calendar_id}/access/update`，每条授权指明一个用户或用户组，并带有 `read` 或 `write` 权限。
+如需双向同步，请使用支持 CalDAV 和应用专用密码的日历服务，例如 iCloud、Fastmail 或 Nextcloud。
 
-### 共享访问提供的功能 {#what-shared-access-provides}
+### 连接 CalDAV 账户 {#connect-a-caldav-account}
 
-| 权限 | 效果 |
-|------------|--------|
-| **读取** | 查看日历及其事件 |
-| **写入** | 读取 + 在日历上创建、更新和删除事件 |
+选择**添加 CalDAV 账户…**，输入**服务器**地址、**用户名**和**密码**（或应用专用密码），点击**继续**并选择要添加的日历。iCloud 和 Fastmail 需要在账户设置中创建的应用专用密码。
 
-只有日历**所有者**（或管理员）才能管理访问授权和删除日历本身。
+更改会双向同步。你在这里创建或编辑的活动，包括通过模型进行的操作，都会先写入 CalDAV 服务器。其他位置的更改会在下次刷新时同步，每隔 [`CALENDAR_ALERT_LOOKAHEAD_MINUTES`](/reference/env-configuration#calendar_alert_lookahead_minutes) 分钟刷新一次（默认 10）。你也可以在编辑日历时点击**立即刷新**。如果某个活动在你打开后已在服务器上更改，保存会被拒绝并返回 **This event changed on the server. Reload and try again.**
 
-:::info 共享受权限控制
-非管理员用户只能在 [共享权限](/features/authentication-access/rbac/permissions#2-sharing-permissions) 允许的范围内进行共享。 **日历公开共享** 向所有拥有日历权限的用户开放日历。日历绝不能与未登录的用户共享。
-:::
+要更新已更改的密码，请编辑日历并点击**更改密码**。Open WebUI 使用从 [`WEBUI_SECRET_KEY`](/reference/env-configuration#webui_secret_key) 派生的密钥加密存储密码。密钥更改后，需要重新输入每个 CalDAV 日历的密码。删除 CalDAV 日历只会将它从 Open WebUI 中移除，日历及其活动仍保留在服务器上。
 
----
+### 订阅 iCal 链接 {#subscribe-to-an-ical-link}
 
-## 参与者与 RSVP {#attendees-and-rsvp}
+选择**订阅日历…**，粘贴 iCal 链接（也支持 `webcal://` 链接），然后点击**订阅**。订阅的日历为只读。它按订阅源指定的间隔在后台刷新，未指定时每隔 [`CALENDAR_ALERT_LOOKAHEAD_MINUTES`](/reference/env-configuration#calendar_alert_lookahead_minutes) 分钟刷新。编辑日历可以查看来源、上次更新时间或更新失败原因，也可点击**立即刷新**。仅所有者能看到链接。
 
-事件支持带有 RSVP 跟踪的参与者：
+### 导入 .ics 文件 {#import-an-ics-file}
 
-| 状态 | 含义 |
-|--------|---------|
-| `pending` | 已发送邀请，尚无回复 |
-| `accepted` | 参与者已确认出席 |
-| `declined` | 参与者已拒绝 |
-| `tentative` | 参与者不确定 |
+编辑个人日历，或编辑你通过**新建日历**创建的日历，然后点击**导入 .ics**，把文件中的活动复制到该日历。再次导入同一个文件会更新这些活动，避免生成重复条目。
 
-参与者可以通过 API 更新自己的 RSVP 状态。作为参与者的用户可以查看其受邀事件，无论日历所有权如何。
+### 发布日历供其他应用使用 {#publish-a-calendar-for-other-apps}
 
----
+编辑你自己的日历并开启**发布日历**，即可获得私密的 iCal 链接。**复制**可复制链接，**在日历中打开**会将链接交给你的日历应用，**重置链接**则会生成新链接并让旧链接失效。任何拿到链接的人都可以直接读取活动，无需登录，因此请只与信任的人共享。发布的活动不包含提醒。
 
-## 提醒与提示 {#reminders--alerts}
+如果你关闭发布、管理员关闭**日历发布**或日历所有者失去**日历**权限，链接就会失效。订阅日历和 CalDAV 日历不能发布。
 
-每个事件都有**提醒**设置，控制事件开始前何时触发提示。
+位于私有网络地址的订阅链接和 CalDAV 服务器，例如局域网里的 Nextcloud，只有在开启 [`ENABLE_LOCAL_WEB_FETCH`](/reference/env-configuration#enable_local_web_fetch) 时才能使用。每次下载的大小受**最大上传大小**限制，可在管理区的**设置 > 文档**中调整。
 
-| 选项 | 行为 |
-|--------|----------|
-| **无** | 不提示 |
-| **事件开始时** | 事件开始时提示 |
-| **提前 5 / 10 / 15 / 30 分钟** | 提前相应分钟数提示 |
-| **提前 1 小时** | 提前 60 分钟提示 |
+## 通过 API 管理参与者和出席回复 {#through-the-api-attendees-and-rsvp}
 
-默认为**提前 10 分钟**。
+界面中没有参与者、出席回复或新活动默认日历的设置。通过 API，可以为活动列出参与者，状态可为 `pending`（初始状态）、`accepted`、`declined`或 `tentative`。只有参与者本人可以更改自己的状态。你参与的活动会显示在日历中，除非你拒绝了邀请。只有你拥有的日历可设为默认日历。
 
-### 提示的发送方式 {#how-alerts-are-delivered}
+## 开启或关闭日历 {#turn-calendar-on-or-off}
 
-1. **Toast 通知** — 在 Open WebUI 界面显示带事件标题和剩余时间的提示。点击 toast 导航到日历。
-2. **浏览器通知** — 如果用户设置中启用了浏览器通知，会显示原生 OS 通知。
-3. **Webhook** — 如果用户在 **设置 > 通知** 中配置了 Webhook URL，会发送 `calendar_alert` 负载。
-
-提示通过 `meta.alerted_at` 在服务端进行去重，因此每个事件每个开始时间最多触发一次——即使重启或多实例部署也不例外。把事件移动到新的开始时间后，系统会按新的开始时间再次安排提示。
-
-全局提示轮询窗口可通过 [`CALENDAR_ALERT_LOOKAHEAD_MINUTES`](/reference/env-configuration#calendar_alert_lookahead_minutes) 配置（默认：10 分钟）。
-
----
-
-## 配置 {#configuration}
-
-| 变量 | 默认值 | 说明 |
-|----------|---------|-------------|
-| [`ENABLE_CALENDAR`](/reference/env-configuration#enable_calendar) | `True` | 全局启用或禁用日历功能 |
-| [`USER_PERMISSIONS_FEATURES_CALENDAR`](/reference/env-configuration#user_permissions_features_calendar) | `True` | 默认启用或禁用非管理员用户的日历访问 |
-| [`USER_PERMISSIONS_CALENDAR_ALLOW_PUBLIC_SHARING`](/reference/env-configuration#user_permissions_calendar_allow_public_sharing) | `False` | 是否允许非管理员所有者为日历附加通配符读取/写入访问授权 |
-| [`SCHEDULER_POLL_INTERVAL`](/reference/env-configuration#scheduler_poll_interval) | `10` | 调度器心跳间隔秒数（与自动化共享） |
-| [`CALENDAR_ALERT_LOOKAHEAD_MINUTES`](/reference/env-configuration#calendar_alert_lookahead_minutes) | `10` | 即将到来事件的默认提示窗口（分钟） |
-
-也可以从**设置 > 通用**（管理员区域）的功能部分切换日历。
-
----
-
-## 局限性 {#limitations}
-
-### 不支持外部日历同步 {#no-external-calendar-sync}
-
-日历目前是 Open WebUI 中的独立功能。它不与 Google Calendar、Outlook 或其他外部日历服务通过 CalDAV/iCal 同步。
-
-### 定时任务日历是虚拟且只读的 {#scheduled-tasks-calendar-is-virtual-and-read-only}
-
-定时任务日历在运行时生成，不存储在数据库中。其事件无法从日历 UI 中编辑或删除。请从[自动化](/features/chat-conversations/chat-features/automations)页面管理底层自动化。
-
-### 重复事件展开 {#recurring-event-expansion}
-
-重复事件在查询时在服务端展开。非常复杂的 RRULE 模式或极长的日期范围可能会增加响应时间。
+- **实例级设置：**调整**日历**开关，路径为管理区的**设置 > 功能**。也可使用 [`ENABLE_CALENDAR`](/reference/env-configuration#enable_calendar)。开启后，同一部分还会显示**日历订阅**（[`ENABLE_CALENDAR_SUBSCRIPTIONS`](/reference/env-configuration#enable_calendar_subscriptions)）、**日历发布**（[`ENABLE_CALENDAR_PUBLISHING`](/reference/env-configuration#enable_calendar_publishing)）和 **CalDAV 日历**（[`ENABLE_CALENDAR_CALDAV`](/reference/env-configuration#enable_calendar_caldav)）。四项均默认开启。
+- **按用户或群组设置：** **日历**权限位于**功能**下，路径为**设置 > 群组**。默认开启（[`USER_PERMISSIONS_FEATURES_CALENDAR`](/reference/env-configuration#user_permissions_features_calendar)）。缺少该权限时，打开 `/calendar` 会转到首页，模型也不会获得日历工具。参见[权限](/features/authentication-access/rbac/permissions#4-features-permissions)。
+- **公开共享：** **日历公开共享**权限位于**设置 > 群组**，默认关闭（[`USER_PERMISSIONS_CALENDAR_ALLOW_PUBLIC_SHARING`](/reference/env-configuration#user_permissions_calendar_allow_public_sharing)）。
+- **检查频率：**调度器每隔 [`SCHEDULER_POLL_INTERVAL`](/reference/env-configuration#scheduler_poll_interval) 秒检查提醒并刷新已到期的日历，与自动化共用调度间隔。

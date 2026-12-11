@@ -5,12 +5,12 @@ title: "函数"
 
 ## 概览 {#overview}
 
-**Pipe Functions** 是一类 Python 插件，会作为可选模型出现在模型选择器中。它们可以完成 Python 能做的事：接入专有 AI 提供商、用自然语言控制智能家居、查询数据库、调用搜索引擎、构建多步骤智能体、生成图表、自动化工作流，或充当计算器，甚至不需要 LLM。只要能用 Python 编写逻辑，就能将它变成用户可与之聊天的“模型”。
+**管道函数**是会作为可选模型出现在模型选择器中的 Python 插件。后台可以执行任何 Python 能完成的任务，如集成专有 AI 提供商、查询数据库、构建多步智能体或充当计算器，甚至无需 LLM。只要能用 Python 实现逻辑，就能将其作为可供用户对话的“模型”。
 
 本指南会以 [Anthropic Pipe](https://openwebui.com/posts/60984ebf-cf4e-4822-98b8-0492463c2852) 为例，带你导入并启用第一个 Pipe Function。
 
 :::info 已经有兼容 OpenAI 的提供商？
-如果你的提供商支持 **OpenAI 聊天补全 API 协议**（如 OpenAI、Mistral、Groq、DeepSeek 等），不需要使用函数，直接[添加连接](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible)即可。Anthropic 也通过其兼容 OpenAI 的端点获得原生支持，详见 [Anthropic 指南](/getting-started/quick-start/connect-a-provider/starting-with-anthropic)。函数适用于其他场景，如专有 API、自定义智能体或全新的交互界面。
+如果提供商支持 **OpenAI Chat Completions API 协议**（如 OpenAI、Mistral、Groq、DeepSeek 等），直接[添加连接](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible)即可，无需使用函数。Anthropic 也可通过其 OpenAI 兼容端点原生接入，参阅 [Anthropic 指南](/getting-started/quick-start/connect-a-provider/starting-with-anthropic)。其他情况可以使用函数，包括专有 API、自定义智能体或全新的接口。
 :::
 
 ---
@@ -18,7 +18,7 @@ title: "函数"
 ## 第 1 步：找到一个 Function {#step-1-find-a-function}
 
 1. 打开 [社区函数库](https://openwebui.com/search)。
-2. 浏览或搜索你需要的函数。社区里已有数千个由贡献者提供的函数，涵盖 AI 提供商、搜索工具、家居自动化、生产力工具、内容过滤等各种场景。
+2. 浏览或搜索需要的函数。社区已发布数千个函数，涵盖 AI 提供商、搜索工具、家庭自动化、生产力工具、内容过滤等用途。
 3. 在你想导入的函数上点击 **Get**。
 
 :::note 需要社区账号
@@ -44,7 +44,7 @@ title: "函数"
 
 在编辑器中查看 Python 源代码。由于 Function 会在你的服务器上执行任意代码，因此只应安装来自可信来源的内容。
 
-点击 **Save**，将该 Function 添加到你的实例中。
+点击 **保存并创建**，将函数添加到你的实例。
 
 ![Function 编辑器截图](/images/getting-started/pipe-function-editor.png)
 
@@ -66,7 +66,7 @@ title: "函数"
 2. 输入所需值（例如 Anthropic API key）。
 3. 保存。
 
-![Valves 配置截图](/images/getting-started/pipe-valves.png)
+![函数列表上方的 Anthropic 管道阀门对话框，包含 Anthropic API 密钥字段和保存按钮](/images/getting-started/pipe-valves.png)
 
 ---
 
@@ -79,13 +79,13 @@ title: "函数"
 ---
 
 :::danger ⚠️ 安全提醒
-Functions 会在你的服务器上执行任意 Python 代码。启用前务必先审查源码，并且只从可信来源导入。详见 [插件安全警告](/features/extensibility/plugin/)。
+Functions 会在你的服务器上执行任意 Python 代码。启用前务必先审查源码，并且只从可信来源导入。详见 [插件安全警告](/features/tools)。
 :::
 
 ## 了解更多 {#learn-more}
 
-- **[Functions 概览](/features/extensibility/plugin/functions/)**：架构、类型与完整能力范围
-- **[Pipe Function 指南](/features/extensibility/plugin/functions/pipe)**：构建自定义模型、Agent 与非 LLM 接口
-- **[Filter Function 指南](/features/extensibility/plugin/functions/filter)**：拦截、翻译、审核并记录消息
-- **[Action Function 指南](/features/extensibility/plugin/functions/action)**：为导出、工作流等添加交互按钮
-- **[社区库](https://openwebui.com/search)**：浏览数千个社区 Functions
+- **[Functions 概览](/features/functions)**：架构、类型与完整能力范围
+- **[Pipe Function 指南](/reference/plugins/functions#pipe)**：构建自定义模型、Agent 与非 LLM 接口
+- **[Filter Function 指南](/reference/plugins/functions#filter)**：拦截、翻译、审核并记录消息
+- **[Action Function 指南](/reference/plugins/functions#action)**：为导出、工作流等添加交互按钮
+- **[社区库](https://openwebui.com/search)**：浏览数千个已发布的函数。

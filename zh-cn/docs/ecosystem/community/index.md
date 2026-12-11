@@ -19,7 +19,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 **使用其他人构建的模型、提示词、技能和插件，也分享你自己的作品。**
 
-你不必自己编写每条系统提示词、每个 Tool 或 Function。[Open WebUI 社区](https://openwebui.com/)是一个独立的网站，用户可以在那里发布为 Open WebUI 构建的作品。只需点击几下，就能把发布的内容导入你的实例。
+你不必自己编写每条系统提示词、每个工具或函数。[Open WebUI 社区](https://openwebui.com/)是一个独立的网站，用户可以在那里发布为 Open WebUI 构建的作品。只需点击几下，就能把发布的内容导入你的实例。
 
 你在运维这个服务器吗？[面向管理员](#for-admins)一节讲清了谁可以通过该网站把代码带到你的服务器上、哪些内容会到达 openwebui.com，以及如何把它关闭。
 
@@ -29,26 +29,26 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 1. 在 openwebui.com 上打开该帖子并点击 **Get**。
 2. 输入你的 Open WebUI URL，例如 `http://localhost:3000`，然后点击 **Import**。
-3. 你的实例会在新标签页中打开（如果尚未登录，请先登录），编辑器已预填内容。阅读该条目（包括 Tool 或 Function 的全部代码），然后保存。
+3. 你的实例会在新标签页中打开（如果尚未登录，请先登录），编辑器已预填内容。阅读该条目（包括工具或函数的全部代码），然后保存。
 
 | 帖子类型 | 导入到 | 谁可以导入 |
 | :--- | :--- | :--- |
-| 模型预设 | **Workspace > Models** | 被允许创建模型的用户 |
-| 提示词 | **Workspace > Prompts** | 被允许创建提示词的用户 |
-| 技能 | **Workspace > Skills** | 被允许创建和导入技能的用户 |
-| Tool | **Workspace > Tools** | 被允许创建 Tool 的用户 |
-| Function | **Admin Panel > Functions** | 仅管理员 |
+| 模型预设 | **工作空间 > 模型** | 被允许创建模型的用户 |
+| 提示词 | **工作空间 > 提示词** | 被允许创建提示词的用户 |
+| 技能 | **工作空间 > 技能** | 被允许创建和导入技能的用户 |
+| 工具 | **工作空间 > 工具** | 被允许创建 Tool 的用户 |
+| 函数 | **设置 > 函数** | 仅限管理员 |
 
 ## 分享你的作品 {#share-what-you-built}
 
-**Share** 会在新标签页中打开 openwebui.com，并预填一篇新帖子。在那里完成帖子之前，什么都不会被发布。
+**分享** 会在新标签页中打开 openwebui.com，并预填一篇新帖子。在那里完成帖子之前，什么都不会被发布。
 
-- **模型预设、提示词或 Tool：** 在 **Workspace** 中打开该条目的菜单并点击 **Share**。
-- **技能：** 在 **Workspace > Skills** 中打开该技能的菜单并点击 **Share**。这需要 **Export Skills** 权限。帖子会带上该技能及其所有文件，总计最多 15 MiB。
-- **Function（仅管理员）：** 在 **Admin Panel > Functions** 中打开该函数的菜单并点击 **Share**。
-- **聊天：** 在聊天的 **Share** 对话框中点击 **Share to Open WebUI Community**。
+- **模型预设、提示词或工具：** 在 **工作空间** 中打开该条目的菜单并点击 **分享**。
+- **技能：** 在 **工作空间 > 技能** 中打开该技能的菜单并点击 **分享**。这需要 **导出技能** 权限。帖子会带上该技能及其所有文件，总计最多 15 MiB。
+- **函数（仅限管理员）：**前往 **设置 > 函数**，打开对应函数的菜单，然后点击**分享**。
+- **聊天：** 在聊天的 **分享** 对话框中点击 **分享到 Open WebUI 社区**。
 
-分享 Tool 或 Function 会发布其完整的源代码。请检查代码中是否含有 API 密钥、内部地址或其他你不愿公开的内容。你在 Valves 中填写的值不会随源码发布。
+分享 工具或函数 会发布其完整的源代码。请检查代码中是否含有 API 密钥、内部地址或其他你不愿公开的内容。你在 Valves 中填写的值不会随源码发布。
 
 ## 阅读和撰写模型评测 {#review-a-model}
 
@@ -74,51 +74,51 @@ openwebui.com 上的评测能让你在花时间配置某个模型之前，先了
 
 ### 谁可以把代码带到你的服务器上 {#who-can-bring-code-onto-your-server}
 
-从该网站导入的 Tool 或 Function 是一段 Python 代码，从保存的那一刻起就在你的服务器上运行。
+从该网站导入的 工具或函数 是一段 Python 代码，从保存的那一刻起就在你的服务器上运行。
 
-- **Function** 只能由管理员导入。
-- **Tool**、模型预设和提示词可以由任何[工作区权限](/features/authentication-access/rbac/permissions#1-workspace-permissions)允许创建该类条目的用户导入。
-- Tool 或 Function 可以在顶部的 `requirements` 一行列出 Python 包，Open WebUI 在加载该插件时会用 pip 安装它们。若要阻止这一点，请把 [`ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS`](/reference/env-configuration#enable_pip_install_frontmatter_requirements) 设为 `False`。
+- **函数** 只能由管理员导入。
+- **工具**、模型预设和提示词可以由任何[工作区权限](/features/authentication-access/rbac/permissions#1-workspace-permissions)允许创建该类条目的用户导入。
+- 工具或函数 可以在顶部的 `requirements` 一行列出 Python 包，Open WebUI 在加载该插件时会用 pip 安装它们。若要阻止这一点，请把 [`ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS`](/reference/env-configuration#enable_pip_install_frontmatter_requirements) 设为 `False`。
 
 ### 哪些内容会到达 openwebui.com {#what-reaches-openwebuicom}
 
-openwebui.com 从不连接你的服务器。所有内容都在用户浏览器的两个标签页之间传递，因此运行在 `localhost` 或私有网络上的实例与公开实例表现相同，并且在用户主动点击之前不会发送任何内容。用户可以发送两类东西：
+所有数据都在用户浏览器的两个标签页之间传递。因此，运行在 `localhost` 或私有网络上的实例与公开实例的行为相同。只有用户点击后才会发送数据。用户可以发送两类数据：
 
-- **一次分享。** 用户分享的内容会作为帖子发布：按当前配置导出的模型预设或提示词、带上所有文件的技能、Tool 的完整源代码，或一份聊天快照（含消息）。管理员还可以分享 Function 的完整源代码。
+- **一次分享。** 用户分享的内容会作为帖子发布：按当前配置导出的模型预设或提示词、带上所有文件的技能、工具的完整源代码，或一份聊天快照（含消息）。管理员还可以分享 函数的完整源代码。
 - **一次统计同步**，用于[排行榜](#add-your-usage-to-the-leaderboard)。每位用户自行决定是否同步，且只覆盖他自己的聊天。他们会在你实例上的 **Sync Usage Stats** 对话框中确认。
 
 一次统计同步会发送：
 
 - Open WebUI 版本
 - 每个聊天：其 ID、该用户在你实例上的 ID、创建与更新时间，以及它的标签
-- 每条消息：其 ID、角色、模型、以字符计的长度、token 数、时间戳，以及它获得的评分与标签
+- 每条消息的 ID、角色、模型、字符数、token 数、时间戳、评分以及添加的标签。
 - 每个聊天的汇总：消息数量、使用过的模型、平均消息长度与平均响应时间
 
-它不会发送消息正文、提示词、模型回复、聊天标题，也不会发送上传的文件和图片。
+统计同步仅涵盖上述字段。
 
-你实例自身的[评估](/features/administration/evaluation)排行榜由用户的评分构建而成，它永远不会离开你的实例。
+你实例自身的[评估](/features/analytics/evaluation)排行榜由用户的评分构建而成，它永远不会离开你的实例。
 
 ### 关闭它 {#turn-it-off}
 
 | 设置项 | 位置 | 默认值 |
 | :--- | :--- | :--- |
-| **Community Sharing** | **Settings > General**（管理员区域） | 开启 |
+| **社区分享** | **设置 > 功能**（管理区） | 开启 |
 
-[`ENABLE_COMMUNITY_SHARING`](/reference/env-configuration#enable_community_sharing) 会在实例首次启动时设定它。此后以管理面板中保存的值为准。
+[`ENABLE_COMMUNITY_SHARING`](/reference/env-configuration#enable_community_sharing)在实例首次启动时设定此选项。之后以设置中保存的值为准。
 
 关闭它会对所有用户（包括管理员）隐藏以下内容：
 
-- Models、Prompts、Skills、Tools 和 Functions 页面上的 **Made by Open WebUI Community** 链接
-- 模型、提示词、技能、Tool 和 Function 菜单中的 **Share**
-- 聊天分享对话框中的 **Share to Open WebUI Community**
+- 模型、提示词、技能、工具和函数页面上的 **Made by Open WebUI Community** 链接
+- 模型、提示词、技能、工具和函数菜单中的 **分享**
+- 聊天分享对话框中的 **分享到 Open WebUI 社区**
 - 模型选择器中的 **Community Reviews**，以及为回复评分后出现的评测链接
 - **Sync Usage Stats** 对话框
-- 新建聊天中的 **By** 行，它会把从 openwebui.com 导入的模型链接到那里的作者；模型会保留其作者信息，因此重新开启共享后该链接就会回来
+- 新聊天中的**作者**一栏，其中链接到从 openwebui.com 导入的模型在该站点上的作者。模型保留作者信息，重新开启分享后会恢复该链接。
 
 该对话框背后的统计导出仍会通过 API 响应管理员，并拒绝其他所有人。
 
 ## 接下来可以看什么 {#where-to-go-next}
 
-- **[社区插件](/features/extensibility/community)**：按你想要的效果挑选插件。
-- **[从 Functions 起步](/getting-started/quick-start/connect-a-provider/starting-with-functions)**：完成第一次 Function 导入，从找到它到设置它的 Valves。
-- **[分享聊天](/features/chat-conversations/chat-features/chatshare#sharing-to-open-webui-community)**：分享链接，以及谁能看到你分享到该站点的聊天。
+- **[社区插件](/ecosystem/community/plugins)**：按你想要的效果挑选插件。
+- **[从函数入门](/getting-started/quick-start/connect-a-provider/starting-with-functions)**：完成首次导入函数，从找到它到设置它的 Valves。
+- **[分享聊天](/features/chat/sharing#sharing-to-open-webui-community)**：分享链接，以及谁能看到你分享到该站点的聊天。

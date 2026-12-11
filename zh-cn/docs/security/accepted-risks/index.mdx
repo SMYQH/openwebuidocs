@@ -48,9 +48,9 @@ Open WebUI 是一个**自托管、单租户、经过身份验证、基于角色*
 
 | 风险 | 类别 | 缓解措施 | 状态 |
 | :--- | :--- | :--- | :--- |
+| [密码错误导致的登录锁定](./signin-lockout.mdx) | CWE-645，过度限制的账户锁定机制 | 已登录过的浏览器凭设备 Cookie 保有独立的尝试限额。面向互联网的实例建议使用 SSO | 已缓解，接受残余风险 |
 | [首次运行时授予管理员权限](./first-run-bootstrap-window.mdx) | CWE-362，竞态条件 | 先插入账号记录，再确定角色。并发的首次注册发生竞争时，不会给任何账号授予管理员权限 | 已在 0.9.0 修复；控制在失败时拒绝授权，残余风险已接受 |
 | [OAuth 令牌交换客户端信任](./oauth-token-exchange-client-trust.mdx) | CWE-287，不当认证 | 设置 `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS` 后，通过 RFC 7662 令牌内省核验客户端 | 自 0.11.0 起提供该控制，需主动开启，残余风险已接受 |
 | [智能体应用风险](./agentic-application-risks.mdx) | 智能体系统固有风险（OWASP 智能体应用 Top 10） | 功能由权限控制；智能体受调用者权限约束；隔离执行 | 自主智能体的固有风险；单独出现时不属于漏洞报告范围，除非与实际漏洞构成攻击链（参见[安全政策](../security-policy.mdx)） |
 | [LLM 输出不可预测性](./llm-output-unpredictability.mdx) | 模型固有风险（OWASP LLM Top 10） | 加固模型周边系统；模型受调用者权限约束 | LLM 的固有风险；单独出现时不属于漏洞报告范围，除非与实际漏洞构成攻击链（参见[安全政策](../security-policy.mdx)） |
 | [认证时序侧信道](./auth-timing.mdx) | CWE-208，可观察时序差异 | 所有登录路径的 bcrypt 开销均等化 | 已缓解，残余已接受 |
-

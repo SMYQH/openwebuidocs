@@ -7,7 +7,6 @@ title: "软件开发"
 
 Open Terminal 使 AI 能够与真实的代码库交互：克隆仓库、运行测试、读取错误、安装依赖以及迭代修复。
 
-
 ---
 
 ## 克隆和探索仓库 {#clone-and-explore-a-repo}
@@ -91,7 +90,7 @@ AI 直接使用 Git 工作：
 
 ## 编写和运行测试 {#write-and-run-tests}
 
-> **你：** 为 `orders.py` 中的 `calculate_shipping()` 函数编写单元测试。覆盖边界情况。
+> **你：** 请给 `calculate_shipping()` 函数编写单元测试。该函数位于 `orders.py` 中。请覆盖边界情况。
 
 AI：
 1. 读取函数以理解其逻辑和参数
@@ -100,7 +99,7 @@ AI：
 4. 运行测试以验证它们通过
 5. 如果任何测试失败，判断是测试错误还是代码错误
 
-![AI 使用 pytest 编写和运行单元测试](/images/open-terminal-ai-test-suite.png)
+![AI 运行 pytest 测试套件并报告各项结果](/images/open-terminal-ai-test-suite.png)
 
 ---
 
@@ -130,9 +129,9 @@ AI：
 3. 实现所有端点，并添加验证逻辑
 4. 创建种子数据
 5. 启动服务器并使用 `curl` 测试每个端点
-6. 显示 Swagger 文档页面
+6. 总结构建的内容，并给出正在运行的服务器地址
 
-![AI 创建并运行 Web 应用程序](/images/open-terminal-ai-web-dev.png)
+![AI 启动一个小型 Web 服务器，检查其状态页面是否响应并总结结果，文件面板处于打开状态](/images/open-terminal-ai-web-dev.png)
 
 ---
 
@@ -148,10 +147,10 @@ Docker 镜像预装了常见的开发工具：
 | **编辑器** | nano, vim |
 | **构建工具** | make, gcc, g++ |
 
-AI 可以即时安装其他工具：Rust、Go、Java、Docker CLI、数据库客户端以及通过 `apt` 或语言特定包管理器可用的任何其他工具。
+AI 可以按需安装额外工具，包括 Rust、Go、Java、数据库客户端，以及可通过 `apt` 或各语言的包管理器安装的其他工具。
 
 ## 相关 {#related}
 
-- **[代码执行 →](./code-execution)**：快速脚本和一次性任务
-- **[Web 开发 →](./web-development)**：构建和预览网站
-- **[高级工作流 →](./advanced-workflows)**：代码审查、数据库分析等技能
+- **[代码执行 →](./code-execution.md)**：快速编写脚本、处理一次性任务
+- **[Web 开发 →](./web-development.md)**：构建和预览网站
+- **[高级工作流 →](./advanced-workflows/)**：代码审查、数据库分析等技能

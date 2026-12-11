@@ -9,17 +9,15 @@ keywords: ["Open WebUI vs Claude", "Claude alternative", "self-hosted Claude", "
 import Head from '@docusaurus/Head';
 
 <Head>
-<script type="application/ld+json">{JSON.stringify({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "我可以自托管 Claude 吗？", "acceptedAnswer": {"@type": "Answer", "text": "不能自托管 Claude 本身，但你可以通过 Anthropic API 在 Open WebUI 中使用 Claude 模型。Open WebUI 运行在你自己的基础设施上，但 API 请求仍会发送至 Anthropic。"}}, {"@type": "Question", "name": "我可以在 Open WebUI 中使用 Claude 吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以。在设置中添加你的 Anthropic API 密钥，Claude 模型就会出现在模型选择器中。"}}, {"@type": "Question", "name": "我可以同时使用 Claude 和 ChatGPT 吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以，Open WebUI 支持同时连接多个提供商。"}}, {"@type": "Question", "name": "Open WebUI 支持 Claude 的扩展思考吗？", "acceptedAnswer": {"@type": "Answer", "text": "支持。只要模型提供扩展思考，就可以使用该功能，例如通过 Anthropic API 接入的 Claude。"}}]})}</script>
+<script type="application/ld+json">{JSON.stringify({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"我可以自托管 Claude 吗？","acceptedAnswer":{"@type":"Answer","text":"Claude 本身只在 Anthropic 的服务器上运行。你可以在 Open WebUI 中通过 Anthropic API 使用 Claude 模型。Open WebUI 在你的基础设施上运行，但 API 请求仍会发往 Anthropic。"}},{"@type":"Question","name":"我可以在 Open WebUI 中使用 Claude 吗？","acceptedAnswer":{"@type":"Answer","text":"可以。在设置中添加你的 Anthropic API 密钥，Claude 模型就会出现在模型选择器中。"}},{"@type":"Question","name":"我可以同时使用 Claude 和 ChatGPT 吗？","acceptedAnswer":{"@type":"Answer","text":"可以，Open WebUI 支持同时连接多个提供商。"}},{"@type":"Question","name":"Open WebUI 支持 Claude 的扩展思考吗？","acceptedAnswer":{"@type":"Answer","text":"支持。只要模型提供扩展思考，就可以使用该功能，例如通过 Anthropic API 接入的 Claude。"}}]})}</script>
 </Head>
 
 
-# Open WebUI 与 Claude {#open-webui--claude}
+# Open WebUI & Claude
 
 *最后更新：2026 年 8 月*
 
-[Claude](https://claude.ai/) 由 Anthropic 推出，凭借细致的写作、在长上下文中依然稳健的推理，以及便于将成果用于实际工作的产品体验，赢得了忠实用户。我们也是其中一员，每天都在使用 Claude。模型研究、长上下文工程、安全工作、产品上的克制以及开发者工具都体现在产品之中。Artifacts 让输出更易检视和打磨，Claude Code 把 Claude 带进了真实的开发流程，MCP 则为整个生态提供了把模型与工具、数据连接起来的一套通用语言。
-
-Anthropic 团队推动了整个生态的发展。Claude 让细致的分析、可编辑的输出、智能体编程以及工具与数据的连接成为与 AI 协作的自然组成部分，也展示了一个聚焦于模型与产品的体验可以有多出色。当团队希望在自己的模型、知识、工具和工作流旁边使用 Claude 时，Open WebUI 正好与之契合。
+[Claude](https://claude.ai/) 是 Anthropic 开发的商业 AI 助手。团队可通过 Open WebUI 将 Claude 与自有模型、知识、工具和工作流搭配使用。
 
 商用 · 提供免费版
 
@@ -42,8 +40,8 @@ Anthropic 团队推动了整个生态的发展。Claude 让细致的分析、可
 
 ## Open WebUI 擅长的领域 {#what-open-webui-does-well}
 
-- **完整的 Agentic 平台**：模型可自行调用[内置工具](/features/extensibility/plugin/tools#built-in-system-tools-nativeagentic-mode)，并支持 [MCP](/features/extensibility/mcp) 服务器、[子智能体](/features/chat-conversations/chat-features/subagents)、[计时器](/features/chat-conversations/chat-features/timers) 和[自动化](/features/chat-conversations/chat-features/automations)，以同样的方式驱动 Claude 和其他所有模型
-- **几乎一切都可以定制**：从按模型的提示词、工具、知识库和参数，到可以改变管道任意环节行为的[过滤器、管道、动作和事件函数](/features/extensibility/plugin/functions)，再加上主题、横幅和按群组的权限
+- **完整的智能体平台**：模型可自行调用[内置工具](/features/tools/built-in-tools)，并支持 [MCP](/features/tools/mcp) 服务器、[子智能体](/features/chat/agent-tools#sub-agents)、[计时器](/features/chat/agent-tools#timers) 和[自动化](/features/automations/)，Claude 和其他模型均可通过同一套机制使用
+- **几乎一切都可以定制**：从按模型的提示词、工具、知识库和参数，到可以改变管道任意环节行为的[过滤器、管道、动作和事件函数](/features/functions)，再加上主题、横幅和按群组的权限
 - **任何模型，一个界面**：可以*同时*使用 Claude、GPT-5.6、Gemini 和本地模型
 - **自托管**，平台本身运行在你自己的基础设施上
 - **知识库与 RAG**：用先进检索构建持久知识库
@@ -63,13 +61,13 @@ Anthropic 团队推动了整个生态的发展。Claude 让细致的分析、可
 | **知识库与 RAG** | 13 个向量数据库、8 个提取引擎、混合搜索 | 具有持久上下文的 Projects |
 | **代码执行** | 浏览器内运行 Python + Open Terminal | Artifacts 中的交互式代码 |
 | **数据** | 自托管，你的基础设施 | 由 Anthropic 云托管 |
-| **定价** | 免费社区版；企业计划可用 | 免费层、Pro、Team 和 Enterprise 计划 |
+| **定价** | 社区版免费，另有企业套餐 | 提供免费版、Pro、Team 和 Enterprise 套餐 |
 
 ---
 
 ## 如何选择 {#when-to-use-each}
 
-**选择 Claude**：如果你重视写作和推理体验，特别是处理长上下文、审查代码或做细致分析。扩展思考尤其适合复杂问题。Claude Code 和计算机操作功能拓宽了 AI 可以自主完成的任务范围。
+**适合选择 Claude 的情况**：你追求出色的写作与推理体验，尤其是长上下文任务、代码审查或细致的分析。扩展思考模式尤其擅长解决复杂问题。
 
 **选择 Open WebUI**：如果你希望在同一界面中同时使用 Claude 和其他模型，构建持久化知识库，或让团队协作。Open WebUI 也支持通过 API 使用 Claude 的扩展思考。
 
@@ -85,14 +83,12 @@ Claude 模型通过 Anthropic API 在 Open WebUI 中可用。许多 Open WebUI �
 
 1. 从 [console.anthropic.com](https://console.anthropic.com/) 获取 API 密钥
 2. 在 Open WebUI 管理员区域打开**设置 → 连接**
-3. 使用你的 Anthropic API 密钥添加新连接，基础 URL 为 `https://api.anthropic.com/v1`
+3. 添加新连接，填入你的 Anthropic 密钥，并将基础 API 端点的 URL 设为 `https://api.anthropic.com/v1`
 4. Claude 模型将出现在模型选择器中
 
 你可以用 Claude 进行复杂分析和写作，同时通过 Ollama 把更简单的任务路由到本地模型，所有这些都在同一界面中。
 
 ---
-
-*Claude 为深思熟虑的写作、长上下文工作、智能体编程和工具标准树立了标杆。Open WebUI 让团队在已经管理模型、知识、工具和工作流的地方继续使用 Claude。*
 
 **准备好尝试 Open WebUI 了吗？** [开始使用 →](/getting-started)
 
@@ -101,7 +97,7 @@ Claude 模型通过 Anthropic API 在 Open WebUI 中可用。许多 Open WebUI �
 ## 常见问题 {#frequently-asked-questions}
 
 **我可以自托管 Claude 吗？**
-不能自托管 Claude 本身，但你可以通过 Anthropic API 在 Open WebUI 中使用 Claude 模型。Open WebUI 运行在你自己的基础设施上，但 API 请求仍会发送至 Anthropic。
+Claude 本身只在 Anthropic 的服务器上运行。你可以在 Open WebUI 中通过 Anthropic API 使用 Claude 模型。Open WebUI 的界面在你的基础设施上运行，API 调用仍发往 Anthropic。
 
 **我可以在 Open WebUI 中使用 Claude 吗？**
 可以。在设置中添加你的 Anthropic API 密钥，Claude 模型就会出现在模型选择器中。

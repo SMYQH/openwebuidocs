@@ -43,7 +43,7 @@ Open WebUI 会为该机器创建自己的 SSH 密钥，并要求将其添加到�
 
 ### 4. 选择 Open Terminal 版本 {#4-choose-an-open-terminal-version}
 
-**版本**留空时安装最新版。要固定版本，请输入版本号，例如 `0.17.21`。`0.17.21` 是 Open WebUI 支持的最低版本。
+在**高级**设置中，将**版本**留空可安装最新版，也可输入 `0.17.21` 之类的版本号来固定版本。`0.17.21` 是 Open WebUI 支持的最早版本。
 
 **软件包**可以留空，也可以列出要添加到机器的软件，例如 `desktop browser ffmpeg`。`desktop` 安装桌面环境，`browser` 安装 Chrome，从而启用[桌面和浏览器选项卡](../use-cases/web-development.md)。其他名称会作为 apt 软件包安装。这需要能免密运行 `sudo` 的用户。
 
@@ -51,10 +51,10 @@ Open WebUI 会为该机器创建自己的 SSH 密钥，并要求将其添加到�
 
 点击**安装**。Open WebUI 会显示该机器的主机密钥指纹。将它与预期指纹对照，再点击**信任并安装**。Open WebUI 会记录该指纹，一旦指纹变化就拒绝连接。
 
-进度列表会显示安装过程。状态变为**就绪**后，机器会出现在**机器**列表中，用法与其他机器相同。Open Terminal 位于 `~/.open-webui/`，此目录在 SSH 用户的主目录下。如果某个软件包安装失败，机器仍然可用，并会显示警告，其中包含可在机器上手动运行的命令。
+Open WebUI 运行期间会显示当前安装步骤。安装状态变为**就绪**后，机器会出现在**机器**下，用法与其他机器相同。Open Terminal 安装在 SSH 用户主目录下的 `~/.open-webui/` 中。软件包安装失败时，机器仍可使用。警告会显示你可以在该机器上手动运行的命令。
 
 :::warning 谁可以使用
-任何有权访问该机器的人都能运行命令，并查看 SSH 用户可见的所有文件。对于共享机器，请使用专用用户，并在机器的**访问权限**区域设置谁可以访问，参见[连接 Open Terminal](./connecting.md#6-optional-restrict-access-to-specific-groups)。
+拥有机器访问权限的人都能运行命令，并读取 SSH 用户有权访问的所有文件。请为共享机器使用专用账户，并用机器的**访问权限**按钮设置谁可以访问。详见[连接 Open Terminal](./connecting.md#6-optional-restrict-access-to-specific-groups)。
 :::
 
 ---

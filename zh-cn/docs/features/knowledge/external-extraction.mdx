@@ -1,0 +1,104 @@
+---
+title: "外部提取 API"
+sidebar_position: 6
+---
+
+**外部**提取引擎将每个上传的文件发送到你运行的 HTTP 服务，并对返回的文本建立索引。当[内置引擎](/features/knowledge/document-extraction)均不适用时，可以采用此方案。例如，使用专有 OCR 工具、已付费的云提取 API、需要专用 GPU 或大内存机器的提取方案，或在文本交给 Open WebUI 或模型之前遮蔽个人身份信息。
+
+由于服务由你运行，还可以：
+
+- 在同一个 URL 后按文件类型路由，例如将 `.xlsx` 交给一个解析器，`.pdf` 交给另一个解析器。
+- 将一次上传拆分成多个可独立检索的部分，每个工作表、页面或幻灯片各占一部分。
+- 按用户应用规则，因为每个请求都会传递发起用户的身份。
+- 接收携带用户邮箱或文件名等动态值的自定义请求标头，用于路由、日志记录或访问控制。
+- 提取图像和视频，默认只有此引擎会收到这两类媒体。
+
+## 配置外部提取 {#configure-it}
+
+在管理设置的**设置 > 文档**中，将**内容提取引擎**设为**外部**，再填写以下字段：
+
+- **文档加载器 URL**：服务的基础 URL。Open WebUI 会在其后附加 `/process`（[`EXTERNAL_DOCUMENT_LOADER_URL`](/reference/env-configuration#external_document_loader_url)）。
+- **API 密钥**：作为 Bearer 令牌发送，是必填项。如果没有保存密钥，Open WebUI 会静默改用内置加载器，不会调用你的服务，点击**保存**时也不会收到警告（[`EXTERNAL_DOCUMENT_LOADER_API_KEY`](/reference/env-configuration#external_document_loader_api_key)）。
+- **请求标头**（可选）：包含额外请求标头的 JSON 对象，可使用下文的占位符。如果填写的内容不是有效的 JSON 对象，即使选择了其他引擎，点击**保存**也会显示 `Headers must be a valid JSON object`，且不会保存任何设置。请切回**外部**，修正或清空此字段（[`EXTERNAL_DOCUMENT_LOADER_HEADERS`](/reference/env-configuration#external_document_loader_headers)）。
+
+与此引擎选项对应的环境配置为 [`CONTENT_EXTRACTION_ENGINE=external`](/reference/env-configuration#content_extraction_engine)。如果服务仅需提取部分媒体类型，或完全不提取媒体，请配置**支持的媒体 MIME 类型**（[引擎能读取图像和视频吗？](/features/knowledge/document-extraction#can-the-engine-read-images-and-video)）。
+
+## 请求格式 {#the-request}
+
+对每个文件，Open WebUI 都会发送：
+
+```
+PUT {Document Loader URL}/process
+```
+
+| 部分 | 内容 |
+|---|---|
+| 请求体 | 未经修改的原始文件字节。 |
+| `Content-Type` | 检测到的文件 MIME 类型。 |
+| `Authorization` | `Bearer <API Key>`. |
+| `X-Filename` | 存储时使用的文件名，格式为 `<file id>_<original name>`，经过 URL 编码。若只需原始文件名，请在自定义请求标头中使用 `{{FILE_NAME}}`。 |
+| 自定义请求标头 | **请求标头**中的每一项，均在替换占位符后发送。结果中的非 ASCII 字符会进行 URL 编码。 |
+| 用户身份 | 签名后的 JWT 放在 `X-OpenWebUI-User-Jwt` 中，前提是已设置 [`FORWARD_USER_INFO_HEADER_JWT_SECRET`](/reference/env-configuration#forward_user_info_header_jwt_secret)。否则会发送纯文本 `X-OpenWebUI-User-Name`、`X-OpenWebUI-User-Id`、`X-OpenWebUI-User-Email` 和 `X-OpenWebUI-User-Role`。可通过 `FORWARD_USER_INFO_HEADER_*` 变量更改请求标头名称。 |
+
+**请求标头**中可以使用的占位符：
+
+| 占位符 | 值 |
+|---|---|
+| `{{FILE_ID}}`、`{{FILE_NAME}}`、`{{FILE_CONTENT_TYPE}}` | 文件 ID、原始名称和 MIME 类型。 |
+| `{{USER_ID}}`、`{{USER_NAME}}`、`{{USER_EMAIL}}`、`{{USER_ROLE}}` | 上传用户的信息。 |
+| `{{USER_GROUPS}}`、`{{USER_GROUP_IDS}}` | 用户所属群组的名称或 ID，以逗号分隔。 |
+
+例如 `{"X-User-Email": "{{USER_EMAIL}}", "X-Original-Name": "{{FILE_NAME}}"}`。
+
+## 响应格式 {#the-response}
+
+返回状态码 `2xx` 和 JSON 响应体。响应体为单个对象或对象列表。
+
+```json
+{
+  "page_content": "extracted text for this document",
+  "metadata": { "any": "extra fields stored with the chunks" }
+}
+```
+
+如果返回列表，系统会为每项生成一份文档，分别分块和检索。这样可将一次上传变成多个可独立检索的部分。
+
+出现以下情况时，上传会失败，用户可以看到错误：
+
+- 状态码不是 2xx：`Error loading document: <status> <response body>`。
+- 响应体为空、对象为空或列表为空：`Error loading document: No content returned`。
+- JSON 值既不是对象也不是列表：`Error loading document: Unable to parse content`。
+- 无法连接：`Error connecting to endpoint: ...`。
+
+## 最小示例 {#minimal-example}
+
+以下 FastAPI 服务实现了接口约定，返回占位文本而不执行实际提取：
+
+```python
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+import uvicorn
+
+app = FastAPI()
+
+
+@app.put("/process")
+async def process(request: Request):
+    filename = request.headers.get("x-filename", "")
+    content_type = request.headers.get("content-type", "")
+    file_bytes = await request.body()
+
+    # Replace with real extraction
+    extracted_text = f"Placeholder text for {filename} ({len(file_bytes)} bytes)"
+
+    return JSONResponse({
+        "page_content": extracted_text,
+        "metadata": {"source": filename, "content_type": content_type},
+    })
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=5000)
+```
+
+安装 `fastapi` 和 `uvicorn` 后运行服务。将**文档加载器 URL**设为 Open WebUI 可访问的地址，例如本地的 `http://localhost:5000` 或`http://your-service:5000`（用于共享的 Docker 网络），并填写服务接受的任意 **API 密钥**。将文件上传到知识库，在**已索引文本**中查看占位文本。

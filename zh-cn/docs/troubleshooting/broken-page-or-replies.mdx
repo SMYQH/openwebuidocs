@@ -1,0 +1,157 @@
+---
+sidebar_position: 4
+title: "页面或回复异常"
+---
+
+这些问题大多来自浏览器与 Open WebUI 之间的环节，例如反向代理、TLS、CORS、WebSocket 或浏览器自身。要从头设置代理，请参见 [HTTPS 与反向代理](/getting-started/advanced-topics/https)。
+
+## `https://yourdomain.com is not an accepted origin`、CORS 错误或 mixed content (混合内容) 警告 {#https-tls-cors--websocket-issues}
+
+Open WebUI 在支持 HTTPS 的反向代理后运行时，需要知道自己的地址，以及用户访问它所用的每个源。症状包括日志显示 `"https://yourdomain.com is not an accepted origin"` 或 `"http://127.0.0.1:3000 is not an accepted origin"`，浏览器报告 CORS 或 mixed content (混合内容) 错误，登录或会话异常，或者聊天显示 `"{}"` 或 `Unexpected token 'd', "data: {"id"... is not valid JSON`。请设置：
+
+```bash
+# Your real address. Set it before first startup; required for OAuth/SSO
+WEBUI_URL=https://your-open-webui-domain.com
+
+# Every way users reach the instance, separated by semicolons:
+# domain, IP, localhost, in http and https, with the correct ports
+CORS_ALLOW_ORIGIN="https://yourdomain.com;http://yourdomain.com;https://yourip;http://localhost:3000"
+
+# Cookie security for HTTPS. Leave false if you do not use HTTPS
+WEBUI_SESSION_COOKIE_SECURE=true
+WEBUI_AUTH_COOKIE_SECURE=true
+
+# 'lax' for OAuth/SSO ('strict' can break OAuth callbacks)
+WEBUI_SESSION_COOKIE_SAME_SITE=lax
+WEBUI_AUTH_COOKIE_SAME_SITE=lax
+```
+
+[`WEBUI_URL`](/reference/env-configuration#webui_url) 是持久化设置。Open WebUI 首次启动后，可在**设置 > 常规 > WebUI URL** 中修改，或使用 [`ENABLE_PERSISTENT_CONFIG=false`](/reference/env-configuration#enable_persistent_config) 启动一次。参见 [`CORS_ALLOW_ORIGIN`](/reference/env-configuration#cors_allow_origin)、[`WEBUI_SESSION_COOKIE_SECURE`](/reference/env-configuration#webui_session_cookie_secure) 和 [`WEBUI_SESSION_COOKIE_SAME_SITE`](/reference/env-configuration#webui_session_cookie_same_site)。
+
+还要在代理上设置 `X-Forwarded-Proto`，将 HTTP 重定向到 HTTPS，使用 TLSv1.2 或 TLSv1.3，并自动续期证书（例如使用 Let's Encrypt）。首先确认浏览器认可证书且没有发出警告。
+
+## WebSocket 连接失败，或使用代理时页面卡住 {#websocket-troubleshooting}
+
+Open WebUI 通过 `/ws/socket.io` 上的 WebSocket 发送聊天回复和状态更新。在**开发者工具 > 网络**中按 **WS** 筛选。如果没有已建立的连接，说明代理或 CORS 阻止了连接。
+
+1. **传递升级标头。** 代理必须转发 `Upgrade` 和 `Connection`（参见[下方](#garbled-markdown--streaming-response-corruption)的 nginx 配置块）。
+2. **检查 CORS。** WebSocket 连接受 [`CORS_ALLOW_ORIGIN`](#https-tls-cors--websocket-issues) 控制。
+3. **通过 HTTP/1.1 连接后端。** HAProxy 3.x 等部分代理默认启用 HTTP/2。如果后端不支持 HTTP/2 上的 WebSocket（RFC 8441），实例可能卡住。在 HAProxy 中添加 `option h2-workaround-bogus-websocket-clients`，或强制通过 HTTP/1.1 连接后端。nginx 则使用 `proxy_http_version 1.1;`。
+4. **绕过代理**直接连接 Open WebUI，确认问题是否出在代理。
+
+如果代理完全无法转发 WebSocket 升级请求，请设置 [`ENABLE_WEBSOCKET_SUPPORT=false`](/reference/env-configuration#enable_websocket_support)。浏览器会改用 HTTP 长轮询，在运行多个副本时需要会话粘性。多个副本还需要 [`WEBSOCKET_MANAGER=redis`](/reference/env-configuration#websocket_manager) 和 `WEBSOCKET_REDIS_URL=redis://redis:6379/1`（参见 [Redis WebSocket 支持](/tutorials/integrations/redis)和[扩展 Open WebUI](/getting-started/advanced-topics/scaling)）。如果多个副本的 WebSocket 返回 `403`，请参见[多个副本](/troubleshooting/broken-page-or-replies#several-replicas)。
+
+## 聊天在一个浏览器中正常，在另一个中失败 {#works-in-one-browser-but-not-another}
+
+默认的 `ENABLE_WEBSOCKET_SUPPORT=true` 使浏览器仅通过 WebSocket 连接，无长轮询回退。如果某个浏览器阻止连接，则只有该浏览器无法聊天，且每次尝试都在控制台记录 `connect_error`。
+
+在故障浏览器的无痕窗口和另一个浏览器中分别打开 Open WebUI。如果任一方式能正常聊天，说明服务器正常。对于故障浏览器，请针对 Open WebUI 地址关闭隐私防护、广告或跟踪器拦截器以及严格的跟踪保护，清除该站点的数据并重新登录。如果所有浏览器的聊天都失败，请执行 [WebSocket 检查](#websocket-troubleshooting)。
+
+## 流式传输时回复乱码 {#garbled-markdown--streaming-response-corruption}
+
+你会看到原始的 `##`、`**` 或 `###`、`** Control:**` 等粗体标记，或发现内容缺字。关闭流式传输后问题消失。nginx 代理缓冲会重新切分数据流，导致 Markdown 标记被拆到不同的数据块中（`**bold**` 变成 `**` + `bold` + `**`）。请在 location 块中关闭缓冲：
+
+```nginx
+location / {
+    proxy_pass http://your-open-webui-upstream;
+
+    # Disable buffering for streaming
+    proxy_buffering off;
+    proxy_cache off;
+
+    # WebSocket support
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+
+    # Standard proxy headers
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+这样也能加快流式传输，因为数据无需在 nginx 缓冲区等候。对于其他代理：请勿在 HAProxy 的流式端点上启用 `option http-buffer-request`。在 Traefik 中检查压缩和缓冲中间件。Caddy 默认能正确传输，除非添加缓冲插件。
+
+## 模型使用工具时回复为空 {#blank-replies-when-the-model-uses-a-tool}
+
+助手消息看似随机地变得完全空白，界面和日志都没有报错，但提供商仍对输出 token 计费。保存的消息中 `content: ''` 和 `output: []`，但 `usage.completion_tokens` 不为零。启用工具后问题更严重，使用模型可以自行调用的内置工具时最明显。
+
+提供商流式传输工具调用时，未附上 OpenAI 规范要求每个工具调用增量都携带的 `index` 字段。Open WebUI 按 `index` 汇总增量，因此如果调用完整地放在同一数据块中发送却没有该字段，调用会被丢弃，本轮也就没有文本或工具执行。**已知案例是 Google 位于 `https://generativelanguage.googleapis.com/v1beta/openai` 的 OpenAI 兼容层。** Gemini 3 模型还有另一个问题，它们要求后续请求回传专有字段 `thought_signature`，而采用 OpenAI 规范的客户端都不会回传该字段。
+
+要确认原因，请直接请求端点（替换为你的 URL、密钥和模型），查看 `delta.tool_calls` 条目是否含有 `"index"`。缺失即为此问题：
+
+```bash
+curl -s -N -X POST "https://your-provider.example/v1/chat/completions" -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" -d '{"model":"your-model","stream":true,"messages":[{"role":"user","content":"What is the weather in Paris?"}],"tools":[{"type":"function","function":{"name":"get_weather","parameters":{"type":"object","properties":{"city":{"type":"string"}},"required":["city"]}}}]}'
+```
+
+修复方法：
+
+1. **加一层网关。** 可以使用 LiteLLM、OpenRouter 或任何能调用提供商原生 API 并按 OpenAI 规范输出的代理。这是唯一能保留原生工具调用和内置工具的方案。
+2. **将模型切换到旧版函数调用。** 在模型的**高级参数**中，将**函数调用**设为 **Legacy**（未设置时为原生模式）。随后会通过单独的非流式请求选择工具。Legacy 模式无法使用记忆等内置工具。
+3. **关闭该模型的工具。** 对于普通聊天，关闭**内置工具**能力即可。聊天本身不受此错误影响。
+4. **使用 [Pipe 函数](/reference/plugins/functions#pipe)** 直接调用提供商自己的 API。
+
+Open WebUI 遵循 OpenAI Chat Completions 规范，参见[面向协议的设计](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible#protocol-oriented-design)。
+
+## `Unexpected token '<', "<!DOCTYPE "... is not valid JSON` {#unexpected-token--doctype--is-not-valid-json}
+
+错误提示或控制台显示 `SyntaxError: Unexpected token '<', "<!DOCTYPE "... is not valid JSON`（加载模型列表失败时会带有前缀 `Failed to load models:`）。浏览器向 Open WebUI 的 API 路径请求 JSON，却收到了 HTML 页面。这个页面并非模型或提供商返回的。以下两类服务可能在此处返回 HTML：
+
+1. **Open WebUI 自身。** 对于没有对应路由的 `GET` 路径，它会返回网页 `index.html` 和状态码 `200`。如果代理添加或移除路径前缀，就会将 API 请求转发到不存在的路径。尝试在子路径下提供 Open WebUI 时，通常会遇到此情况，因为[不支持子路径](/faq#q-can-i-serve-open-webui-under-a-subpath-such-as-examplecomopenwebui)。
+2. **Open WebUI 前面的某个服务。** 代理、登录网关或同域名下的其他站点返回了自己的页面，例如请求过大或超时的错误页面。
+
+在**开发者工具 > 网络**中选择失败的请求并查看响应。Open WebUI 页面的标题是 `Open WebUI`，其他页面会显示实际响应方的名称。请按 [HTTPS 与反向代理](/getting-started/advanced-topics/https)所述，在 Open WebUI 专用主机名的根路径提供服务，并原样转发所有路径。
+
+## `Open WebUI Backend Required` {#open-webui-backend-required--front-end-only-error}
+
+页面可以加载，但显示 *"Open WebUI Backend Required. You're using an unsupported method (frontend only). Please serve the WebUI from the backend."*，常见于第二个实例、通过代理访问或通过 SSH 隧道访问的场景。前端加载时会向它自己的源请求 `/api/config`，但请求未到达后端。官方镜像在容器端口 **`8080`** 上同时提供界面和 API，因此这是路由或缓存问题：
+
+1. **端口映射或隧道不匹配。** 将每个容器的宿主机端口映射到容器的 `8080` 端口（例如 `ports: ["3001:8080"]`）。使用其他容器端口可能导致 API 失效，但缓存的资源仍能加载。确认 SSH 隧道转发到该实例实际发布的宿主机端口。请从运行浏览器的机器测试：`curl http://localhost:3001/api/config`。返回 JSON 表示可以访问后端，空响应或连接被拒绝则说明隧道或映射有误。
+2. **缓存了过时的页面。** Open WebUI 不会注册 Service Worker，遇到已注册的也会注销。因此过时的前端页面来自浏览器的 HTTP 缓存，或同源其他应用遗留的 Service Worker。强制刷新不会移除 Service Worker。请在**开发者工具 > 应用程序 > Service Workers > 注销**中注销该源的 Service Worker，或使用无痕窗口。
+
+## 长聊天刷新后编辑和评分丢失 {#edits-and-ratings-lost-after-reload-in-long-chats}
+
+在长聊天中，编辑内容、评分或**另存为副本**会先显示在屏幕上，刷新后却消失，没有任何错误提示，但新消息仍可保存。反向代理拒绝了保存请求，因为其大小超过了请求体上限。**保存**、**另存为副本**和**合并回复**通过向 `/api/v1/chats/{id}` 发送一个 `POST` 请求来提交整个聊天。评分将整个聊天的快照发送到 `/api/v1/evaluations/feedback`。新消息按轮保存，所以还能继续保存。
+
+要确认原因，请打开**开发者工具 > 网络**，重复修改操作并检查对应请求。如果状态为 `413`，说明代理拒绝了该请求。请提高代理的请求体大小上限。nginx 中对应的是 [`client_max_body_size`](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size)，默认为 `1m`，设为 `0` 会关闭检查。参见[标头和请求体大小限制](/getting-started/advanced-topics/https/nginx#how-large-should-client_max_body_size-be)，其他代理参见[主要配置说明](/getting-started/advanced-topics/https/requirements#which-open-webui-settings-go-with-the-proxy)。被拒绝的改动已经丢失，请重新操作。
+
+## 多副本：各副本必须共享哪些资源？ {#several-replicas}
+
+多副本（Docker Compose、Swarm、Kubernetes）中多数问题是由配置缺失引起的。扩展时，每个副本只使用一个工作进程。`UVICORN_WORKERS` 大于 `1` 也会遇到同样的问题。配置方法见[扩展 Open WebUI](/getting-started/advanced-topics/scaling)。每个副本都需要：
+
+- 相同的 [`WEBUI_SECRET_KEY`](/reference/env-configuration#webui_secret_key)
+- [`DATABASE_URL`](/reference/env-configuration#database_url) 中的 PostgreSQL。SQLite 不支持多实例
+- [`REDIS_URL`](/reference/env-configuration#redis_url) 和 [`WEBSOCKET_MANAGER=redis`](/reference/env-configuration#websocket_manager)
+- 客户端—服务器模式的 [`VECTOR_DB`](/reference/env-configuration#vector_db)，或以[独立 HTTP 服务器](/reference/env-configuration#chroma_http_host)运行的 ChromaDB
+- 通过对象存储或共享文件系统访问相同的上传文件
+- 升级时只由一个进程执行迁移
+
+## `WebSocket connection failed: 403 Forbidden` 或 `is not an accepted origin`（多个副本） {#websocket-403}
+
+聊天卡住，控制台显示 `403 Forbidden` 或 `Connection closed`，日志显示 `https://your-domain.com is not an accepted origin`。可能是允许列表缺少该源，也可能是因为没有 Redis，实时更新只留在生成更新的副本上。
+
+将用户访问 Open WebUI 使用的所有源加入 [`CORS_ALLOW_ORIGIN`](/reference/env-configuration#cors_allow_origin)，用分号分隔：
+
+```bash
+CORS_ALLOW_ORIGIN="https://chat.yourdomain.com;http://chat.yourdomain.com;https://yourhostname;http://localhost:3000"
+```
+
+再在每个副本上设置：
+
+```bash
+REDIS_URL=redis://your-redis-host:6379/0
+WEBSOCKET_MANAGER=redis
+```
+
+## 上传文件丢失，或某些副本显示 `Image unavailable`（多个副本） {#files-missing-across-replicas}
+
+上传到一个副本的文件不在其他副本的磁盘上。请在每个副本上使用对象存储或共享文件系统，参见[第 5 步](/getting-started/advanced-topics/scaling#step-5-share-file-storage-across-instances)。在 Kubernetes 上，共享卷需要 `ReadWriteMany`（RWX）。
+
+## 网络短暂中断后，流式回复或工具调用出错（多个副本） {#session-affinity-sticky-sessions}
+
+启用 Redis 和 WebSocket 时（默认），任一副本都可以处理任一请求，因此无需会话粘性。网络不稳定时，重新连接仍可能干扰流式传输，可以尝试开启会话粘性。`ENABLE_WEBSOCKET_SUPPORT=false` 时必须开启，因为长轮询要求连接中的每个请求都交给同一个副本。
+
+- Nginx Ingress：`nginx.ingress.kubernetes.io/affinity: "cookie"`
+- AWS ALB：启用 Target Group Stickiness。

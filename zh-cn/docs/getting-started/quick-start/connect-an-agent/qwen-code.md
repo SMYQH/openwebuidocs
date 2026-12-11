@@ -20,6 +20,6 @@ qwen
 
 ## 在 Open WebUI 中选择 Qwen Code {#select-qwen-code-in-open-webui}
 
-在一个新的已保存聊天中，先选择你的 **Terminal**，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `qwen/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
+在一个新的已保存聊天中，先选择你的机器，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `qwen/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
 
 Open Terminal 启动 `qwen --acp`。通过 Ollama 或兼容 OpenAI 的端点接入 Open WebUI 的 Qwen 模型，也作为普通模型提供。选择 `qwen/` 条目，即表示你想让 Qwen Code 本身在终端中读取文件和运行工具。

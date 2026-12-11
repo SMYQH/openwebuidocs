@@ -15,15 +15,15 @@ Open WebUI 天生就适合共享。一套实例可以服务整个组织。用户
 
 ## 搭建一支小团队 {#set-up-a-small-team}
 
-先准备一个管理员账户，以及一个 Open WebUI 服务器能够访问到的模型端点。小团队可以从一套实例开始；当你的工作负载需要更大容量时，再参考[扩展指南](/getting-started/advanced-topics/scaling)。
+先准备管理员账号和 Open WebUI 服务器可访问的模型端点。小团队可以从单个实例开始。当工作负载需要更大容量时，请参阅[扩展指南](/getting-started/advanced-topics/scaling)。
 
 1. [安装 Open WebUI](/getting-started/quick-start) 并[连接一个模型](/getting-started/quick-start/connect-a-provider)。确认管理员可以发送消息并收到回复。
 2. 从下面选择一个[网络访问方式](#opening-your-instance-to-the-team)，并确认同事能访问到登录页。远程访问请使用 HTTPS。
 3. [审批用户账户](#the-pending-queue)，或使用你的身份提供商[配置 SSO](/features/authentication-access/auth/sso)。
-4. 创建[组](/features/authentication-access/rbac/groups)，并授予合适的[模型](/features/workspace/models)和[知识库](/features/workspace/knowledge)访问权限。请一并查看[默认权限与组权限](/features/authentication-access/rbac/permissions)：权限是累加的。
-5. 以普通用户身份登录，并按本页末尾的[访问检查项](#verify-team-access)逐条验证。管理员看到的内容并不能证明同事真的拥有预期权限。
+4. 创建[群组](/features/authentication-access/rbac/groups)，授予相应[模型](/features/models)和[知识库](/features/knowledge/knowledge-bases)的访问权限。同时检查[默认权限和群组权限](/features/authentication-access/rbac/permissions)。权限会叠加。
+5. 以普通用户身份登录，按本页末尾的[访问权限检查](#verify-team-access)操作。管理员能看到更多内容，因此请用普通团队成员的身份检查。
 
-共享实例并不会自动共享所有人的文档或对话。请显式授予知识库访问权限；想分享某段对话快照时，请使用[聊天分享](/features/chat-conversations/chat-features/chatshare)。
+知识库和对话默认仅所有者可见。请显式授予知识库访问权限。要共享对话快照，请使用[聊天共享](/features/chat/sharing)。
 
 ## 为团队而生 {#built-for-teams}
 
@@ -38,18 +38,18 @@ Open WebUI 天生就适合共享。一套实例可以服务整个组织。用户
 | | |
 | :--- | :--- |
 | **[Channels](/features/channels)** | 团队与 AI 模型实时协作的持久化空间 |
-| **共享聊天** | 向同事发送对话的原样快照。只有获得授权的用户和组才能访问私有分享链接。面向整个实例或无需登录的链接需要相应的公开共享和开放共享聊天权限，非管理员用户默认没有这两项权限 |
+| **共享聊天** | 向同事发送完整的对话快照。共享链接仅对获授权的用户和群组可见。要提供实例内公开链接或免登录链接，需分别授予公开共享或开放共享权限，非管理员默认没有这两项权限 |
 | **全局提示词与知识库** | 构建专用 Agent，并立即提供给所有人使用 |
 
-分享对话框还可以将聊天上传到 Open WebUI Community 站点。如果希望所有内容都留在内部，请在 Settings > General（管理员区域） 中关闭 **Community Sharing**（或在首次启动前设置 `ENABLE_COMMUNITY_SHARING=false`）。
+共享对话框也能将聊天上传到 Open WebUI 社区网站。若要将数据留在内部，请在设置 > 功能（管理员区域）中关闭 **社区共享**，或在首次启动前设置 `ENABLE_COMMUNITY_SHARING=false`。
 
 ### 共享算力 {#shared-compute}
 
-如果运行的是本地模型，一台强大的服务器（或集群）就能为整个团队提供能力，而不需要每张桌面都配备足够强的硬件。
+运行本地模型时，一台高性能服务器或一个集群就能为整个团队提供服务，成员无需在各自的办公桌配备高性能硬件。
 
 ### 集中式管理 {#centralized-administration}
 
-在一个地方统一管理所有内容：控制用户可访问的模型、配置 [**基于角色的访问控制（RBAC）**](/features/authentication-access/rbac)、查看审计日志，并按需限制功能。
+从一处管理所有配置。控制用户可访问的模型、配置[**基于角色的访问控制（RBAC）**](/features/authentication-access/rbac)、查看审计日志，并按需限制功能。
 
 ---
 
@@ -77,9 +77,9 @@ Open WebUI 监听所有网络接口（`0.0.0.0`），除非 [`HOST`](/reference/
 
 | | |
 | :--- | :--- |
-| **[Tailscale](/reference/https/tailscale)** | 带 MagicDNS 的私有 mesh 网络（`https://open-webui.tailnet-name.ts.net`） |
-| **[Cloudflare Tunnels](/reference/https/cloudflare-tunnel)** | 通过 Cloudflare 边缘暴露，并由 Cloudflare Access（Zero Trust）保护 |
-| **[ngrok](/reference/https/ngrok)** | 适合开发或测试时的临时快速共享 |
+| **[Tailscale](/getting-started/advanced-topics/https/tailscale)** | 带 MagicDNS 的私有 mesh 网络（`https://open-webui.tailnet-name.ts.net`） |
+| **[Cloudflare Tunnels](/getting-started/advanced-topics/https/cloudflare-tunnel)** | 通过 Cloudflare 边缘暴露，并由 Cloudflare Access（Zero Trust）保护 |
+| **[ngrok](/getting-started/advanced-topics/https/ngrok)** | 适合开发或测试时的临时快速共享 |
 
 ### 3. 公网 HTTPS（反向代理） {#3-public-https-reverse-proxy}
 
@@ -87,9 +87,9 @@ Open WebUI 监听所有网络接口（`0.0.0.0`），除非 [`HOST`](/reference/
 
 | | |
 | :--- | :--- |
-| **[Nginx](/reference/https/nginx)** | 行业标准 Web 服务器与反向代理 |
-| **[Caddy](/reference/https/caddy)** | 配置简洁，自动启用 HTTPS |
-| **[HAProxy](/reference/https/haproxy)** | 高性能负载均衡与代理 |
+| **[Nginx](/getting-started/advanced-topics/https/nginx)** | 行业标准 Web 服务器与反向代理 |
+| **[Caddy](/getting-started/advanced-topics/https/caddy)** | 配置简洁，自动启用 HTTPS |
+| **[HAProxy](/getting-started/advanced-topics/https/haproxy)** | 高性能负载均衡与代理 |
 
 ---
 
@@ -107,7 +107,7 @@ Open WebUI 监听所有网络接口（`0.0.0.0`），除非 [`HOST`](/reference/
 
 | | |
 | :--- | :--- |
-| **OAuth / OIDC** | 通过 **Google**、**Microsoft**、**Okta** 或 **Keycloak** 认证 |
+| **OAuth / OIDC** | 通过 **Google**、**Microsoft**、**Okta** 或 **Keycloak** 进行身份验证 |
 | **组映射** | 将 IdP 组直接映射到 Open WebUI 组 |
 | **[SCIM 2.0](/features/authentication-access/auth/scim)** | 自动完成用户和组的开通与回收 |
 

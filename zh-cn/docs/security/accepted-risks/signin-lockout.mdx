@@ -1,0 +1,45 @@
+---
+title: "密码错误导致的登录锁定（CWE-645）"
+---
+
+# 密码错误导致的登录锁定 {#sign-in-lockout-through-wrong-passwords}
+
+|  |  |
+| :--- | :--- |
+| **类别** | CWE-645，过度限制的账户锁定机制 |
+| **状态** | 影响仅限未登录过该账户的浏览器，接受残余风险 |
+
+---
+
+## 总结 {#summary}
+
+### 原始问题 {#the-original-issue}
+
+密码登录按账户限速，每 3 分钟最多尝试 15 次。该账户的每次尝试都计入总数，与发起尝试的设备或地址无关。知道账户邮箱的人可能通过错误的密码尝试耗尽限额。在限额持续耗尽期间，账户持有人也无法使用密码登录。已经登录的会话可以继续使用。
+
+## 已采取的缓解措施 {#what-we-mitigated}
+
+浏览器通过密码登录或注册时，Open WebUI 会为该账户向浏览器发放设备 Cookie。有效期为一年，退出登录后仍保留。持有设备 Cookie 的浏览器有独立限额，最多尝试 15 次，计数窗口为 3 分钟。这个限额与账户限额独立。因此，即使攻击者正在猜测密码，账户持有人仍可通过先前登录过的浏览器登录。
+
+浏览器必须使用正确的密码完成登录，才能取得设备 Cookie。更改密码、退出所有会话或更改账户的 MFA 设置都会使此前的设备 Cookie 失效。
+
+启用[MFA](/features/authentication-access/mfa#attempt-limits)时，每个账户的密码登录还受到额外限额，最多尝试 10 次，计数窗口为 15 分钟。每个有效的设备 Cookie 有独立的 10 次限额，其他浏览器输入错误密码无法耗尽这个限额。
+
+这些措施遵循 OWASP 的两项建议。[身份验证指南](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout)建议按账户统计登录失败，因此从多个地址发起的尝试仍共用同一个账户限额。[使用设备 Cookie 减缓在线密码猜测攻击](https://owasp.org/www-community/Slow_Down_Online_Guessing_Attacks_with_Device_Cookies)介绍了这里使用的设备 Cookie 机制。
+
+## 剩余部分，以及我们为何接受它 {#what-remains-and-why-we-accept-it}
+
+发生攻击且账户限额被耗尽时，账户持有人无法在没有该账户设备 Cookie 的浏览器中使用密码登录。新设备和清除了 Cookie 的浏览器都会受影响。
+
+放宽限制会使密码更容易被猜中。攻击者的浏览器也没有设备 Cookie，因此放宽这类浏览器的限额会同时给攻击者更多尝试机会。单按 IP 地址限速也无法涵盖来自多个地址的尝试。另外，Open WebUI 只有在反向代理正确配置时才能看到真实地址。
+
+## 建议 {#recommendations}
+
+对于可从互联网访问的实例，以及组织内的部署，建议使用[SSO（通过 OAuth 或 OIDC 实现）](/features/authentication-access/auth/sso)。SSO 登录不计入密码尝试限额。身份提供商有自己的锁定、MFA 和账户恢复机制。确认 SSO 正常工作后，可以[关闭密码登录](/getting-started/advanced-topics/hardening#sso-only-environments)。
+
+## 参考 {#references}
+
+- [CWE-645：过度限制的账户锁定机制](https://cwe.mitre.org/data/definitions/645.html)
+- [OWASP 身份验证指南：账户锁定](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout)
+- [OWASP：使用设备 Cookie 减缓在线密码猜测攻击](https://owasp.org/www-community/Slow_Down_Online_Guessing_Attacks_with_Device_Cookies)
+- [Open WebUI 安全政策](../security-policy.mdx)

@@ -11,7 +11,7 @@ title: "高级工作流"
 
 ## 什么是技能？ {#what-are-skills}
 
-**技能**是一组你保存在 Open WebUI 中的可复用 Markdown 指令。当你调用某个技能时，其指令会注入到该对话的 AI 系统提示中，使 AI 成为该特定任务的专家。
+**技能**是一组可重复使用的 markdown 指令，可以保存在 Open WebUI 中。调用技能时，系统会把这些指令注入当前对话的系统提示词，让 AI 能够处理相应的专门任务。
 
 就像在让人做某件工作前给他一份详细的 SOP（标准操作流程）——只是 AI 可以在不同对话中始终如一地参考这份流程。
 
@@ -21,10 +21,10 @@ title: "高级工作流"
 2. 点击**技能**
 3. 点击**创建**（+ 按钮）
 4. 填写**名称**（例如"数据报告生成器"）和**描述**
-5. 在**内容区域**用 Markdown 编写指令
+5. 在 markdown 中的**内容区**写下指令
 6. 点击**保存并创建**
 
-![Open WebUI 模型能力页面](/images/open-terminal-model-capabilities.png)
+![模型编辑器的功能列表，已启用机器和内置工具](/images/open-terminal-model-capabilities.png)
 
 :::tip Frontmatter 快捷方式
 如果技能指令以 YAML frontmatter 开头，名称和描述字段会自动填充：
@@ -63,7 +63,7 @@ When asked to analyze data:
 
 如果工作区中有可用的「数据报告生成器」技能，你上传 CSV 并说「分析这个」时，AI 就会自动加载并遵循报告指令。无需记住该技能的名称。
 
-![模型能力设置页面](/images/open-terminal-model-capabilities.png)
+![工作区模型编辑器的功能列表](/images/open-terminal-model-capabilities.png)
 
 :::tip 附加多个技能打造瑞士军刀型模型
 将多个技能附加到单个模型，使其成为多用途专家。上传电子表格 → 加载数据分析技能。说"调研电动汽车电池" → 加载研究技能。构建着陆页 → 加载 Web 开发技能。全部自动完成。
@@ -78,7 +78,7 @@ When asked to analyze data:
 
 在技能编辑器中点击**访问**按钮，设置谁可以使用该技能。非管理员只有获得**技能共享**权限后才看得到该按钮。
 
-![AI 集成设置和访问控制](/images/open-terminal-integrations-page.png)
+![设置 > 集成中的机器区域，显示一台已连接的机器](/images/open-terminal-integrations-page.png)
 
 ---
 
@@ -88,16 +88,16 @@ When asked to analyze data:
 
 | 工作流 | 功能说明 |
 | :--- | :--- |
-| **[数据报告](./data-reports)** | 将杂乱的 CSV 转化为带有图表的精美 PDF 报告 |
-| **[数据库分析](./database-analysis)** | 连接 PostgreSQL/MySQL/SQLite，运行查询，产出洞察 |
-| **[研究助手](./research-assistant)** | 收集网络资料并撰写结构化简报 |
-| **[邮件处理](./email-processing)** | 从 .eml 文件中提取待办事项和截止日期 |
-| **[文档比较](./document-comparison)** | 对合同或提案的两个版本进行差异对比 |
-| **[财务仪表盘](./finance-dashboard)** | 分析银行账单并生成支出图表 |
-| **[图像处理](./image-processing)** | 批量调整大小、添加水印和转换图片格式 |
-| **[竞争分析](./competitive-analysis)** | 抓取竞争对手定价并建立比较 |
-| **[应用构建器](./app-builder)** | 从描述中构建完整的 Web 应用 |
-| **[代码审查](./code-review)** | 审查代码变更的安全性、性能和风格问题 |
+| **[数据报告](/features/open-terminal/use-cases/advanced-workflows/data-reports)** | 将凌乱的 CSV 整理成附图表的 PDF 报告 |
+| **[数据库分析](/features/open-terminal/use-cases/advanced-workflows/database-analysis)** | 连接 PostgreSQL / MySQL / SQLite，运行查询并分析结果 |
+| **[研究助手](/features/open-terminal/use-cases/advanced-workflows/research-assistant)** | 收集网络资料并撰写结构化简报 |
+| **[邮件处理](/features/open-terminal/use-cases/advanced-workflows/email-processing)** | 从 .eml 文件中提取待办事项和截止日期 |
+| **[文档比较](/features/open-terminal/use-cases/advanced-workflows/document-comparison)** | 比较合同或提案的两个版本 |
+| **[财务仪表盘](/features/open-terminal/use-cases/advanced-workflows/finance-dashboard)** | 分析银行对账单，用图表呈现开支 |
+| **[图像处理](/features/open-terminal/use-cases/advanced-workflows/image-processing)** | 批量调整图像大小、添加水印及转换格式 |
+| **[竞争分析](/features/open-terminal/use-cases/advanced-workflows/competitive-analysis)** | 抓取竞争对手的价格信息并进行比较 |
+| **[应用构建](/features/open-terminal/use-cases/advanced-workflows/app-builder)** | 根据描述构建完整的 Web 应用 |
+| **[代码审查](/features/open-terminal/use-cases/advanced-workflows/code-review)** | 检查代码改动中的安全、性能和风格问题 |
 
 ---
 
@@ -111,7 +111,7 @@ When asked to analyze data:
 LLM 遵循编号指令比遵循散文段落更可靠。
 
 ### 包含输出预期 {#include-output-expectations}
-告诉技能最终交付物应该是什么样：「创建一个包含封面和 3 个部分的 PDF」比「做一份报告」更好。
+告诉技能最终交付物应是什么样子。「制作一份 PDF，包含标题页和 3 个章节」比「做一份报告」更明确。
 
 ### 测试并迭代 {#test-and-iterate}
 创建技能，在真实任务上试用，并根据 AI 做对做错的地方完善指令。

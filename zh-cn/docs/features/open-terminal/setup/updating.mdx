@@ -8,7 +8,7 @@ import TabItem from '@theme/TabItem';
 
 # 更新 Open Terminal {#updating-open-terminal}
 
-Open Terminal 是独立于 Open WebUI 的程序，不会随 Open WebUI 一起更新。如果文档介绍的功能不可用，或某项预览的效果不如预期，通常是终端服务器版本太旧。
+Open Terminal 与 Open WebUI 是独立程序，因此需要单独更新，更新 Open WebUI 时不会一同更新。如果文档描述的功能缺失，或预览效果不及预期，通常是终端服务器已运行很久而未更新。
 
 ## 查看你正在运行的版本 {#check-which-version-you-are-running}
 
@@ -26,7 +26,7 @@ curl -s http://localhost:8000/openapi.json | python -c "import json,sys; print(j
 
 ## 更新 {#update}
 
-你的文件存放在 Docker 卷或你自己的磁盘上，更新替换的是程序而不是数据。`/home/user` 中的内容不会被改动。
+你的文件存放在 Docker 卷或自己的磁盘上。更新会替换程序并保留数据。
 
 <Tabs>
   <TabItem value="docker" label="Docker" default>
@@ -67,7 +67,7 @@ docker run -d \
 pip install --upgrade open-terminal
 ```
 
-然后用 **Ctrl+C** 停止正在运行的服务器并重新启动。升级不会作用于已经在运行的进程。
+然后按 **Ctrl+C** 停止正在运行的服务器，再重新启动。运行中的进程会继续使用它已加载的版本。
 
 如果你安装时带有 MCP 附加组件，升级时请保留它：
 
@@ -110,11 +110,11 @@ docker compose up -d open-terminal
 
 ## 更新的服务器能带来什么 {#what-a-newer-server-gives-you}
 
-文件浏览器中的少数几项功能是由终端服务器而非你的浏览器完成的，因此只有服务器版本足够新时它们才会出现：
+文件浏览器中有一些功能由终端服务器提供，需要足够新的服务器版本才会出现：
 
 | 版本 | 新增内容 |
 | :--- | :--- |
-| 0.12.1 | Word 与 PowerPoint 文件以真实效果预览。服务器按 Office 的方式渲染它们，而不是由浏览器近似还原排版。 |
+| 0.12.3 | Word 和 PowerPoint 文件可按真实排版预览。终端服务器以 Office 的方式渲染文件，使布局符合原文件。 |
 | 0.12.0 | 文件浏览器除文件名外还会搜索文件内容，并显示匹配的行。 |
 | 0.11.35 | 可配置的文件浏览器主目录、无法修改的文件上的只读标记，以及自定义系统提示中的模板变量。 |
 
@@ -124,13 +124,13 @@ Office 渲染需要默认镜像。`slim`、`alpine` 和 `openshift` 镜像刻意
 
 ## 故障排查 {#troubleshooting}
 
-**版本没有变化。** 当标签被固定到某个具体版本时，Docker 会继续使用它已有的镜像。请检查 `docker run` 那一行上的标签，并拉取那个标签而不是裸名称。
+**版本没有变化。** 当标签固定为特定版本时，Docker 会继续使用已有镜像。请检查 `docker run` 那一行的标签，并拉取该标签对应的镜像。
 
-**Word 和 PowerPoint 预览看起来仍然只是近似。** 要么服务器版本低于 0.12.1，要么它是不带 LibreOffice 的小型镜像之一。请改用不带标签后缀的 `ghcr.io/open-webui/open-terminal`。
+**Word 和 PowerPoint 的预览仍不够准确。** 服务器版本早于 0.12.3，或使用了不含 LibreOffice 的精简镜像。请切换到不带标签后缀的 `ghcr.io/open-webui/open-terminal`。
 
 **Open WebUI 提示终端不可用。** 新容器没有使用与旧容器相同的端口或密钥启动。请把 Open WebUI 中的连接与 `docker run` 那一行上的参数做对比，并查看 `docker logs open-terminal`。
 
-**更新后文件不见了。** 新容器启动时没有挂载卷。请停止它，并带上 `-v open-terminal:/home/user`（或你最初使用的那个卷）重新启动。数据仍在卷中，只是新容器看不到它。
+**更新后文件消失。** 新容器启动时未挂载数据卷。用 `docker rm -f open-terminal` 移除它，再运行更新一节中的 `docker run` 命令，并指定 `-v open-terminal:/home/user` 或此前使用的卷。数据仍在卷中。
 
 ---
 
@@ -140,9 +140,9 @@ Office 渲染需要默认镜像。`slim`、`alpine` 和 `openshift` 镜像刻意
 
 ### 升级 Terminals {#upgrading-terminals}
 
-Open WebUI 需要 Terminals 0.4.0 或更高版本。Terminals 0.4.0 及更高版本需要 Open WebUI 0.13.4 或更高版本。Terminals 0.3.x 及更早版本无法自动升级，因为数据库架构、存储路径及保存的终端选择均有变化，新版本不接受已有数据的旧版数据库。请备份两个数据库和所有终端文件，使用新的空数据库全新安装 Terminals，将现有策略重新创建为模板，把各工作区文件复制到新的存储位置，并在 Open WebUI 中选中新的终端。步骤见 [Terminals 更新日志](https://github.com/open-webui/terminals/blob/main/CHANGELOG.md#moving-to-040-manually)。在 Kubernetes 上，还需更新 operator 和 Terminal CRD。从设置中移除 `TERMINALS_OPEN_WEBUI_URL` 和 `TERMINALS_TOKEN_CACHE_TTL`，因为连接改用 `TERMINALS_API_KEY` 进行身份验证。从 Terminals 0.4.0 开始，可照常替换镜像。
+Open WebUI 需要 Terminals 0.4.0 或更高版本，Terminals 0.4.0 及以上版本需要 Open WebUI 0.13.4 或更高版本。Terminals 0.3.x 及更低版本无法自动升级。数据库结构、存储路径和保存的终端选择均有变化，新版本会拒绝使用已有数据的旧数据库。迁移前备份两个数据库和所有终端文件。然后使用全新的空数据库安装 Terminals，将原有策略重新创建为模板，把各工作区的文件复制到新存储位置，并在 Open WebUI 中选择新终端。具体步骤见[Terminals 更新日志](https://github.com/open-webui/terminals/blob/main/CHANGELOG.md#moving-to-040-manually)。如果在 Kubernetes 上运行，还要更新 operator 和 Terminal CRD。从设置中移除 `TERMINALS_OPEN_WEBUI_URL` 和 `TERMINALS_TOKEN_CACHE_TTL`，因为连接改用 `TERMINALS_API_KEY` 验证身份。从 Terminals 0.4.0 起，可以照常替换镜像。
 
-连接不再使用策略。连接表单中已移除策略 ID、镜像、CPU、内存、存储、空闲超时、环境变量、生命周期及终端上下文。拥有连接**写入**权限的用户改为创建机器，设置保存在各自的机器中。升级后：
+连接本身已没有策略。原先由策略管理的镜像和资源等设置已从连接表单移除。拥有连接**写入**权限的用户可以创建机器，在各机器上分别配置这些设置。升级后：
 
 - 创建所需的机器并共享。
 - 在使用旧连接的每个模型、文件夹、自动化和聊天中，重新选择一台新机器。

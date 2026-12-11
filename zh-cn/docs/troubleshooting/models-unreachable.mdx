@@ -1,0 +1,239 @@
+---
+sidebar_position: 3
+title: "无法访问模型"
+---
+
+Open WebUI 从后端连接 Ollama 和兼容 OpenAI 的提供商，浏览器不会参与连接。本页的每项修复都取决于运行 Open WebUI 的服务器或容器可以访问什么，与个人电脑能否访问无关。
+
+## Open WebUI 无法连接 Ollama {#connection-to-ollama-server}
+
+### Ollama 仅监听 `127.0.0.1` {#accessing-ollama-from-open-webui}
+
+Ollama 默认绑定 `127.0.0.1` 的 `11434` 端口（参见 [Ollama 常见问题](https://github.com/ollama/ollama/blob/main/docs/faq.mdx#how-can-i-expose-ollama-on-my-network)），因此该机器之外的任何程序（包括容器）都无法连接。
+
+在运行 Ollama 的环境中（systemd 服务、Docker 或 shell 配置文件）设置 `OLLAMA_HOST=0.0.0.0`，然后重启 Ollama。接着在运行 Ollama 的机器上检查 `11434` 端口监听的地址：
+
+```bash
+ss -tlnp | grep 11434
+```
+
+在 Windows 上：
+
+```powershell
+netstat -an | findstr 11434
+```
+
+`127.0.0.1:11434` 表示新的 `OLLAMA_HOST` 未生效。`0.0.0.0:11434`、`*:11434` 或 `[::]:11434` 表示监听所有网络接口。如果设置未生效，请对照 [Ollama 常见问题](https://github.com/ollama/ollama/blob/main/docs/faq.mdx#how-do-i-configure-ollama-server)检查你的操作：
+
+- **使用 systemd 的 Linux：** 运行 `systemctl edit ollama.service`，在 `[Service]` 下另起一行写入 `Environment="OLLAMA_HOST=0.0.0.0:11434"`。然后运行 `systemctl daemon-reload` 和 `systemctl restart ollama`。缺少 `[Service]` 行、跳过 `daemon-reload` 或跳过重启，是地址仍停留在 `127.0.0.1` 的常见原因。
+- **Windows：** 从任务栏退出 Ollama，在用户环境变量中设置 `OLLAMA_HOST`，然后从开始菜单重新启动 Ollama。
+- **macOS 应用：** 运行 `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`，然后重启 Ollama 应用。
+
+:::warning 不要把 11434 端口暴露到你的网络
+用户的浏览器完全不需要访问 `11434` 端口。Ollama 的本地 API 不要求身份验证（参见 [Ollama API 文档](https://github.com/ollama/ollama/blob/main/docs/api/authentication.mdx)）。设为 `OLLAMA_HOST=0.0.0.0` 时，能访问宿主机 `11434` 端口的任何设备都能使用它。请在宿主机防火墙上阻止除 Open WebUI 宿主机之外的所有来源访问 `11434` 端口，或将 Ollama 放在与 Open WebUI 相同的 Docker 网络且不发布其端口。仓库中的 [`docker-compose.yaml`](https://github.com/open-webui/open-webui/blob/main/docker-compose.yaml) 采用后一种做法。`ollama` 服务没有 `ports` 条目，Open WebUI 通过 `OLLAMA_BASE_URL=http://ollama:11434` 访问它。
+:::
+
+### Docker 中的 Open WebUI 无法访问宿主机上的 Ollama {#docker-connection-error}
+
+在容器内，`localhost` 指容器自身。使用桥接网络时，请将 Ollama URL 设为 `http://host.docker.internal:11434`，然后从 Open WebUI 容器测试连接（如果容器名不同，请替换为实际名称）：
+
+```bash
+docker exec open-webui curl --fail --show-error --silent --max-time 5 http://host.docker.internal:11434/api/version
+```
+
+返回版本信息表示容器能访问 Ollama。如果 Linux 上的 Docker Engine 无法解析主机名，请在创建容器时添加 `--add-host=host.docker.internal:host-gateway`，或在 Compose 中添加等效的 [`extra_hosts` 条目](https://docs.docker.com/compose/how-tos/networking/#custom-dns-with-extra_hosts)。如果可以解析但请求失败，请按上文检查 Ollama 的监听地址，并确认宿主机防火墙允许 Docker 网络访问 `11434` 端口。
+
+也可以改为共享宿主机网络：
+
+```bash
+docker run -d --network=host -v open-webui:/app/backend/data -e OLLAMA_BASE_URL=http://127.0.0.1:11434 --name open-webui --restart always ghcr.io/open-webui/open-webui:main
+```
+
+此时可通过 `http://localhost:8080` 访问 Open WebUI。使用 `--network=host` 时：
+
+- Docker 会忽略 `-p` 和 `--publish` 并打印 `WARNING: Published ports are discarded when using host network mode.`（参见 [Docker 文档](https://docs.docker.com/engine/network/drivers/host/)）。Open WebUI 监听 [`PORT`](/reference/env-configuration#port) 指定的端口，默认为 `8080`。添加 `-e PORT=3000` 可更改此端口。
+- 在 Docker Desktop 上，主机网络仅从 4.34 版本开始可用，并且需要先开启 **Settings > Resources > Network > Enable host networking**。否则容器会共用 Docker Desktop 的 Linux 虚拟机网络，你的浏览器无法连接，如[网络示意图](/getting-started/advanced-topics/network-diagrams)所示。请改用 `-p 3000:8080` 发布端口，并使用 `OLLAMA_BASE_URL=http://host.docker.internal:11434`。
+- 其他机器会直接连接主机上的该端口来访问 Open WebUI，因此主机防火墙必须放行。
+
+### macOS 上的 Podman 无法访问 Ollama {#podman-on-macos}
+
+将 `OLLAMA_BASE_URL` 设为 `http://host.containers.internal:11434`。Podman 5.0+ 默认使用 **pasta**，允许访问宿主机回环地址。在较旧版本上，请添加 `--network slirp4netns:allow_host_loopback=true`。
+
+```bash
+podman run -d -p 3000:8080 -e OLLAMA_BASE_URL=http://host.containers.internal:11434 -v open-webui:/app/backend/data --name open-webui --restart always ghcr.io/open-webui/open-webui:main
+```
+
+## 验证连接时出现 `Ollama: Network Problem` 或 `OpenAI: Network Problem` {#network-problem-when-you-verify-a-connection-url}
+
+**设置 > 连接**中的**验证连接**失败，且该 URL 的模型都没有出现。Open WebUI 会删除 URL 末尾的一个斜杠，再拼接固定路径。验证 Ollama 连接使用 `<url>/api/version`，验证 OpenAI 连接使用 `<url>/models`。聊天请求则发往 `<url>/api/chat` 和 `<url>/chat/completions`。Azure 和 Anthropic URL 遵循各自的规则。Ollama 检查失败时会显示 `Ollama:` 加后端错误，无错误则显示 `Ollama: Network Problem`。OpenAI 检查失败时会显示 `OpenAI: Network Problem`，如果提供商返回 JSON 错误，则显示 `OpenAI:` 加提供商的消息。
+
+| 你填写的 | Open WebUI 为验证而请求的地址 | 请改为填写 |
+| :--- | :--- | :--- |
+| `192.168.1.5:11434` | 什么都没有：请求在发出前就失败了，因为该 URL 没有 `http://` | `http://192.168.1.5:11434` |
+| `http://192.168.1.5` | 端口 `80`，这是 `http://` 的默认端口 | `http://192.168.1.5:11434` |
+| `http://localhost:11434/api` | `http://localhost:11434/api/api/version` | `http://localhost:11434` |
+| `https://api.openai.com/v1/chat/completions` | `https://api.openai.com/v1/chat/completions/models` | `https://api.openai.com/v1` |
+| `https://api.openai.com` | `https://api.openai.com/models` | `https://api.openai.com/v1` |
+
+Ollama 的 URL 形式是 `http://host:port`，端口之后不能再有内容。OpenAI 兼容的 URL 是位于 `/models` 和 `/chat/completions` 之前的基础 URL。对大多数提供方来说，它以 `/v1` 结尾，正如 **URL** 字段给出的建议值。
+
+## 其他地方可用的 URL 返回 `502 Bad Gateway` 或 `Connect call failed ('127.0.0.1', ...)` {#frontend-vs-backend-connections-localhost-confusion}
+
+同一 URL 可能在 [Tether](/ecosystem/tether#bring-your-own-models-and-tools) 中有效，却无法用于管理员连接，因为两者在不同的机器上解析：
+
+| 请求来源 | `localhost` 的含义 | 使用方 |
+| :--- | :--- | :--- |
+| **后端（服务器端）** | 运行 Open WebUI 的机器或容器 | 全局工具服务器、管理员配置的终端，以及 Ollama 和 OpenAI 连接 |
+| **Tether（你的电脑）** | 运行 Tether 应用的电脑 | 在 Tether 中添加的连接 |
+
+在 Docker 容器中，`myserver.com` 等公共主机名可能解析为 `127.0.0.1`，从而绕过反向代理。后端日志可能出现 `502 Bad Gateway` 或 `Connect call failed ('127.0.0.1', ...)`，全局工具服务器也可能超时。管理员连接应使用后端可访问的 URL，如 Docker 服务名（`http://open-terminal:8000`）、`host.docker.internal` 或内网 IP（`http://192.168.1.50:8000`）。这同样适用于[工具服务器连接](/features/tools/openapi-servers#1-tool-servers-added-by-an-admin)、[Open Terminal 管理员连接](/features/open-terminal#enterprise-multi-user)及 Ollama/OpenAI 端点。
+
+## 模型列表缺少模型，或与 `ollama list` 不一致 {#models-missing-or-different-from-ollama-list}
+
+Open WebUI 只列出**设置 > 连接**中的 Ollama URL 返回的模型。它请求每个已启用 URL 的 `/api/tags`，并合并响应。无响应的 URL 不会添加模型，且会记录 `Connection error:`。通常是 Open WebUI 和终端连接了不同的 Ollama 服务器，或使用了不同的模型存储：
+
+- **安装了两个 Ollama 实例**，例如一个原生安装和一个 Ollama 容器，或分别装在 WSL 和 Windows 中。两者有各自的模型。请在该 URL 指向的实例中运行 `ollama list`，例如 `docker exec ollama ollama list`。
+- **Docker 卷已重命名或丢失。** Ollama 将模型保存在挂载到 `/root/.ollama` 的卷中。如果容器启动时使用了另一个卷名，就会从空卷开始。
+- **内置的 `:ollama` 镜像没有带 `-v ollama:/root/.ollama` 运行。** 拉取到其中的模型在容器重建后就会消失。
+
+如果在 `docker run` 和 Compose 之间切换，或重命名 Compose 项目后模型消失，请检查挂载（使用捆绑镜像时，将容器名替换为 `open-webui`）：
+
+```bash
+docker inspect --type container --format '{{json .Mounts}}' ollama
+```
+
+找到 `Destination` 为 `/root/.ollama` 的条目。对于命名卷，将 `Name` 与旧配置对比。Compose 会给卷名加上项目前缀，因此 `myproject_ollama` 和 `ollama` 是两个不同的卷。对于绑定挂载，请比较 `Source`。如果旧卷仍然存在，请挂载该卷。在 Compose 中，使用[保留原名称的外部卷](https://docs.docker.com/reference/compose-file/volumes/#external)。
+
+要找出过时的第二个服务器，请打开**设置 > 关于**。**Ollama 版本**显示所有已启用 Ollama 连接中报告的最低版本。如果显示的版本早于你安装的版本，说明有一个 URL 指向另一台服务器。
+
+## 两个连接提供同一模型 ID，但只使用了一个 {#duplicate-openai-model-ids}
+
+两个兼容 OpenAI 的连接提供同一个模型 ID 时，Open WebUI 合并列表时只保留第一条，该 ID 的聊天请求也会发往该连接。在**设置 > 连接**中编辑每个连接，在**高级**下设置不同的 **ID 前缀**。例如，前缀为 `local` 和 `hosted` 时，`example-model` 会变成 `local.example-model` 和 `hosted.example-model`。Open WebUI 将 ID 发送给提供商前会去掉前缀。如果工作空间模型使用的是旧 ID，请重新选择其**基础模型**并保存。
+
+## 模型选择器持续加载，或 `/api/models` 返回 `500 Internal Server Error` {#model-list-loading-issues-slow-ui--unreachable-endpoints}
+
+连接中的某个 Ollama 或 OpenAI URL 不可访问或响应缓慢。Open WebUI 从每个已启用 URL 获取模型，每个最多等 10 秒（并发请求，因此总等待时间取决于最慢的一个）。日志会显示 `Connection error: Cannot connect to host...`，打开「设置」时可能卡住。如果你点击**发送**时服务器尚未加载模型列表，它会先获取列表。因此即使所选模型的连接正常，首条消息也可能暂停。
+
+1. 在**设置 > 连接**中删除或修正不可访问的 URL。
+2. 使用 [`AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST`](/reference/env-configuration#aiohttp_client_timeout_model_list) 让不可访问的端点更快返回失败，例如 `AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST=3`。如果提供商较慢且列出数百个模型，则提高该值。
+
+如果有问题的 URL 已保存，且你已无法打开「设置」，则数据库中的值优先于环境变量。可用以下任一种方法恢复：
+
+- [`RESET_CONFIG_ON_START=true`](/reference/env-configuration#reset_config_on_start)：环境变量在下次启动时覆盖数据库中的值。
+- [`ENABLE_PERSISTENT_CONFIG=false`](/reference/env-configuration#enable_persistent_config)：环境变量始终优先，界面中的更改不会在重启后保留。
+- 如果使用 SQLite，最后的办法是备份数据库、停止容器，然后运行：
+
+  ```bash
+  sqlite3 webui.db "DELETE FROM config WHERE key IN ('ollama.base_urls','openai.api_base_urls');"
+  ```
+
+## 刚才还能用的模型报 `Model not found` 或 `ClientConnectorDNSError` {#intermittent-name-lookup-failures-often-reported-as-model-not-found}
+
+名称解析失败。症状包括聊天报 `Model not found` 后又恢复、Ollama 模型列表自行清空直到重启、日志对同一容器内可以从 shell 正常解析的主机名报 `ClientConnectorDNSError` 或 `Cannot connect to host ...`，或在部分 Windows 主机上从首次启动起所有外部提供商请求均失败。无法解析名称与提供商没有该模型时的表现相同。
+
+原因是可选的 c-ares 解析器 [`AIOHTTP_CLIENT_ASYNC_DNS_RESOLVER`](/reference/env-configuration#aiohttp_client_async_dns_resolver)。它在部分 Windows 主机上找不到可用的域名服务器。在 Docker 中，它可能间歇性地无法解析容器名，即使 Docker 的 DNS 仍正常响应。请关闭它（默认状态）：
+
+```bash
+AIOHTTP_CLIENT_ASYNC_DNS_RESOLVER=false
+```
+
+此后名称解析会交给操作系统。因此容器名、`host.docker.internal`、Compose 的 `extra_hosts` 和 Kubernetes 的 `hostAliases` 都会像主机上的其他解析那样工作。如果为了提高繁忙实例的速度而继续启用 c-ares（参见[性能调优](/getting-started/advanced-topics/performance-tuning#use-the-c-ares-dns-resolver)），请测试模型、网络搜索和内部服务，并留意由 `/etc/resolv.conf` 或 hosts 文件之外的来源处理的名称将无法解析（例如通过 avahi/mDNS 解析的 `.local`、NIS 或 LDAP、Windows NBNS）。
+
+## Ollama 模型报 `does not support tools` {#ollama-does-not-support-tools}
+
+每次聊天都报 `registry.ollama.ai/library/<model> does not support tools`。当**函数调用**使用原生模式，且模型开启**内置工具**能力（两者均为默认）时，Open WebUI 会为每个聊天请求附加内置工具，即使你没有启用任何工具。
+
+1. 在**设置 > 模型**中打开模型的**高级参数**，并将**函数调用**设为 **Legacy**。Legacy 模式不会发送内置工具。
+2. 或在模型编辑器中关闭**内置工具**能力。对于在聊天中启用的工作空间工具或 MCP 工具，原生模式仍会发送它们，并导致同样的错误。
+3. 或使用支持工具调用的模型。
+
+## Ollama 模型无法聊天，但验证连接正常 {#ollama-model-fails-to-load}
+
+这两项检查都不会运行模型。**验证连接**会请求 `/api/version`，模型列表来自 `/api/tags`。只有 `/api/chat` 才会要求 Ollama 加载模型。Open WebUI 会在聊天中显示 Ollama 的错误文本，并记录 `Error processing chat payload: <text>`。如果 Ollama 的错误没有消息，则显示 `Open WebUI: Server Connection Error`。
+
+1. 在运行 Ollama 的机器上执行 `ollama run <model>`（或 `docker exec -it ollama ollama run <model>`）。如果仍失败，问题出在 Ollama。
+2. 查看 Ollama 服务端日志。[Ollama 故障排查页面](https://github.com/ollama/ollama/blob/main/docs/troubleshooting.mdx)说明了如何找到日志，例如 `journalctl -u ollama` 或 `docker logs <container-name>`。
+3. 如果错误提到内存，说明可用 RAM 或 VRAM 无法容纳模型。请尝试更小的模型或变体。`ollama ps` 会显示已加载的模型，以及每个模型在 GPU 还是 CPU 上运行（参见 [Ollama 常见问题](https://github.com/ollama/ollama/blob/main/docs/faq.mdx#how-can-i-tell-if-my-model-was-loaded-onto-the-gpu)）。
+
+## `[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed` {#ssl-certificate-issues-with-internal-tools}
+
+模型连接、工具服务器、Tika、Ollama 嵌入服务或外部重排序器使用了自签名证书或私有 CA 签发的证书，或者网络拦截了 HTTPS（在企业网络中较常见）。文档摄取、嵌入或重排序随即失败并报此错误。
+
+### 为模型连接和工具服务器添加受信任的 CA {#trust-a-private-or-self-signed-ca-instead}
+
+向 Open WebUI 提供容器内 PEM 格式的 CA 证书包路径，即可保留证书验证：
+
+| 变量 | 覆盖的连接 | 取值 |
+| :--- | :--- | :--- |
+| [`AIOHTTP_CLIENT_SSL_CERT_FILE`](/reference/env-configuration#aiohttp_client_ssl_cert_file) | 下表中自身变量为 `true` 的所有连接 | CA bundle 文件的路径。默认未设置 |
+| [`AIOHTTP_CLIENT_SESSION_SSL`](/reference/env-configuration#aiohttp_client_session_ssl) | Ollama 和兼容 OpenAI 的连接（模型列表、连接检查和聊天）、Ollama 嵌入、语音转文字和文字转语音、图像生成，以及 MCP 工具服务器的 OAuth 2.1 发现、注册与令牌刷新请求 | `true`（默认）、`false` 或 CA 证书包的文件路径 |
+| [`AIOHTTP_CLIENT_SESSION_TOOL_SERVER_SSL`](/reference/env-configuration#aiohttp_client_session_tool_server_ssl) | OpenAPI 工具服务器（加载规范和调用工具）以及 MCP 工具服务器流量 | `true`（默认）、`false`，或 CA bundle 文件的路径 |
+
+`true` 和 `false` 不区分大小写。其他值会作为文件路径读取，并在受该变量控制的连接上优先于 `AIOHTTP_CLIENT_SSL_CERT_FILE`。要覆盖所有连接，请仅设置 `AIOHTTP_CLIENT_SSL_CERT_FILE`。
+
+CA 证书包会替换这些连接的默认信任库（参见 [Python `ssl.create_default_context`](https://docs.python.org/3/library/ssl.html#ssl.create_default_context)）。如果它们也需要访问 `api.openai.com` 等公共端点，请把你的 CA 和公共根证书放在同一个文件中，例如复制容器的 `/etc/ssl/certs/ca-certificates.crt` 并在末尾追加你的 CA。文件不存在时，Open WebUI 会记录 `SSL CA bundle path does not exist: '<path>', ignoring`，再回退到 `AIOHTTP_CLIENT_SSL_CERT_FILE` 或默认信任库。这些变量在启动时读取，修改后请重启。
+
+对于通过 TLS 连接的 Milvus，将 [`MILVUS_SERVER_PEM_PATH`](/reference/env-configuration#milvus_server_pem_path) 指向 CA 证书或服务器证书。
+
+### 将你的 CA 加入容器的信任库 {#custom-ca-store}
+
+要让容器内所有组件（包括 Python 自身的请求）都信任 CA，例如位于拦截 TLS 的企业代理后面时，请挂载宿主机的完整 CA 证书包，再让 Python 使用它。必须挂载完整证书包，因为仅挂载单个证书会移除所有公共根证书：
+
+```yaml
+services:
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:main
+    volumes:
+      - open-webui:/app/backend/data
+      - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
+    environment:
+      - SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+```
+
+使用 `docker run` 时，传入 `--volume=/etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro` 和 `-e SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`。`ro` 标志可以防止容器更改宿主机的 CA 信任库。
+
+自行构建镜像时，将证书添加到 `Dockerfile` 的两个构建阶段。前端（`build` 阶段）：
+
+```dockerfile
+COPY package.json package-lock.json <YourRootCert>.crt ./
+ENV NODE_EXTRA_CA_CERTS=/app/<YourRootCert>.crt
+RUN npm ci --force
+```
+
+后端（`base` 阶段）：
+
+```dockerfile
+COPY <CorporateSSL.crt> /usr/local/share/ca-certificates/
+RUN update-ca-certificates
+ENV PIP_CERT=/etc/ssl/certs/ca-certificates.crt
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+```
+
+### 为受信任的内部服务关闭验证 {#turn-verification-off-for-trusted-internal-services}
+
+仅在你信任的网络中使用。同步请求（Tika、外部重排序器）使用 [`REQUESTS_VERIFY=false`](/reference/env-configuration#requests_verify)，异步请求（Ollama 嵌入及上面列出的连接）使用 [`AIOHTTP_CLIENT_SESSION_SSL=false`](/reference/env-configuration#aiohttp_client_session_ssl)。
+
+### 网络搜索加载网页时出现 SSL 错误 {#ssl-tls-errors-with-web-search}
+
+获取搜索结果时出现的 `[SSL: CERTIFICATE_VERIFY_FAILED]` 来自网页加载器。要仅对加载的页面跳过验证，请设置 [`ENABLE_WEB_LOADER_SSL_VERIFICATION=false`](/reference/env-configuration#enable_web_loader_ssl_verification)。
+
+搜索提供商（Bocha、Tavily 等）返回 `SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING]'))` 或 `Max retries exceeded with url: /v1/web-search`，而相同调用在独立 Python 脚本中有效，说明 HTTPS 流量使用了 HTTP 代理。`https_proxy`（或 `HTTPS_PROXY`）是一个 `http://...` URL，代理丢弃了 TLS 握手。服务从 systemd、Docker 或 shell 配置文件继承代理变量，所以手动执行脚本时行为不同。请换用支持 CONNECT 隧道的代理，或在不需要时取消设置代理变量，也可以让这些提供商的请求绕过代理：
+
+```bash
+NO_PROXY=api.bochaai.com,api.tavily.com,api.search.brave.com
+```
+
+### 从 Hugging Face 下载时出现 SSL 错误 {#ssl-connection-issue-with-hugging-face}
+
+检查 Hugging Face 的服务状态，确认是否存在中断。如果服务已停止，请使用 `HF_ENDPOINT` 切换到镜像：
+
+```bash
+docker run -d -p 3000:8080 -e HF_ENDPOINT=https://hf-mirror.com/ --add-host=host.docker.internal:host-gateway -v open-webui:/app/backend/data --name open-webui --restart always ghcr.io/open-webui/open-webui:main
+```
+
+## 仅部分请求报 `Model not found`（多个副本） {#model-not-found}
+
+设置存放在共享数据库中，所有副本都能读取。除非使用 `WEBSOCKET_MANAGER=redis` 共享模型列表，否则每个副本都各自保存模型列表。请在每个副本上设置 `REDIS_URL` 和 `WEBSOCKET_MANAGER=redis`（参见[第 2 步](/getting-started/advanced-topics/scaling#step-2-add-redis)）。
+
+对于 Ollama，如果向副本尚未识别的模型发起聊天，它会先重新读取模型列表。因此，如果拉取模型时副本的列表已过时，下一次请求就能正常使用该模型。

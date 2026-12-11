@@ -5,9 +5,9 @@ title: "教程"
 
 # 🎓 教程 {#tutorials}
 
-**由 Open WebUI 社区贡献的真实场景分步指南。**
+**由贡献者编写，覆盖实际场景的逐步指南。**
 
-这些教程涵盖连接身份提供商、集成开发工具和管理部署等具体任务。每篇指南都以实际场景为例，带你从头到尾完成任务。
+这些教程逐步介绍如何完成特定任务，例如连接身份提供商、集成开发者工具以及管理部署。每篇指南都围绕一个实际场景，可从头到尾按步骤操作。
 
 :::tip 我该从哪里开始？
 如果你需要**初始设置**，请看[入门指南](/getting-started)；要了解**功能文档**，请看[功能](/features)。如果你已运行 Open WebUI，想**用它完成更多任务**，就从这里开始。
@@ -39,17 +39,12 @@ title: "教程"
 |----------|-------------------|---------|
 | [Azure OpenAI（Entra ID）](/tutorials/integrations/llm-providers/azure-openai) | 对 Azure OpenAI 实现无密钥认证 | 👤 管理员 · ⏱️ 30–60 分钟 |
 | [DeepSeek R1 Dynamic](/tutorials/integrations/llm-providers/deepseekr1-dynamic) | 通过 llama.cpp 运行完整 671B DeepSeek-R1 | 👤 开发者 · ⏱️ 45 分钟 |
-| [Intel GPU（IPEX-LLM）](/tutorials/integrations/llm-providers/ipex_llm) | 在 Intel GPU 上加速 Ollama | 👤 开发者 · ⏱️ 20 分钟 |
-| [Helicone](/tutorials/integrations/monitoring/helicone) | 监控 LLM API 调用、成本与延迟 | 👤 管理员 · ⏱️ 15 分钟 |
 | [Langfuse](/tutorials/integrations/monitoring/langfuse) | 追踪 LLM 使用并评估提示词质量 | 👤 管理员 · ⏱️ 10 分钟 |
-| [Continue.dev](/tutorials/integrations/dev-tools/continue-dev) | 将 Open WebUI 作为 VS Code 后端使用 | 👤 开发者 · ⏱️ 15 分钟 |
 | [Jupyter Notebooks](/tutorials/integrations/dev-tools/jupyter) | 结合 Jupyter 使用代码解释器 | 👤 开发者 · ⏱️ 20 分钟 |
-| [iTerm2](/tutorials/integrations/dev-tools/iterm2) | 在 macOS 终端中调用模型 | 👤 开发者 · ⏱️ 10 分钟 |
 | [Firefox Sidebar](/tutorials/integrations/dev-tools/firefox-sidebar) | 将 Open WebUI 固定到 Firefox AI 侧栏 | 👤 用户 · ⏱️ 5 分钟 |
 | [浏览器搜索引擎](/tutorials/integrations/dev-tools/browser-search-engine) | 将 Open WebUI 添加为浏览器搜索引擎 | 👤 用户 · ⏱️ 5 分钟 |
 | [Notion（MCP）](/tutorials/integrations/mcp-notion) | 通过 Model Context Protocol 连接 Notion | 👤 用户 · ⏱️ 5 分钟 |
 | [OneDrive 与 SharePoint](/tutorials/integrations/onedrive-sharepoint) | 将 Microsoft 365 文档接入 Open WebUI | 👤 管理员 · ⏱️ 30 分钟 |
-| [LibreTranslate](/tutorials/integrations/libre-translate) | 增加自托管翻译能力 | 👤 管理员 · ⏱️ 15 分钟 |
 
 [浏览全部集成教程 →](/tutorials/integrations)
 
@@ -57,7 +52,7 @@ title: "教程"
 
 ## 维护 {#maintenance}
 
-保持部署健康稳定：备份、存储、离线模式与数据库管理。
+通过备份、存储、离线模式和数据库管理，保持部署健康运行。
 
 | 教程 | 你将完成什么 | 详情 |
 |----------|-------------------|---------|
@@ -67,12 +62,3 @@ title: "教程"
 | [S3 存储](/tutorials/maintenance/s3-storage) | 将上传内容存储到兼容 S3 的对象存储 | 👤 管理员 · ⏱️ 20 分钟 |
 
 [浏览全部维护教程 →](/tutorials/maintenance)
-
----
-
-## 更多内容 {#more}
-
-| 页面 | 说明 |
-|------|------------|
-| [参与文档贡献](/tutorials/contributing-tutorial) | 派生文档仓库、撰写教程并向上游提交 PR |
-| [社区指南与视频 →](/tutorials/community) | 社区提供的部署教程、评测与实操演示 |

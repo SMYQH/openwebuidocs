@@ -1,0 +1,200 @@
+---
+sidebar_position: 11
+title: "网络架构图"
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Open WebUI、Ollama 和 Docker 如何相互通信？ {#how-do-open-webui-ollama-and-docker-talk-to-each-other}
+
+选择你的平台和网络拓扑，查看 Open WebUI 访问 Ollama 的地址，以及浏览器访问 Open WebUI 的地址。如果 Open WebUI 无法看到模型，请用以下示意图核对你的配置。
+
+<Tabs groupId="os-platform">
+  <TabItem value="macos-windows" label="macOS / Windows" default>
+
+  <Tabs groupId="macos-topology">
+    <TabItem value="host-ollama-mac" label="主机 Ollama" default>
+
+#### 主机运行 Ollama，容器运行 Open WebUI {#ollama-on-host-open-webui-in-container}
+
+Ollama 在宿主机上运行，Open WebUI 在容器中运行。Open WebUI 通过 `http://host.docker.internal:11434` 访问 Ollama。
+
+```mermaid
+C4Context
+Boundary(b0, "Hosting Machine - Mac OS/Windows") {
+   Person(user, "User")
+   Boundary(b1, "Docker Desktop's Linux VM") {
+      Component(openwebui, "Open WebUI", "Listening on port 8080")
+   }
+   Component(ollama, "Ollama", "Listening on port 11434")
+}
+Rel(openwebui, ollama, "Makes API calls via Docker proxy", "http://host.docker.internal:11434")
+Rel(user, openwebui, "Makes requests via exposed port -p 3000:8080", "http://localhost:3000")
+UpdateRelStyle(user, openwebui, $offsetX="-100", $offsetY="-50")
+```
+
+    </TabItem>
+    <TabItem value="compose-stack-mac" label="Compose 栈">
+
+#### Ollama 和 Open WebUI 在 Compose 栈中 {#ollama-and-open-webui-in-compose-stack}
+
+两者在同一个 Compose 栈中运行，因此 Open WebUI 可以通过服务名访问 Ollama，地址为 `http://ollama:11434`。
+
+```mermaid
+C4Context
+Boundary(b0, "Hosting Machine - Mac OS/Windows") {
+   Person(user, "User")
+   Boundary(b1, "Docker Desktop's Linux VM") {
+      Boundary(b2, "Compose Stack") {
+         Component(openwebui, "Open WebUI", "Listening on port 8080")
+         Component(ollama, "Ollama", "Listening on port 11434")
+      }
+   }
+}
+Rel(openwebui, ollama, "Makes API calls via inter-container networking", "http://ollama:11434")
+Rel(user, openwebui, "Makes requests via exposed port -p 3000:8080", "http://localhost:3000")
+UpdateRelStyle(user, openwebui, $offsetX="-100", $offsetY="-50")
+```
+
+    </TabItem>
+    <TabItem value="separate-networks-mac" label="独立网络">
+
+#### Ollama 和 Open WebUI 分属不同网络 {#ollama-and-open-webui-separate-networks}
+
+Open WebUI 和 Ollama 分别位于不同的 Docker 网络，因此 Open WebUI 无法访问 Ollama。将两者放在同一个网络中，或发布 Ollama 的端口并使用 `http://host.docker.internal:11434`。
+
+```mermaid
+C4Context
+Boundary(b0, "Hosting Machine - Mac OS/Windows") {
+   Person(user, "User")
+   Boundary(b1, "Docker Desktop's Linux VM") {
+      Boundary(b2, "Network A") {
+         Component(openwebui, "Open WebUI", "Listening on port 8080")
+      }
+      Boundary(b3, "Network B") {
+         Component(ollama, "Ollama", "Listening on port 11434")
+      }
+   }
+}
+Rel(openwebui, ollama, "Unable to connect")
+Rel(user, openwebui, "Makes requests via exposed port -p 3000:8080", "http://localhost:3000")
+UpdateRelStyle(user, openwebui, $offsetX="-100", $offsetY="-50")
+```
+
+    </TabItem>
+    <TabItem value="host-network-mac" label="主机网络">
+
+#### Open WebUI 使用主机网络 {#open-webui-in-host-network}
+
+在 Docker Desktop 中，`--network=host` 会让容器加入 Linux 虚拟机的网络，并未加入你的计算机的网络，因此浏览器无法通过 `localhost:8080` 访问 Open WebUI。请改用 `-p 3000:8080` 发布端口。
+
+```mermaid
+C4Context
+Boundary(b0, "Hosting Machine - Mac OS/Windows") {
+   Person(user, "User")
+   Boundary(b1, "Docker Desktop's Linux VM") {
+      Component(openwebui, "Open WebUI", "Listening on port 8080")
+   }
+}
+Rel(user, openwebui, "Unable to connect, host network is the VM's network")
+UpdateRelStyle(user, openwebui, $offsetX="-100", $offsetY="-50")
+```
+
+    </TabItem>
+  </Tabs>
+
+  </TabItem>
+  <TabItem value="linux" label="Linux">
+
+  <Tabs groupId="linux-topology">
+    <TabItem value="host-ollama-linux" label="主机 Ollama" default>
+
+#### 主机运行 Ollama，容器运行 Open WebUI {#ollama-on-host-open-webui-in-container-1}
+
+Ollama 在宿主机上运行，Open WebUI 在容器中运行。在 Linux 上，只有用 `--add-host=host.docker.internal:host-gateway` 启动容器时，`host.docker.internal` 才有效。Ollama 也不能只监听 `127.0.0.1`，请设置 `OLLAMA_HOST=0.0.0.0`。
+
+```mermaid
+C4Context
+Boundary(b0, "Hosting Machine - Linux") {
+   Person(user, "User")
+   Boundary(b1, "Container Network") {
+      Component(openwebui, "Open WebUI", "Listening on port 8080")
+   }
+   Component(ollama, "Ollama", "Listening on port 11434")
+}
+Rel(openwebui, ollama, "Makes API calls via host.docker.internal (needs --add-host=host.docker.internal:host-gateway)", "http://host.docker.internal:11434")
+Rel(user, openwebui, "Makes requests via exposed port -p 3000:8080", "http://localhost:3000")
+UpdateRelStyle(user, openwebui, $offsetX="-100", $offsetY="-50")
+```
+
+    </TabItem>
+    <TabItem value="compose-stack-linux" label="Compose 栈">
+
+#### Ollama 和 Open WebUI 在 Compose 栈中 {#ollama-and-open-webui-in-compose-stack-1}
+
+两者在同一个 Compose 栈中运行，因此 Open WebUI 可以通过服务名访问 Ollama，地址为 `http://ollama:11434`。
+
+```mermaid
+C4Context
+Boundary(b0, "Hosting Machine - Linux") {
+   Person(user, "User")
+   Boundary(b1, "Container Network") {
+      Boundary(b2, "Compose Stack") {
+         Component(openwebui, "Open WebUI", "Listening on port 8080")
+         Component(ollama, "Ollama", "Listening on port 11434")
+      }
+   }
+}
+Rel(openwebui, ollama, "Makes API calls via inter-container networking", "http://ollama:11434")
+Rel(user, openwebui, "Makes requests via exposed port -p 3000:8080", "http://localhost:3000")
+UpdateRelStyle(user, openwebui, $offsetX="-100", $offsetY="-50")
+```
+
+    </TabItem>
+    <TabItem value="separate-networks-linux" label="独立网络">
+
+#### Ollama 和 Open WebUI 分属不同网络 {#ollama-and-open-webui-separate-networks-1}
+
+Open WebUI 和 Ollama 分别位于不同的 Docker 网络，因此 Open WebUI 无法访问 Ollama。请将两者放在同一个网络中。
+
+```mermaid
+C4Context
+Boundary(b0, "Hosting Machine - Linux") {
+   Person(user, "User")
+   Boundary(b2, "Container Network A") {
+      Component(openwebui, "Open WebUI", "Listening on port 8080")
+   }
+   Boundary(b3, "Container Network B") {
+      Component(ollama, "Ollama", "Listening on port 11434")
+   }
+}
+Rel(openwebui, ollama, "Unable to connect")
+Rel(user, openwebui, "Makes requests via exposed port -p 3000:8080", "http://localhost:3000")
+UpdateRelStyle(user, openwebui, $offsetX="-100", $offsetY="-50")
+```
+
+    </TabItem>
+    <TabItem value="host-network-linux" label="主机网络">
+
+#### Open WebUI 和 Ollama 均使用主机网络 {#open-webui-in-host-network-ollama-on-host}
+
+使用 `--network=host` 时，Open WebUI 与宿主机共享网络。它通过 `http://localhost:11434` 访问 Ollama，并直接监听 8080 端口，因此 `-p` 端口映射不起作用。
+
+```mermaid
+C4Context
+Boundary(b0, "Hosting Machine - Linux") {
+   Person(user, "User")
+   Component(openwebui, "Open WebUI", "Listening on port 8080")
+   Component(ollama, "Ollama", "Listening on port 11434")
+}
+Rel(openwebui, ollama, "Makes API calls via localhost", "http://localhost:11434")
+Rel(user, openwebui, "Makes requests via listening port", "http://localhost:8080")
+UpdateRelStyle(user, openwebui, $offsetX="-100", $offsetY="-50")
+```
+
+    </TabItem>
+  </Tabs>
+
+  </TabItem>
+</Tabs>

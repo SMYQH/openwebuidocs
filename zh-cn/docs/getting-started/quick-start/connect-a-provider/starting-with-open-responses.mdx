@@ -24,8 +24,8 @@ Open Responses 基于 OpenAI Responses API 格式，但目标是面向任何实�
 
 ## 第 1 步：新增或编辑连接 {#step-1-add-or-edit-a-connection}
 
-1. 前往 **设置 > 连接**（管理员区域），找到 **Manage OpenAI API Connections** 列表。
-2. 点击 **Add Connection** 新建一个连接，或点击现有连接上的 **Configure**（齿轮图标）进行编辑。
+1. 在管理员区域打开**设置 > 连接**。
+2. 点击 **+** 并选择 **OpenAI 兼容（Responses）**，即可创建连接。也可点击现有连接上的**配置**（齿轮图标），编辑该连接。
 
 ---
 
@@ -36,9 +36,9 @@ Open Responses 基于 OpenAI Responses API 格式，但目标是面向任何实�
 - **聊天补全**（默认）：使用标准 OpenAI 聊天补全 API 格式
 - **Responses**：使用 Open Responses API 格式
 
-点击 **API 类型**开关即可在两者之间切换。使用其他提供商时，点击一次并选择 **Responses**。输入 `api.openai.com` URL 会自动选择 **Responses**。输入 URL 后请检查开关，并保留 **Responses**。
+使用 **API 类型**下拉菜单在两种类型之间切换。对于其他提供商，请选择 **Responses**。输入 `api.openai.com` 的 URL 时会自动选中 **Responses**，输入 URL 后请检查下拉菜单并保持为 **Responses**。
 
-![API Type 切换](/images/getting-started/quick-start/api-type-responses.gif)
+![添加连接并将 API 类型设为 Responses](/images/getting-started/quick-start/api-type-responses.gif)
 
 ---
 
@@ -57,7 +57,7 @@ Open Responses 基于 OpenAI Responses API 格式，但目标是面向任何实�
 有些提供商会通过 Responses API 提供**服务端工具**，其中最典型的是 **OpenAI**。例如，使用**原生网页搜索**时，模型会自行搜索，并给出基于搜索结果、带有来源引用的回答。Open WebUI 将工具定义转发给提供商，并直接显示工具结果，无需额外配置。
 
 :::info 这与 Open WebUI 的网络搜索是分开的
-原生服务端工具完全在提供商端运行，仅适用于 **API Type: Responses** 连接（上述第 1 至 2 步）。它们**独立于** Open WebUI 自己的[网络搜索](/features/chat-conversations/web-search)提供商（Tavily、SearXNG 等），你无需配置或启用那些。请将模型的**网络搜索**功能保持**关闭**状态；原生工具会替代它，同时启用两者是多余的。
+原生服务端工具完全在提供商一侧运行，仅适用于 **API 类型：Responses** 的连接（见上文第 1 至 2 步）。它们**独立于** Open WebUI 自带的[网页搜索](/features/web-search)提供商（如 Tavily、SearXNG），无需配置或启用后者。请保持模型的 **网页搜索**能力**关闭**，原生工具已提供这一功能，开启两者会重复。
 :::
 
 要为模型启用原生网络搜索：
@@ -92,10 +92,10 @@ Open Responses 基于 OpenAI Responses API 格式，但目标是面向任何实�
 :::
 
 :::info 实例级设置的自定义参数依然生效
-**设置 > 模型**（管理员区域） 下的 **Model Defaults** 中也有同一个按钮，它会作用于每个模型。两处的自定义参数按名称逐个合并，因此在这里添加 `tools` 不会丢掉实例级那些模型未点名的参数。两处使用相同名称时，模型的值才是被发送的那个。参见[全局模型默认值](/features/workspace/models#global-model-defaults-admin)。
+**设置 > 模型**（管理员区域） 下的 **Model Defaults** 中也有同一个按钮，它会作用于每个模型。两处的自定义参数按名称逐个合并，因此在这里添加 `tools` 不会丢掉实例级那些模型未点名的参数。两处使用相同名称时，模型的值才是被发送的那个。参见[全局模型默认值](/features/models/model-settings#set-defaults-for-every-model)。
 :::
 
-以同样方式添加值为 `["reasoning.encrypted_content"]` 的 `include` 自定义参数，可让模型跨轮次保留其推理。参见[如何回传推理](/features/chat-conversations/chat-features/reasoning-models#how-reasoning-is-sent-back)。
+以同样方式添加值为 `["reasoning.encrypted_content"]` 的 `include` 自定义参数，可让模型跨轮次保留其推理。参见[如何回传推理](/features/models/reasoning-models#how-reasoning-is-sent-back)。
 
 ---
 
@@ -124,13 +124,13 @@ Open Responses 是一项较新的规范，因此提供商支持仍在持续增�
 
 ### 偏离 Responses 格式的提供商 {#providers-that-deviate-from-the-responses-format}
 
-并非每个宣称支持 Responses 格式的端点都会严格按该格式输出，而 Open WebUI 会吸收这些常见偏差，而不是因此丢掉整条回复。如果流在报告“无内容”时关闭，已经流式输出的部分会被保留。某个片段先于它所属的条目到达时会被跳过，但不会截断答案的其余部分。如果提供商只在最后才交出完整的回复消息，该消息仍会被应用，因此回复及其引用会被存储下来，并延续到下一轮。
+有些端点虽然声明支持 Responses 格式，却没有完全按规范输出。Open WebUI 会处理常见偏差并保留回复。如果流结束时报告没有内容，已经收到的流式内容仍会保留。
 
 Open WebUI 无法恢复提供商从未发送的内容。如果回复持续偏短或为空，请先用同一个提示词与提供商自己的 API 对比，再来这里报告。
 
 ### 有状态会话 {#stateful-sessions}
 
-默认情况下，Open WebUI 会把 Responses API 连接当作**无状态**连接处理——它会在本地管理对话历史，并在每次请求时发送完整上下文。如果你的上游提供商支持**有状态会话**（例如支持 `previous_response_id` 锚定的服务端响应存储，如直接 OpenAI 连接），你可以启用 `ENABLE_RESPONSES_API_STATEFUL=true`，让提供商自己管理会话状态。
+Open WebUI 默认将 Responses API 连接视为**无状态**。它在本地管理对话历史，并随每次请求发送完整上下文。如果上游提供商支持**有状态会话**（在服务器端保存响应，并以 `previous_response_id` 定位，例如直连 OpenAI），可以设置 `ENABLE_RESPONSES_API_STATEFUL=true`，由提供商管理对话状态。
 
 :::warning
 大多数代理和第三方 Responses API 端点都是无状态的，启用有状态模式后会直接出问题。只有在提供商明确支持有状态 Responses API 会话时才应开启。

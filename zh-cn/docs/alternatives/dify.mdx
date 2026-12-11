@@ -9,7 +9,7 @@ keywords: ["Open WebUI vs Dify", "Dify alternative", "AI workflow builder", "AI 
 import Head from '@docusaurus/Head';
 
 <Head>
-<script type="application/ld+json">{JSON.stringify({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Dify 和 Open WebUI 有什么区别？", "acceptedAnswer": {"@type": "Answer", "text": "Dify 以可视化工作流为核心，适合构建 AI 应用。Open WebUI 更侧重对话和日常使用。两者侧重点不同，团队可以搭配使用。"}}, {"@type": "Question", "name": "可以同时使用 Dify 和 Open WebUI 吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以，但不能将 Dify 原生应用 API 直接添加为 OpenAI 连接。需要先用适配器将 Dify 应用封装为 OpenAI 兼容服务。"}}]})}</script>
+<script type="application/ld+json">{JSON.stringify({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Dify 和 Open WebUI 有什么区别？","acceptedAnswer":{"@type":"Answer","text":"Dify 以可视化工作流为核心，适合构建 AI 应用。Open WebUI 更侧重对话和日常使用。两者侧重点不同，团队可以搭配使用。"}},{"@type":"Question","name":"可以同时使用 Dify 和 Open WebUI 吗？","acceptedAnswer":{"@type":"Answer","text":"可以，但不能将 Dify 原生应用 API 直接添加为 OpenAI 连接。需要先用适配器将 Dify 应用封装为 OpenAI 兼容服务。"}}]})}</script>
 </Head>
 
 
@@ -42,11 +42,11 @@ import Head from '@docusaurus/Head';
 
 ## Open WebUI 擅长的领域 {#what-open-webui-does-well}
 
-- **完整的 Agentic 平台**：在以对话为优先的工作区中，模型通过[内置工具](/features/extensibility/plugin/tools#built-in-system-tools-nativeagentic-mode)、[MCP](/features/extensibility/mcp) 服务器、[子智能体](/features/chat-conversations/chat-features/subagents)、[计时器](/features/chat-conversations/chat-features/timers) 和[自动化](/features/chat-conversations/chat-features/automations)开展工作
-- **几乎一切都可以定制**：从按模型的提示词、工具、知识库和参数，到可以改变管道任意环节行为的[过滤器、管道、动作和事件函数](/features/extensibility/plugin/functions)，再加上主题、横幅和按群组的权限
+- **完整的智能体平台**：在以对话为优先的工作区中，模型通过[内置工具](/features/tools/built-in-tools)、[MCP](/features/tools/mcp) 服务器、[子智能体](/features/chat/agent-tools#sub-agents)、[计时器](/features/chat/agent-tools#timers) 和[自动化](/features/automations/)开展工作
+- **几乎一切都可以定制**：从按模型的提示词、工具、知识库和参数，到可以改变管道任意环节行为的[过滤器、管道、动作和事件函数](/features/functions)，再加上主题、横幅和按群组的权限
 - **任何模型、任何提供商**：同一个界面中包含 Ollama、OpenAI、Anthropic、Google、Azure 和 Bedrock
 - **知识库与 RAG**：13 个向量数据库、8 个提取引擎，以及带重排序的混合搜索
-- **团队协作**：包含频道、模型代理、RBAC、SSO/OIDC/LDAP 和 SCIM 2.0
+- **团队协作**：包含频道、模型智能体、RBAC、SSO/OIDC/LDAP 和 SCIM 2.0
 - **Open Terminal**：提供用于代码执行的完整沙箱计算环境
 - **更简单的部署**：单个 Docker 容器即可开始
 
@@ -60,7 +60,7 @@ import Head from '@docusaurus/Head';
 | **方法** | 对话优先 | 构建优先 |
 | **工作流构建** | Python 工具和管道 | 可视化拖放工作流设计器 |
 | **RAG** | 13 个向量数据库、8 个提取引擎、混合搜索 | 内置 RAG 管道 |
-| **代理功能** | 具有绑定工具和知识的模型代理 | 具有推理和工具使用的代理框架 |
+| **代理功能** | 具有绑定工具和知识的模型智能体 | 具有推理和工具使用的代理框架 |
 | **多供应商** | 任何与 OpenAI 兼容的 API + Ollama | 具有模型路由的多提供商 |
 | **可观测性** | OpenTelemetry、分析仪表板 | 内置监控、日志记录和成本跟踪 |
 | **许可证** | Open WebUI 许可证 | 源代码可用（修改版 Apache 2.0 许可证，有商业限制） |
@@ -69,11 +69,11 @@ import Head from '@docusaurus/Head';
 
 ## 如何选择 {#when-to-use-each}
 
-**选择 Dify**：如果你想用可视化工作流构建由 AI 驱动的应用。拖放构建器、提示词 IDE 和智能体框架适合开发人员和产品团队构建 AI 功能。
+**适合选择 Dify 的情况**：你想用可视化工作流开发 AI 应用。拖放式构建器、提示词 IDE 和智能体框架面向开发 AI 功能的开发者和产品团队。
 
-**选择 Open WebUI**：如果你的团队需要一个日常聊天、管理知识和协作的 AI 工作区。Open WebUI 侧重使用 AI，而不是构建 AI 应用。
+**适合选择 Open WebUI 的情况**：团队需要一个用于日常聊天、知识管理和协作的 AI 工作空间。Open WebUI 注重日常使用体验。
 
-**搭配使用**。通过适配器将 Dify 的应用 API 封装为 OpenAI 兼容服务，就能在 Dify 中构建工作流，并在 Open WebUI 中以模型的形式使用。
+**也可以搭配使用。** 参见[搭配使用](#use-them-together)。
 
 ---
 
@@ -104,7 +104,7 @@ Dify 发布的应用有自己的[应用 API](https://docs.dify.ai/en/api-referen
 Dify 以可视化工作流为核心，适合构建 AI 应用。Open WebUI 更侧重对话和日常使用。两者侧重点不同，团队可以搭配使用。
 
 **可以同时使用 Dify 和 Open WebUI 吗？**
-可以，但不能将 Dify 原生应用 API 直接添加为 OpenAI 连接。需要先用适配器将 Dify 应用封装为 OpenAI 兼容服务。
+可以。参见[搭配使用](#use-them-together)。
 
 **Dify 免费吗？**
 社区版可免费自托管。Dify 以修改版 Apache 2.0 许可证提供源代码。

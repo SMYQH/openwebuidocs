@@ -62,7 +62,7 @@ helm repo update
 helm install openwebui open-webui/open-webui -f values.yaml
 ```
 
-在 `values.yaml` 中覆盖默认值，使部署连接到共享基础设施。Chart 为许多常见设置提供了专用配置项；如果有专用配置项，请优先使用，不要直接传入环境变量：
+在 `values.yaml` 中覆盖默认配置，指向共享基础设施。如有 Chart 专用的值，请优先使用，其余设置使用原始环境变量：
 
 ```yaml
 # Example values.yaml overrides (refer to chart documentation for full schema)
@@ -140,7 +140,7 @@ extraEnvVars:
 ## 更新流程 {#update-procedure}
 
 :::danger 关键更新流程
-绝不能让多个副本同时执行迁移，也绝不能让新旧版本同时访问同一个数据库。停止所有副本，用新版本启动一个副本并设置 `ENABLE_DB_MIGRATIONS=true`，等待其就绪，然后在关闭迁移的情况下重新扩容。Helm 回滚不会撤销迁移。完整的操作步骤和命令见[更新与恢复](/deployment/kubernetes#updates-and-recovery)。
+切勿让多个副本同时执行迁移，也不能让新旧版本同时使用同一个数据库提供服务。停止所有副本，以新版本启动一个启用 `ENABLE_DB_MIGRATIONS=true` 的副本。等待该副本就绪后，关闭迁移功能并恢复副本数。Helm 回滚只还原 Chart 和镜像，数据库会保留迁移后的架构。含命令的完整流程见[更新与恢复](/deployment/kubernetes#updates-and-recovery)。
 :::
 
 ## 关键注意事项 {#key-considerations}
@@ -153,7 +153,7 @@ extraEnvVars:
 | **Redis** | 对于大多数部署，单个 Redis 实例配合 `timeout 1800` 和 `maxclients 10000` 已足够。只有当 Redis 本身也必须高可用时，才需要 Redis Sentinel 或 Cluster。 |
 | **网络** | 将所有服务部署在同一可用区，目标是将数据库延迟控制在 2 ms 以下。审查网络策略，确保 Pod 能访问 PostgreSQL、Redis 和存储后端。 |
 
-完整 Helm 配置指南请参阅 [Kubernetes 部署](/deployment/kubernetes)。多副本问题排查见 [多副本故障排查](/troubleshooting/multi-replica)。
+完整 Helm 配置指南请参阅 [Kubernetes 部署](/deployment/kubernetes)。多副本问题排查见 [多副本故障排查](/troubleshooting/broken-page-or-replies#several-replicas)。
 
 ---
 

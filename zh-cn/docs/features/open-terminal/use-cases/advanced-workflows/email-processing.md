@@ -7,7 +7,7 @@ title: "邮件处理"
 
 上传一批 `.eml` 文件，获得一份包含待办事项和截止日期的结构化电子表格。
 
-> **你：** $Email Processor <br/>
+> **你：** $Email Processor<br/>
 > 处理 /project-emails 文件夹，提取所有待办事项和截止日期。
 
 ## AI 的工作流程 {#what-the-ai-does}
@@ -21,7 +21,7 @@ title: "邮件处理"
 
 ![以表格形式预览提取出的待办事项](/images/open-terminal-email-actions-table.png)
 
-![AI 按截止时间排列了 5 个最紧急的待办事项，并指出它们均已逾期](/images/open-terminal-email-summary.png)
+![AI 正在总结最紧急的待办事项](/images/open-terminal-email-summary.png)
 
 ## 技能内容 {#skill-content}
 
@@ -30,7 +30,7 @@ title: "邮件处理"
 ```markdown
 ---
 name: email-processor
-description: Reads .eml email files and extracts action items, deadlines, and key decisions
+description: Reads .eml email files and extracts action items, deadlines and key decisions
 ---
 
 ## Email Processing

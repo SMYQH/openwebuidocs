@@ -1,0 +1,90 @@
+---
+title: "文档提取"
+sidebar_position: 4
+---
+
+import Anchor from '@site/src/components/Anchor';
+
+文档提取将上传的文件转为文本，供分块、嵌入和搜索。在管理设置的**设置 > 文档**中选择**内容提取引擎**，填写随之显示的字段，然后点击**保存**（[`CONTENT_EXTRACTION_ENGINE`](/reference/env-configuration#content_extraction_engine)）。
+
+保存设置后，新引擎适用于之后处理的文件。如需重新提取知识库中的现有文件，请运行[**重建向量索引**](/features/knowledge/document-settings#re-index-after-changing-settings)。
+
+## Open WebUI 支持的提取引擎 {#every-engine-open-webui-supports}
+
+| 引擎 | 值 | 所需配置 | 支持的文件 | 适用场景 | 说明 |
+|---|---|---|---|---|---|
+| <Anchor id="default" />**默认** | 留空 | 无需配置 | PDF、Office、EPUB、ODT、Outlook `.msg`、HTML、CSV、Markdown 和纯文本 | 文本型文档，无需额外服务 | 使用 pypdf 从 PDFs 的文本层提取内容。**PDF 图像提取（OCR）**使用 RapidOCR 处理 PDFs 中的图像（[`RAPIDOCR_PARAMS`](/reference/env-configuration#rapidocr_params)）。参见[PDF 页面和 OCR](#pdf-pages-and-ocr-with-the-default-engine)。精简镜像中的此选项显示为**仅基本文本**。 |
+| <Anchor id="tika" />**Tika** | `tika` | Tika 服务器。**Tika 服务器 URL**（默认 `http://tika:9998`）和**Tika 服务器版本** | 上千种格式，包括旧版 `.doc` 和 `.ppt` | 覆盖众多格式，可自托管 | 请选择与服务器匹配的版本：**Tika 3.x**（默认）或 **Tika 4.x**。两者提供不同的端点，版本不匹配时，即使服务器正常运行也会失败。Tika 4.x 返回 Markdown，保留标题、列表和表格。纯文本和代码文件仍在本地读取。参见[运行 Apache Tika](#run-apache-tika)。 |
+| <Anchor id="docling" />**Docling** | `docling` | docling-serve 服务器。**Docling 服务器 URL**（默认 `http://docling:5001`），以及可选的 **API 密钥**、**API 超时**、**参数** | PDF、Office、HTML、图像 | 版面、表格、OCR 和图片描述，可自托管，可选用 GPU | 纯文本和代码文件仍在本地读取。配置参见 [Docling](/features/knowledge/docling)。 |
+| <Anchor id="datalab-marker" />**Datalab Marker API** | `datalab_marker` | Datalab 提供的 **API 密钥**。**API 基础 URL**留空时默认为 `https://www.datalab.to/api/v1/marker` | `pdf`、`xls`、`xlsx`、`ods`、`doc`、`docx`、`odt`、`ppt`、`pptx`、`odp`、`html`、`epub`、`png`、`jpeg`、`jpg`、`webp`、`gif`、`tiff` | 复杂版面、数学公式和表单，托管服务 | 提供**使用大语言模型**、**跳过缓存**、**强制 OCR**、**分页**、**移除现有 OCR**、**禁用图像提取**和**设置行格式**开关。**输出格式**可选 Markdown（默认）、JSON 或 HTML，**附加配置**使用 JSON（[`DATALAB_MARKER_API_KEY`](/reference/env-configuration#datalab_marker_api_key)）。 |
+| <Anchor id="document-intelligence" />**Document Intelligence** | `document_intelligence` | Azure AI Document Intelligence **端点**。**密钥**为可选 | `pdf`、`docx`、`ppt`、`pptx` | 扫描件和表单，在 Azure 上托管 | 未提供密钥时，Open WebUI 使用 Azure 默认凭据链登录（托管标识、环境变量）。**Document Intelligence 模型**默认为 `prebuilt-layout`（[`DOCUMENT_INTELLIGENCE_ENDPOINT`](/reference/env-configuration#document_intelligence_endpoint)）。 |
+| <Anchor id="mistral-ocr" />**Mistral OCR** | `mistral_ocr` | **API 密钥**取自 Mistral 控制台。**API 基础 URL**默认为 `https://api.mistral.ai/v1` | 仅支持 PDF | 扫描版和图像型 PDFs，托管服务 | 参见[配置 Mistral OCR](#set-up-mistral-ocr)。 |
+| <Anchor id="paddleocr-vl" />**PaddleOCR-vl** | `paddleocr_vl` | PaddleOCR-VL 服务器。**API 基础 URL**（默认 `http://localhost:8080`）和 **API 令牌**均为必填项 | `pdf`、`png`、`jpg`、`jpeg`、`bmp`、`tiff`、`webp` | 对扫描件和图像执行 OCR，可自托管 |（[`PADDLEOCR_VL_BASE_URL`](/reference/env-configuration#paddleocr_vl_base_url)） |
+| <Anchor id="mineru" />**MinerU** | `mineru` | **API 模式**设为 `local` 时使用自托管服务器（默认 `http://localhost:8000`），或设为 `cloud`（`https://mineru.net/api/v4`），并提供 **API 密钥** | **文件扩展名**中列出的扩展名，默认为 `pdf` | 带公式和表格的 PDFs | **API 超时**默认为 300 秒。**参数**接受 JSON，例如 `enable_ocr`、`enable_formula`、`enable_table`、`language`、`model_version` 和 `page_ranges`。MinerU 3.x、4.x 和云服务支持的参数各不相同（[`MINERU_PARAMS`](/reference/env-configuration#mineru_params)、[`MINERU_API_TIMEOUT`](/reference/env-configuration#mineru_api_timeout)）。 |
+| <Anchor id="external" />**外部** | `external` | 自定义 HTTP 服务。**文档加载器 URL**和 **API 密钥**均为必填项，**请求标头**可选 | 由服务决定，默认包括图像和视频 | 自定义路由、专有 OCR、敏感内容遮蔽和按用户处理 | 接口约定及示例见[外部提取 API](/features/knowledge/external-extraction)。 |
+
+所选引擎不接受的文件会交给默认加载器处理，例如 `.docx` 文件不受 Mistral OCR 支持，或扩展名未列入 MinerU **文件扩展名**的文件。必填字段为空时，所有文件也会走默认加载器。例如，Tika、Docling 或 Document Intelligence 未配置 URL，或 Datalab Marker、Mistral OCR、PaddleOCR-vl 或外部提取引擎未配置密钥或令牌。**保存**时，若缺少 URL、Mistral OCR 密钥或云模式下的 MinerU 密钥，系统会拒绝保存。外部提取引擎缺少 API 密钥，或者 Datalab Marker 缺少密钥、PaddleOCR-vl 缺少令牌时，仍可保存，这些引擎会静默回退到默认加载器。
+
+## 应选择哪个引擎？ {#which-engine-should-i-use}
+
+- **含文本层的 PDFs 和 Office 文件**：保留**默认**。无需额外配置，并且可以处理大多数文档。
+- **扫描版 PDFs，自托管**：版面和表格可用 **Docling**。**PaddleOCR-vl** 或 **MinerU**适合含大量 OCR 或公式的材料。若只偶尔处理扫描件，最简便的方式是使用默认引擎并启用**PDF 图像提取（OCR）**。
+- **扫描版 PDFs，托管服务**：可选择 **Mistral OCR**、**Datalab Marker API**或 Azure **Document Intelligence**，取决于你已在使用的提供商。
+- **多种文件格式，包括旧版 `.doc` 和 `.ppt`**：**Tika**。
+- **现有引擎无法满足的需求**：选择**外部**，使用自己的服务。
+
+托管引擎将每份文档发送给提供商。内容流向参见[聊天数据隐私与加密](/security/chat-data-privacy-and-encryption)。
+
+## 运行 Apache Tika {#run-apache-tika}
+
+将 Tika 与 Open WebUI 一起启动，并加入同一个 Docker 网络：
+
+```bash
+docker run -d --name tika -p 9998:9998 --restart unless-stopped apache/tika:latest-full
+```
+
+添加 `--network <your network>` 即可加入 Open WebUI 所在的网络。也可在 Compose 文件中将相同镜像添加为 `tika` 服务。使用 `curl http://localhost:9998/tika` 检查服务是否响应，正常时会返回 `This is Tika Server. Please PUT`。
+
+在管理设置的**设置 > 文档**中，将**内容提取引擎**设为 **Tika**。**Tika 服务器 URL**填写 Open WebUI 容器可访问的地址，**Tika 服务器版本**设为服务器的主版本。在共享的 Compose 网络上，该地址为 `http://tika:9998`。如果使用 Docker Desktop，且 Tika 端口已发布到宿主机，则填写 `http://host.docker.internal:9998`。上传时报 `Connection refused`，而从宿主机运行 `curl` 成功，表示宿主机可以访问该 URL，容器却无法访问。
+
+验证时，向知识库上传一份文本可选中的 PDF，然后在该文件的**已索引文本**视图中查找一句熟悉的话。请使用 PDF，因为即使选择了 Tika，纯文本文件仍在本地读取。如果能提取可选中的文本，却无法提取扫描页，请检查 Tika 日志及其 OCR 配置。
+
+## 配置 Mistral OCR {#set-up-mistral-ocr}
+
+在**API 密钥**页面上创建密钥。该页面位于 [Mistral 控制台](https://console.mistral.ai/api-keys)。在管理设置的**设置 > 文档**中，将**内容提取引擎**设为 **Mistral OCR**，并将密钥粘贴到 **API 密钥**字段。**API 基础 URL**可保持默认设置，除非要通过代理或区域端点发送请求。
+
+- 默认情况下，Open WebUI 先将 PDF 上传到 Mistral 的文件存储，再对其执行 OCR。**使用 Base64**（[`MISTRAL_OCR_USE_BASE64`](/reference/env-configuration#mistral_ocr_use_base64)）会在单次请求中发送 PDF，将它包含在内联的 base64 数据 URL 中。此选项适用于通过代理访问、网络受限或上传步骤失败的情况，但会增大请求。
+- **参数**（[`MISTRAL_OCR_PARAMS`](/reference/env-configuration#mistral_ocr_params)）接受 JSON 对象，并将其合并到每个 OCR 请求中。`{"model": "mistral-ocr-2512"}` 会替换默认的 `mistral-ocr-latest`。
+- OCR 调用失败仍会完成上传。该文件会以单个分块建立索引，内容为 `Error during processing: ...`。如果文档看起来已处理却无法提供答案，请查看文件的**已索引文本**。
+
+## 默认引擎中的 PDF 页面和 OCR {#pdf-pages-and-ocr-with-the-default-engine}
+
+使用**默认**引擎时，**PDF 加载器模式**（[`PDF_LOADER_MODE`](/reference/env-configuration#pdf_loader_mode)）决定如何将页面转换为文本。其他引擎会忽略此设置。
+
+| | **逐页**（默认） | **单一文档** |
+|---|---|---|
+| 文本 | 每页一个文档 | 所有页面合并为一个文档 |
+| 分块 | 不会跨页 | 可以跨页 |
+| 引用 | 显示 `(page N)`，并在对应页面打开 PDF | 不显示页码 |
+
+如果句子或表格经常跨页，并且引用无需页码，可选择**单一文档**。
+
+**PDF 图像提取（OCR）**默认关闭，因此扫描页不会产生文本。如果所有页面均无文本，上传失败并显示 `The content provided is empty. Please ensure that there is text or data present before proceeding.` 如果部分页面有文本，上传会成功，但搜索结果不会包含扫描页，也不会提示缺失。开启 OCR 后，系统会跳过提取器无法解码的图像，并在日志中记录 `Skipping unreadable PDF image`。OCR 每次上传使用一个处理器线程。在空闲的多核服务器上，可提高 `EngineConfig.onnxruntime.intra_op_num_threads`（在 `RAPIDOCR_PARAMS` 中配置）。
+
+## 默认引擎支持哪些文件类型？ {#which-file-types-work-with-the-default-engine}
+
+默认引擎能够读取 `.epub`、`.odt`、`.msg`（不含邮件附件）、`.docx`、`.pptx` 和 Excel 文件。它使用 Open WebUI 随附的加载器，无需安装系统软件包。精简镜像不包含这些加载器，需要改用其他引擎来处理这些文件。在精简镜像中，如果没有可读取该文件的本地加载器，处理会失败并显示 `This file type requires an external document extractor in slim. Configure one that supports it.`
+
+旧版 `.doc` 和 `.ppt` 文件需要其他引擎。否则会处理失败并显示 `Save the .doc file as .docx, or configure a document extractor that supports .doc.`（或相应的 `.ppt` 错误）。
+
+如果文件扩展名没有专用加载器，系统会按纯文本读取。源代码和配置文件（`.py`、`.js`、`.go`、`.sql`、`.json`、`.yaml`、`.toml` 等）均如此。没有专用加载器的二进制格式（例如 `.ods` 或 `.odp`）也会按纯文本读取，生成的乱码会成为检索噪声。如果要只接收能正确提取内容的格式，请在**允许的文件扩展名**中列出它们（[限制上传](/features/knowledge/document-settings#limit-uploads)）。知识库中的预览取决于文件查看器，与引擎无关。
+
+## 引擎能读取图像和视频吗？ {#can-the-engine-read-images-and-video}
+
+上传的图像和视频通常按原样保存，供视觉模型查看。若需通过引擎提取其中的文本，请在**支持的媒体 MIME 类型**中列出相应类型，例如 `image/*` 可用于 OCR 引擎（[`CONTENT_EXTRACTION_SUPPORTED_MEDIA_MIME_TYPES`](/reference/env-configuration#content_extraction_supported_media_mime_types)）。上传文件的类型匹配时，除了**默认**引擎，其他引擎均可提取。该字段从未配置时，只有**外部**引擎会接收媒体。将字段保存为空，或将对应变量设为空字符串，会关闭所有引擎的媒体提取，包括**外部**引擎。未进行媒体提取时，上传到知识库的图像会显示 `File type image/png is not supported for processing`（包含该图像的实际类型）。
+
+无论此处如何设置，聊天中附加的图像都会以图像形式发送给模型，且不会经过内容提取。
+
+## 临时聊天中的文档如何处理？ {#document-attachments-in-temporary-chats}
+
+在[临时聊天](/features/chat/#temporary-chat)中，浏览器从本地文档中提取文本，不会将原文档作为 Open WebUI 文件上传。提取后的文本随消息发送到服务器。浏览器使用自己的解析器：PDF 提取直接读取文本层，不使用 OCR，并以空格拼接文本项，因此扫描页可能不产生文本，表格版式也可能丢失。DOCX 提取则返回纯文本。如果需要使用已配置的引擎，请使用标准聊天。

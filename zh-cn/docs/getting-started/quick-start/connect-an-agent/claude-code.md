@@ -15,6 +15,6 @@ Open Terminal 的 `:agents` Docker 镜像包含 `claude`。如果你使用其他
 
 ## 在 Open WebUI 中选择 Claude Code {#select-claude-code-in-open-webui}
 
-在一个新的已保存聊天中，先选择你的 **Terminal**，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `claude-code/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
+在一个新的已保存聊天中，先选择你的机器，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `claude-code/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
 
 Open Terminal 以流式 JSON 模式启动 Claude Code。文件读取和编辑会作为步骤显示在聊天中。可以试着让 Claude 更新文档中的一句话，然后在 **Files** 中打开该文件检查改动。

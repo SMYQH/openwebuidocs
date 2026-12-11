@@ -106,7 +106,7 @@ ldapsearch -x -H ldap://localhost:389 \
 
 :::info
 
-Open WebUI 仅在首次启动时读取这些环境变量。后续更改必须在 UI 的管理设置面板中进行，除非您设置了 `ENABLE_PERSISTENT_CONFIG=false`。
+Open WebUI 仅在首次启动时读取这些环境变量。除非设置了 `ENABLE_PERSISTENT_CONFIG=false`，后续更改必须在界面中的**设置**中进行。
 
 :::
 
@@ -152,7 +152,7 @@ Open WebUI 需要每个账户都有邮箱地址。mail 属性为空的用户无�
 也可以直接在 UI 中配置这些设置：
 
 1. 以管理员身份登录。
-2. 打开 **管理面板**，进入 **设置** > **认证**，找到 **LDAP** 部分。
+2. 在管理区打开 **设置** > **认证**，找到 **LDAP** 部分。
 3. 打开 **LDAP** 开关。
 4. 填写与上述环境变量对应的字段。每个字段的标签及其对应变量列在[环境变量配置参考的 LDAP 章节](/reference/env-configuration#ldap)中。不要复制 **Search Filters** 的占位符 `(&(objectClass=inetOrgPerson)(uid=%s))`：Open WebUI 不会替换 `%s`，该过滤器找不到任何用户，登录会以 `User not found in the LDAP server` 失败。
 5. 保存设置。它会作用于下一次登录尝试，无需重启。
@@ -198,7 +198,7 @@ Open WebUI 需要每个账户都有邮箱地址。mail 属性为空的用户无�
 ERROR | open_webui.routers.auths:ldap_auth:447 - LDAP authentication error: port must be an integer - {}
 ```
 
-**原因：** `LDAP_SERVER_PORT` 环境变量以带引号的字符串传递（例如 `"389"`）。
+**原因：** LDAP 客户端收到的 LDAP 端口是文本，端口必须是数字。
 
 **解决方案：**
 -   确保 `.env` 文件或 export 命令中的 `LDAP_SERVER_PORT` 值没有引号：`LDAP_SERVER_PORT=389`。
@@ -215,14 +215,14 @@ ERROR | LDAP authentication error: ("('socket ssl wrapping error: [SSL: UNEXPECT
 **解决方案：**
 -   **如果不打算使用 TLS：** 设置 `LDAP_USE_TLS="false"` 并连接到标准明文端口 `389`。
 -   **如果打算使用 LDAPS：** 确保您的 LDAP 服务器已配置 TLS 并监听端口 `636`。设置 `LDAP_SERVER_PORT="636"` 和 `LDAP_USE_TLS="true"`。
--   **不支持 StartTLS。** `LDAP_USE_TLS` 只会建立隐式 TLS 连接，因此对监听在 `389` 端口的明文服务设置为 `"true"` 会失败。请改用 `636` 上的 LDAPS 或 `389` 上的明文。
+-   **端口必须与 TLS 设置匹配。** `LDAP_USE_TLS="true"` 会建立隐式 TLS 连接，因此需要使用端口 `636` 上的 LDAPS。设置为 `LDAP_USE_TLS="false"` 时，请使用端口 `389` 上的明文连接。系统不支持 StartTLS。
 
 ### `Failed to configure TLS for LDAP connection.` {#failed-to-configure-tls}
 
 **原因：** Open WebUI 无法为 LDAP 连接构建 TLS 设置，因此在联系 LDAP 服务器之前登录就会中止。常见原因是**证书路径**（[`LDAP_CA_CERT_FILE`](/reference/env-configuration#ldap_ca_cert_file)）指向的文件在 Open WebUI 容器内并不存在。此时服务端日志会显示 `TLS configuration error: invalid CA public key file`。
 
 **解决方法：**
--   **如果你使用自定义 CA：** 把 CA 证书文件挂载到容器中，并把**证书路径**设为它在容器内的路径，而不是宿主机上的路径。
+-   **如果你使用自定义 CA：** 把 CA 证书文件挂载到容器中，并将**证书路径**设为该文件在容器内的路径。
 -   **如果你不需要自定义 CA：** 在 **设置 > 认证** 的 **LDAP** 部分清空**证书路径**。
 
 ### `err=49 text=`（凭据无效） {#err49-text-invalid-credentials}
@@ -241,7 +241,7 @@ openldap | ... conn=1001 op=0 RESULT tag=97 err=49 text=
     ldapwhoami -x -H ldap://localhost:389 \
       -D "uid=jdoe,ou=users,dc=example,dc=org" -w "password123"
     ```
-    如果该命令以 `ldap_bind: Invalid credentials (49)` 失败，那么问题出在凭据本身或 LDAP 服务器的密码配置上，而不是 Open WebUI。
+    如果该命令以 `ldap_bind: Invalid credentials (49)` 失败，问题出在凭据或 LDAP 服务器的密码设置上。
 4. **重置密码：** 如果不知道密码，可使用 `ldapmodify` 或 `ldappasswd` 重置。在初次测试时，通常最简单的做法是先使用 `{PLAIN}` 密码，然后再切换到 `{SSHA}` 这样的安全哈希。
 
     **修改密码的 LDIF 示例：**

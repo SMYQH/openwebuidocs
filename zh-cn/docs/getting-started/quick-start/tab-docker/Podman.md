@@ -1,4 +1,3 @@
-
 # 使用 Podman {#using-podman}
 
 Podman 是一个无守护进程的容器引擎，可用于开发、管理和运行 OCI 容器。
@@ -18,8 +17,6 @@ Podman 是一个无守护进程的容器引擎，可用于开发、管理和运�
   ```
 
 ## Podman 网络 {#networking-with-podman}
-
-如果出现网络问题（尤其是在 rootless Podman 下），你可能需要调整网络桥接设置。
 
 :::warning Slirp4netns 已逐步弃用
 较早的 Podman 教程常建议使用 `slirp4netns`。不过，`slirp4netns` 正在**被弃用**，并将在 **Podman 6** 中移除。
@@ -44,7 +41,6 @@ podman run -d --network=slirp4netns:allow_host_loopback=true --name openwebui -p
 ```
 
 ### 连接配置 {#connection-configuration}
-
 进入 Open WebUI 后，点击头像，在管理员区域打开**设置 > 连接**，将 Ollama API 连接设为：
 `http://host.containers.internal:11434`
 

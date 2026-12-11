@@ -1,7 +1,8 @@
 ---
-sidebar_position: 1200
+sidebar_position: 2300
 title: "❓ 常见问题"
 ---
+
 
 ### 问：如何获得支持或寻求帮助？ {#q-how-can-i-get-support-or-ask-for-help}
 
@@ -10,7 +11,7 @@ title: "❓ 常见问题"
 **想更高效地获得帮助：**
 1. **先搜索。** 先查看本文档、[GitHub Discussions](https://github.com/open-webui/open-webui/discussions) 和 [Issues](https://github.com/open-webui/open-webui/issues)——你的问题可能已经有人回答过。
 2. **尝试 Discord 机器人。** 在我们的 Discord 服务器的 **#questions** 频道里，我们有一个实验性机器人，可以访问所有 issues、所有 discussions 以及完整文档。在同一条消息里 @ 机器人提出问题，等几秒它就会回答你。随着我们的文档不断完善，机器人的表现也会越来越好。
-3. **提供细节。** 提问时请附上：你的 Open WebUI 版本、部署方式（Docker/pip）、模型提供商与模型名称、相关设置（最好附上 Admin Panel 对应区域截图）以及复现步骤。
+3. **提供详细信息。** 求助时，请附上 Open WebUI 的版本、部署方式（Docker/pip）、模型提供商和模型名称、相关设置（最好附上对应设置页面的截图）以及重现问题的步骤。
 4. **保持友善。** 尊重他人、准备充分的提问有助于贡献者和核心团队成员有效作答。参与前请先阅读我们的 **[行为准则](https://github.com/open-webui/open-webui/blob/main/CODE_OF_CONDUCT.md)**。
 
 **提问渠道：**
@@ -19,7 +20,7 @@ title: "❓ 常见问题"
 - 💬 **问题与帮助**：[GitHub Discussions](https://github.com/open-webui/open-webui/discussions)
 - 💡 **功能请求**：[GitHub Discussions](https://github.com/open-webui/open-webui/discussions/new/choose)
 
-:::important 重要
+:::important
 所有社区参与者都应遵守我们的 **[行为准则](https://github.com/open-webui/open-webui/blob/main/CODE_OF_CONDUCT.md)**。敌对或破坏性行为将被立即处理。
 :::
 
@@ -31,7 +32,7 @@ title: "❓ 常见问题"
 
 ### 问：我的数据会被发送到其他地方吗？ {#q-is-my-data-being-sent-anywhere}
 
-**答：** 默认情况下，Open WebUI 不会将你的数据发送到外部服务。如果你连接了外部模型提供商，为了生成响应，提示词和回复会按需发送给该提供商。除此之外，其余内容都会在你的本地机器或服务器上运行并存储。我们的完整代码库是公开的，因此你可以自行检查其实现方式；如果你发现任何可疑行为，请立即在仓库中向我们反馈。
+**答：** 数据存储在你的设备或服务器上。如果连接了外部模型提供商，生成回复时会按需要向该提供商发送提示词和回复。其他处理都在本地运行。我们的全部代码均已公开，你可以检查各项功能的具体实现。如果发现任何值得关注的问题，请立即在我们的代码仓库中报告。
 
 ### 问：如何查看我曾经分享过的所有聊天？ {#q-how-can-i-see-a-list-of-all-the-chats-ive-ever-shared}
 
@@ -45,21 +46,17 @@ title: "❓ 常见问题"
 
 **答：** 这个错误由**模型提供商**返回。提供商会计算你发送的所有内容的 token 数（系统提示词 + *全部*聊天记录 + 附件 + 工具调用 + 新消息）。超过模型的上下文窗口时，它会拒绝请求。模型看到的“提示词”是完整对话，包含此前每条消息。
 
-Open WebUI 提供可选的**上下文压缩**功能。当聊天超过 token 阈值时，它会总结较早的消息。管理员可在管理区域的**设置 > 界面**中启用，参见[上下文压缩](/troubleshooting/context-window#the-built-in-option-context-compaction)。各模型的分词器和上下文窗口不同，各部署需要的裁剪策略也不同，例如按 token、按轮次、按消息数、优先裁剪附件，或为各模型设置预算。[过滤器函数](/features/extensibility/plugin/functions/filter)支持这些策略。`inlet()` 会收到每次请求的完整 `body["messages"]`，并可按需修改，例如删除旧轮次、限制轮数、总结内容或裁剪附件。过滤器可实现上下文压缩未涵盖的策略。[openwebui.com](https://openwebui.com/) 上有许多可以一键安装的上下文过滤器。浏览并安装后，可调整其阀门参数。如果没有合适的，将最接近需求的过滤器复制到**管理面板 > 函数**中编辑。
+Open WebUI 提供可选的**上下文压缩**功能。聊天超过 token 阈值时，它会总结较早的消息。管理员可在后台的**设置 > 功能**中启用。参见[上下文压缩](/troubleshooting/slow-or-cut-off#the-built-in-option-context-compaction)。各模型的分词器和上下文窗口不同，部署需要的裁剪策略也各异，例如按 token 数、对话轮次、消息数或每个模型的预算裁剪，或优先裁剪附件。[过滤器函数](/reference/plugins/functions#filter)可以实现这些策略。每次请求时，`inlet()` 都会收到完整的 `body["messages"]`，并可自行修改，例如丢弃较早轮次、限制轮数、总结内容或裁剪附件。因此可用过滤器实现上下文压缩未覆盖的策略。在 [openwebui.com](https://openwebui.com/) 上，可以浏览并一键安装许多已发布的上下文过滤器，然后调整其 Valves。若没有合适的，可将最接近的过滤器复制到**设置 > 函数**并修改。
 
-完整说明与示例请参阅 [上下文窗口 / 提示词过长](/troubleshooting/context-window)。
+完整说明与示例请参阅 [上下文窗口 / 提示词过长](/troubleshooting/slow-or-cut-off#prompt-too-long)。
 
 ### 问：我可以在离线环境、隔离网络，甚至外太空这类极端环境中使用 Open WebUI 吗？ {#q-can-i-use-open-webui-offline-in-air-gapped-networks-or-in-extreme-environments-like-outer-space}
 
-**答：** **可以。** Open WebUI 是自托管的、**不依赖互联网的 AI 平台**，适用于**隔离网络**、**远程部署**及不适合或无法使用云系统的任何环境。无论要**离线运行 LLM**、部署**不依赖云的私有 AI**，还是**离线运行本地 AI 聊天机器人**，Open WebUI 开箱即用。它完全在本地硬件上运行。默认有两类出站调用：管理员加载应用、打开“设置 > 关于”或管理区域的“常规”页面时，向 GitHub 检查是否有新版本；以及从 Hugging Face 下载和更新模型。把 [`OFFLINE_MODE`](/reference/env-configuration#offline_mode) 设为 `True` 可关闭两者，因此请在启用前下载 RAG 所需的嵌入模型。无论是否启用，都不会发送聊天或用户数据。
-
-这种**不依赖地球网络的架构**也很适合作为**太空探索中的 AI 界面**——例如航天器、国际空间站、月球基地、火星栖息地和深空任务。在这些环境中，通信延迟甚至彻底断网都会让云端 AI 难以使用。无论你是需要**远程地点的自托管 AI**，还是要在**断联环境中运行 AI**，Open WebUI 的 **离线优先** 设计都能让模型、工具和数据始终保持本地、可预测，即使面对极高延迟或完全断网也一样。
-
-同样的原则也适用于恶劣的地面环境：潜艇、极地科研站、地下设施、**隔离网络**、灾区、野外行动和移动指挥环境等。对于那些互联网不可用、不可靠或被禁止的场景，Open WebUI 可以作为国防、科研和关键基础设施的**离线 AI 界面**。只要你的系统能够启动并供电，Open WebUI 就可以运行——无需网络。
+**答：** **可以。** Open WebUI 在你自己的硬件上运行，适用于隔离网络和其他无法联网的环境。默认会发出两类对外请求：向 GitHub 检查新版本，以及下载和更新 Hugging Face 模型。管理员加载应用，或有人打开「设置 > 关于」或后台「常规」页面时，会触发版本检查。将 [`OFFLINE_MODE`](/reference/env-configuration#offline_mode) 设为 `True` 会关闭这两类请求，所以启用前请先为 RAG 下载嵌入模型。这两类请求都不会发送聊天数据或用户数据。
 
 ### 问：为什么我会被要求注册？我的数据会被发送到哪里？ {#q-why-am-i-asked-to-sign-up-where-are-my-data-being-sent-to}
 
-**答：** 我们要求你注册，是为了让第一个账户成为管理员用户，以增强安全性（无头部署可以改用 `WEBUI_ADMIN_EMAIL` 和 `WEBUI_ADMIN_PASSWORD` 预先创建管理员）。这可以在实例意外暴露到外部访问时提供保护。Open WebUI 不会收集你的数据。注册时填写的信息都会保存在你自己的服务器本地，默认不会发送给 Open WebUI 或任何第三方。
+**答：** 为加强安全，通常需要注册才能成为管理员。无界面部署可使用 `WEBUI_ADMIN_EMAIL` 和 `WEBUI_ADMIN_PASSWORD` 预先创建管理员。这有助于在实例可供外部访问时保护实例。注册信息全部存储在你的服务器上。
 
 ### 问：为什么我的 Docker 容器无法通过 `localhost` 连接主机上的服务？ {#q-why-cant-my-docker-container-connect-to-services-on-the-host-using-localhost}
 
@@ -110,11 +107,9 @@ Open WebUI 提供可选的**上下文压缩**功能。当聊天超过 token 阈�
 
 ### 问：我应该使用发行版自带的 Docker，还是官方 Docker 软件包？ {#q-should-i-use-the-distro-packaged-docker-or-the-official-docker-package}
 
-**答：** 对于运行 Open WebUI，我们建议优先使用官方 Docker 软件包，而不是发行版打包版本。官方 Docker 通常更新更快，能够提供最新功能、Bug 修复和安全补丁，从而获得更好的性能与安全性。在 Linux 上，只有以 `--add-host=host.docker.internal:host-gateway` 启动容器，或在 Compose 中设置 `extra_hosts`（[快速开始](/getting-started/quick-start) 中的命令就是这样做的），容器内的 `host.docker.internal` 才能解析。Docker Engine 从 [20.10 版本](https://docs.docker.com/engine/release-notes/20.10/) 起就支持这一能力，与打包方是谁无关，因此如果该参数被拒绝，请检查 `docker version`。
+**答：** 建议使用官方 Docker 软件包运行 Open WebUI。官方 Docker 软件包经常更新，及时提供功能、错误修复和安全补丁，以保障性能和安全。`--add-host` 是[快速开始](/getting-started/quick-start)命令中的参数。无论由谁打包，它都要求 Docker Engine [20.10](https://docs.docker.com/engine/release-notes/20.10/) 或更高版本。如果参数被拒绝，请运行 `docker version` 查看版本。
 
-选择官方 Docker 软件包，你还能获得更一致的跨环境行为、更可靠的故障排查体验，以及对最新 Docker 特性的支持。更广泛的 Docker 社区与资料也通常围绕官方版本展开，你更容易找到对应信息与帮助。
-
-运行 Open WebUI 所需的一切（包括你的数据）都会留在你自己的服务器环境中。关于安装官方 Docker 软件包，请参考 Docker 官方文档中的 [安装 Docker Engine](https://docs.docker.com/engine/install/) 指南。
+关于官方 Docker 软件包的安装方法，请参阅[安装 Docker Engine](https://docs.docker.com/engine/install/)，该指南位于 Docker 的官方文档网站。
 
 ### 问：Docker 支持 GPU 吗？ {#q-is-gpu-support-available-in-docker}
 
@@ -122,19 +117,19 @@ Open WebUI 提供可选的**上下文压缩**功能。当聊天超过 token 阈�
 
 ### 问：为什么 Open WebUI 强调使用 Docker？ {#q-why-does-open-webui-emphasize-the-use-of-docker}
 
-**答：** 之所以选择 Docker，是因为它能够确保环境一致性、隔离依赖，并简化跨环境部署。Docker 可以减少兼容性问题，让 WebUI 更容易在不同系统上快速运行。这是项目维护者的一项战略性选择，旨在利用这些优势；同时也承认 Docker 存在学习成本，但其对部署和维护的收益非常可观。我们理解 Docker 并非所有人的首选，但这种方式是本项目设计与运维效率的核心。我们把项目对 Docker 的坚持视为一项基础安排，并鼓励希望采用其他部署方式的用户去探索独立维护的替代方案。
+**答：** Docker 为每次安装提供一致的环境，使部署和升级在不同主机上的行为一致。项目围绕这种部署方式构建。
 
 ### 问：为什么我的部署中 Speech-to-Text (STT) 和 Text-to-Speech (TTS) 无法工作？ {#q-why-doesnt-speech-to-text-stt-and-text-to-speech-tts-work-in-my-deployment}
 
-**答：** 部署中的语音转文本（STT）和文本转语音（TTS）服务可能需要 HTTPS 才能正常运行。浏览器仅允许通过 HTTPS 提供的页面或来自 `localhost` 的页面访问麦克风。通过 HTTPS 提供服务（参见 [HTTPS 与反向代理](/reference/https)）即可启用语音输入。详见[麦克风访问问题](/troubleshooting/audio#microphone-access-issues)。
+**答：** 部署中的语音转文本（STT）和文本转语音（TTS）服务可能需要 HTTPS 才能正常运行。浏览器仅允许通过 HTTPS 提供的页面或来自 `localhost` 的页面访问麦克风。通过 HTTPS 提供服务（参见 [HTTPS 与反向代理](/getting-started/advanced-topics/https)）即可启用语音输入。详见[麦克风访问问题](/troubleshooting/feature-not-working#microphone-access-issues)。
 
 ### 问：为什么 Open WebUI 不内置 HTTPS 支持？ {#q-why-doesnt-open-webui-include-built-in-https-support}
 
-**答：** 我们理解用户希望使用自带 HTTPS 的一体化方案，但这类方案难以充分满足不同用户的需求。直接在项目中实现 HTTPS 可能会限制灵活性，无法满足所有用户的特定要求或偏好。为了让每个人都能按自己的环境配置，生产部署中的 HTTPS 终止由用户自行实现。这样可提高适应性和定制能力。[HTTPS 与反向代理](/reference/https)指南介绍了 Nginx、Caddy、HAProxy、Cloudflare Tunnel、ngrok 和 Tailscale 的配置方法。
+**答：** 将 Open WebUI 部署在负责终止 HTTPS 的反向代理之后。[HTTPS 与反向代理](/getting-started/advanced-topics/https)指南介绍了 Nginx、Caddy、HAProxy、Cloudflare Tunnel、ngrok 和 Tailscale 的配置方法。
 
 ### 问：我可以在子路径下部署 Open WebUI 吗，例如 `example.com/openwebui/`？ {#q-can-i-serve-open-webui-under-a-subpath-such-as-examplecomopenwebui}
 
-**答：** 不可以。Open WebUI 没有 base path 设置项。前端以空的 base URL 构建，因此它总是从域名根路径请求 `/api/...`、`/ws/socket.io` 和 `/_app/...`，它在浏览器中构建的链接（例如复制出来的分享链接）也从根路径开始。`WEBUI_URL` 不会添加路径，参见[它的用途](/reference/https#key-configuration-notes)。请给 Open WebUI 一个独立的主机名，例如 `chat.example.com`。在映射了子路径的代理之后，API 调用可能返回的是网页，浏览器会显示 [`Unexpected token '<', "<!DOCTYPE "... is not valid JSON`](/troubleshooting/connection-error#unexpected-token--doctype--is-not-valid-json)。
+**答：** 不支持。Open WebUI 只能部署在域名的根路径。前端构建时使用空的基础 URL，因此始终从域名根路径请求 `/api/...`、`/ws/socket.io` 和 `/_app/...`。浏览器生成的链接（例如复制的分享链接）也从根路径开始。有关 `WEBUI_URL` 的用途，请参见[主要配置说明](/getting-started/advanced-topics/https/requirements#which-open-webui-settings-go-with-the-proxy)。请为 Open WebUI 分配独立的主机名，例如 `chat.example.com`。如果反向代理将服务映射到子路径，API 调用可能返回网页，浏览器就会显示 [`Unexpected token '<', "<!DOCTYPE "... is not valid JSON`](/troubleshooting/broken-page-or-replies#unexpected-token--doctype--is-not-valid-json)。
 
 ### 问：我更新/重启/安装了新软件后，Open WebUI 就无法正常工作了！ {#q-i-updatedrestartedinstalled-some-new-software-and-now-open-webui-isnt-working-anymore}
 
@@ -154,7 +149,7 @@ Open WebUI 提供可选的**上下文压缩**功能。当聊天超过 token 阈�
 
 ### 问：我尝试登录失败后新建了账号，现在系统提示我的账号需要管理员激活。 {#q-i-tried-to-login-and-couldnt-made-a-new-account-and-now-im-being-told-my-account-needs-to-be-activated-by-an-admin}
 
-**答：** 这种情况通常发生在你忘记了首次安装时创建的初始管理员账号密码。第一个账号会自动成为管理员账号。如果失去该账号访问权限，再创建新账号时就会需要管理员激活。因此，妥善保管初始管理员账号的凭据，对顺畅访问和管理 Open WebUI 至关重要。恢复管理员账号的方法请参见 [重置管理员密码](troubleshooting/password-reset)。
+**答：** 这种情况通常发生在你忘记了首次安装时创建的初始管理员账号密码。第一个账号会自动成为管理员账号。如果失去该账号访问权限，再创建新账号时就会需要管理员激活。因此，妥善保管初始管理员账号的凭据，对顺畅访问和管理 Open WebUI 至关重要。恢复管理员账号的方法请参见 [重置管理员密码](/troubleshooting/sign-in#reset-the-admin-password)。
 
 ### 问：为什么 Open WebUI 启动时会出现 SSL 错误？ {#q-why-cant-open-webui-start-with-an-ssl-error}
 
@@ -166,7 +161,7 @@ docker run -d -p 3000:8080 -e HF_ENDPOINT=https://hf-mirror.com/ --add-host=host
 
 ### 问：为什么推理模型的思考块显示为原始文本？ {#q-why-do-my-reasoning-models-thinking-blocks-show-up-as-raw-text}
 
-**答：** 如果 Open WebUI 无法识别模型使用的 thinking 标签，就会出现这种情况。你可以在模型的 Advanced Parameters 中自定义这些标签。详情请参阅 **[推理与思考模型](/features/chat-conversations/chat-features/reasoning-models)** 指南。
+**答：** 如果 Open WebUI 无法识别模型使用的 thinking 标签，就会出现这种情况。你可以在模型的 高级参数中自定义这些标签。详情请参阅 **[推理与思考模型](/features/models/reasoning-models)** 指南。
 
 ### 问：Open WebUI 的 RAG 效果很差，或者几乎不能用，这是为什么？ {#q-rag-with-open-webui-is-very-bad-or-not-working-at-all-why}
 
@@ -201,7 +196,7 @@ def wait_for_processing(token, file_id):
         time.sleep(2)  # Wait before checking again
 ```
 
-完整工作流示例请参阅 **[API 端点文档](/reference/api-endpoints#checking-file-processing-status)** 和 **[RAG 故障排查指南](/troubleshooting/rag#9-api-file-upload-the-content-provided-is-empty-error)**。
+完整工作流示例请参阅 **[API 端点文档](/reference/api/files-and-knowledge#checking-file-processing-status)** 和 **[RAG 故障排查指南](/troubleshooting/feature-not-working#the-content-provided-is-empty)**。
 
 ### 问：我问模型“你是什么模型”，它答错了。是不是 Open WebUI 路由到了错误的模型？ {#q-i-asked-the-model-what-it-is-and-it-gave-the-wrong-answer-is-open-webui-routing-to-the-wrong-model}
 
@@ -215,7 +210,7 @@ def wait_for_processing(token, file_id):
 
 **要确认你实际用的是哪个模型：**
 1. 查看 Open WebUI 界面中的模型选择器
-2. 查看 **Settings > Connections**（管理员区域），确认实际 API 端点
+2. 查看 **设置 > 连接**（管理员区域），确认实际 API 端点
 3. 在提供商的仪表板或日志中核对真实发出的 API 调用
 
 直接问模型本身**不能**作为诊断路由问题的方法。如果你怀疑配置出错，请改查连接设置和 API key。
@@ -224,13 +219,13 @@ def wait_for_processing(token, file_id):
 
 **答：** 因为提供商会**注入系统提示词**，明确告诉模型它是谁。例如使用 ChatGPT 时，OpenAI 的界面会在你的对话开始前插入类似 “You are ChatGPT, a large language model trained by OpenAI...” 的隐藏系统消息。
 
-模型并不是“自我意识”地知道自己是谁——它只是被要求声称某个特定身份。你在 Open WebUI 中也可以这样做，例如在模型配置里添加系统提示词（如 “You are Qwen 3.6 27B...”），之后模型就会很自信地重复你设定的身份。
+模型并没有自我认知，它只是收到了声明某个身份的指令。你也可以在 Open WebUI 的模型配置中添加系统提示词，例如“你是 Qwen 3.6 27B……”。模型就会确信地复述你让它声明的身份。
 
-这也是为什么同一个模型通过不同界面访问时，可能会对“自己是谁”给出不同答案——关键完全在于是否向它提供了相应的系统提示词。
+因此，通过不同界面访问同一个模型时，关于它自身身份的回答可能不同。答案完全取决于是否提供了系统提示词，以及提示词的内容。
 
 ### 问：为什么我只发送了一条消息，却看到了多次 API 请求？为什么 token 消耗比预期更高？ {#q-why-am-i-seeing-multiple-api-requests-when-i-only-send-one-message-why-is-my-token-usage-higher-than-expected}
 
-**答：** Open WebUI 使用 **Task Models** 来驱动一些增强聊天体验的后台功能。当你发送一条消息时，系统可能会额外发起 API 调用来执行：
+**答：** Open WebUI 使用**系统模型**支持改善聊天体验的后台功能。即使只发送一条消息，以下任务也可能产生额外的 API 调用：
 
 - **标题生成**：为新聊天自动生成标题
 - **标签生成**：自动给聊天打标签，方便整理
@@ -241,17 +236,13 @@ def wait_for_processing(token, file_id):
 
 默认情况下，这些任务使用与你聊天的**同一模型**。如果你使用费用较高的 API 模型（例如 GPT-6.2 Sol 或 Claude Opus 5.5），成本可能显著增加。
 
-**降低 API 成本的方法：**
-1. 进入 **Settings > Interface**（管理员区域）（查看标题/标签生成设置）
-2. 在管理区域的**设置 > 界面 > 任务**中配置**任务模型**，为后台任务使用规模更小、费用更低的模型（例如 GPT-6 Luna）或本地模型。有两个字段：**本地任务模型**用于采用本地（Ollama）模型的聊天，**外部任务模型**用于其他模型。设置与聊天模型对应的字段，也可以两个都设置。
-3. 关闭你不需要的功能（自动标题、自动标签等）
-4. 通过在同一个**任务**分区的**任务模型参数**中设置 `max_tokens`，为这些请求限定可以花费的上限。否则标签、追问和搜索查询生成默认不会发送任何输出上限。参见[任务模型](/features/administration/task-models#task-model-parameters)
+**要降低 API 成本**，可选择更小、更便宜的**系统模型**，在后台的**设置 > 系统模型**中配置。参见[系统模型](/features/models/model-settings#system-model)，其中说明了如何通过 `max_tokens` 限制模型输出。你也可以关闭不需要的后台功能，例如自动生成标题或标签。
 
 :::tip 节省成本建议
-将 Task Model 设置为快速、便宜的模型（或通过 Ollama 使用本地模型），同时把主聊天模型保留为能力更强的模型。这样你可以同时获得：对话时更智能的回复，以及后台任务的低成本/免费处理。
+将系统模型设为快速、低成本的模型，或通过 Ollama 使用本地模型，并保留能力更强的主聊天模型。这样既能获得高质量的对话回复，也能以较低成本或零费用处理后台任务。
 :::
 
-更多优化建议请参阅 **[性能优化技巧指南](troubleshooting/performance)**。
+更多优化建议请参阅 **[性能优化技巧指南](/getting-started/advanced-topics/performance-tuning)**。
 
 ### 问：Open WebUI 支持 MCP（模型上下文协议）吗？ {#q-is-mcp-model-context-protocol-supported-in-open-webui}
 
@@ -259,7 +250,7 @@ def wait_for_processing(token, file_id):
 
 ### 问：为什么 Open WebUI 不原生支持 [Provider X] 的专有 API？ {#q-why-doesnt-open-webui-natively-support-provider-xs-proprietary-api}
 
-**答：** Open WebUI 具有高度模块化的插件系统，包括工具、函数，尤其是 **[Pipe](/features/extensibility/plugin/functions/pipe)**。这些模块化的 Pipe 可以添加几乎任意提供商的支持。你可以自行构建，也可从 [openwebui.com](https://openwebui.com/) 上发布的众多社区作品中选择。
+**答：** Open WebUI 高度模块化，插件系统包含工具、函数，尤其是**[管道](/reference/plugins/functions#pipe)**。模块化的管道几乎可以接入任意提供商。可以自行编写，也可以从 [openwebui.com](https://openwebui.com/) 上选择社区发布的管道。
 
 Open WebUI 的核心以**通用协议**为基础。我们的原则是支持标准、广泛采用的 API，例如 **OpenAI Chat Completions 协议**。
 
@@ -297,7 +288,7 @@ Open WebUI 由一支小型核心团队维护。长期自行维护 10+ 家提供�
 
 #### 4. 规模与稳定性要求 {#4-scale-and-stability-requirements}
 
-Open WebUI 被全球大量组织使用。在这个规模下，稳定性至关重要。每新增一家提供商，测试范围和向后兼容要求都会指数级提升。
+Open WebUI 被全球各地的大型组织使用。在这个规模下，稳定性至关重要。每新增一家提供商，测试范围和向后兼容要求都会指数级提升。
 
 #### 5. Pipes 就是模块化解决方案 {#5-pipes-are-the-modular-solution}
 
@@ -316,15 +307,11 @@ Pipe 架构正是为解决这个问题而设计的。一键安装社区 Pipe 即
 
 ### 问：为什么前端会集成在同一个 Docker 镜像里？这样不会难以扩展或带来问题吗？ {#q-why-is-the-frontend-integrated-into-the-same-docker-image-isnt-this-unscalable-or-problematic}
 
-认为前后端打包在一起无法扩展，源于对现代单页应用工作方式的误解。Open WebUI 的前端是静态 SPA，仅由调用同源后端的 HTML、CSS 和 JavaScript 文件组成。这些文件是静态的、体积小，无需单独的服务器，所以将它们打包到同一镜像不会影响扩展性。这种方式简化部署，确保每个副本提供完全一致的素材，并省去不必要的组件。前后端从同一地址提供服务，可通过反向代理放在同一域名下。对于容器化 SPA，将前后端一起打包是标准且最实用的做法。
+前端和后端一起打包到同一个镜像中，通过同一地址提供服务。因此各副本提供的文件相同，反向代理可以在同一个域名下转发前后端请求。
 
 ### 问：Open WebUI 能支持大型组织或企业级部署吗？ {#q-is-open-webui-scalable-for-large-organizations-or-enterprise-deployments}
 
-**答：** 可以，**Open WebUI 从架构上就为可扩展性和生产可用性而设计。** 在合适的基础设施支持下，它能够支撑相当规模的部署——**包括数万用户级别的组织**——并已用于全球范围内的大学、跨国企业和政府机构。不同阶段所需的基础设施要求，请参阅 [扩展指南](/getting-started/advanced-topics/scaling)。
-
-Open WebUI 的无状态、容器优先架构意味着你并不受限于单台服务器。通过水平扩展、灵活的存储后端、外部化认证与数据库支持，以及完整兼容 Kubernetes、Docker Swarm 等容器编排系统，你可以构建健壮、高可用的集群，满足严苛的企业级需求。
-
-只要基础设施配置得当，Open WebUI 可以从小规模试点一路扩展到大规模正式上线。
+**答：** 可以。基础设施配置得当时，Open WebUI 可支持数万名用户。各阶段的基础设施要求请参见[扩展指南](/getting-started/advanced-topics/scaling)。
 
 ### 问：如何将 Open WebUI 部署到高可用、大规模的生产环境中？ {#q-how-can-i-deploy-open-webui-in-a-highly-available-large-scale-production-environment}
 
@@ -340,11 +327,9 @@ Open WebUI 的无状态、容器优先架构意味着你并不受限于单台服
 👉 [SRE 的高可用 Open WebUI 部署架构指南](http://taylorwilsdon.medium.com/the-sres-guide-to-high-availability-open-webui-deployment-architecture-2ee42654eced)
 *（其中提供了大型 Open WebUI 架构的技术概览与最佳实践。）*
 
-Open WebUI 从设计之初就面向大规模使用，服务世界各地的大型组织、高校和企业。
-
 ### 问：Open WebUI 更新频率如何？（发布节奏） {#q-how-often-is-open-webui-updated-release-schedule}
 
-**答：** 我们的目标是**每周发布一次重大版本**，**Bug 修复和小版本更新则按需发布**。不过，这并不是死板的发布时间表——有些周可能会发布多个版本，也可能某些周完全没有发布。
+**答：** 版本准备好后就会发布。有时一周发布多个版本，有时一周没有新版本。
 
 若想及时了解动态，可以关注我们的 [GitHub Releases 页面](https://github.com/open-webui/open-webui/releases)。
 

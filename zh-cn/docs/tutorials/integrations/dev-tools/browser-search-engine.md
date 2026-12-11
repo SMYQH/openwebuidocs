@@ -5,12 +5,6 @@ title: "浏览器搜索引擎"
 
 # 浏览器搜索引擎集成 {#browser-search-engine-integration}
 
-:::warning
-
-本教程由社区贡献，不属于 Open WebUI 团队官方支持范围。内容仅用于演示如何根据你的特定场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-
-:::
-
 Open WebUI 支持直接集成到浏览器。本教程将指导你把 Open WebUI 配置为自定义搜索引擎，让你可以直接在地址栏中发起查询。
 
 ## 将 Open WebUI 配置为搜索引擎 {#setting-up-open-webui-as-a-search-engine}
@@ -21,11 +15,11 @@ Open WebUI 支持直接集成到浏览器。本教程将指导你把 Open WebUI 
 
 - 你已安装 Chrome 或其他受支持浏览器。
 - 你的 Open WebUI 实例可以通过浏览器访问一个稳定的 URL。
-- 如果你要使用 Firefox 的一键选项，`WEBUI_URL` 环境变量必须设置为该 URL，可通过 Docker 环境变量或 `.env` 文件配置，参见[环境变量指南](/reference/env-configuration)。
+- 若要使用 Firefox 的一键配置，请将 `WEBUI_URL` 环境变量设为该 URL。可通过 Docker 环境变量或在 `.env` 文件中配置，详见[环境变量参考](https://docs.openwebui.com/reference/env-configuration)。
 
 ### 第 1 步：设置 WEBUI_URL 环境变量（仅 Firefox） {#step-1-set-the-webui\_url-environment-variable-firefox-only}
 
-下面的 Chrome 配置不需要 `WEBUI_URL`：浏览器会自行打开 `<your-open-webui-url>/?q=%s`。Firefox 的一键选项会读取 Open WebUI 的 `/opensearch.xml`，并用 `WEBUI_URL`（**Admin Panel > Settings > General** 中的 **WebUI URL** 字段）构建搜索 URL，因此请把它设置为你访问 Open WebUI 使用的地址。
+下文的 Chrome 配置无需 `WEBUI_URL`，因为浏览器会自行打开 `<your-open-webui-url>/?q=%s`。Firefox 的一键配置会读取 Open WebUI 的 `/opensearch.xml`，其中的搜索 URL 依据 `WEBUI_URL` 构建。该值对应**WebUI URL**字段，位于**设置 > 常规**中。请将它设为你访问 Open WebUI 的地址。
 
 #### 使用 Docker 环境变量 {#using-docker-environment-variables}
 
@@ -107,6 +101,5 @@ webui your search query
 如果遇到问题，请检查：
 
 - 确认浏览器搜索引擎设置中的 URL 指向一个正在运行的 Open WebUI 实例。
-- 对于 Firefox 的一键选项，确认 `WEBUI_URL` 已设置为你访问 Open WebUI 使用的地址。
 - 再次核对浏览器中的搜索引擎 URL 格式是否填写正确。
 - 确认网络连接正常，且 Open WebUI 服务正在运行。

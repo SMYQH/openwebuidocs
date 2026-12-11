@@ -25,7 +25,7 @@ import TabItem from '@theme/TabItem';
 | **生产 / 关键系统** | 固定版本，升级前查看[发布说明](https://github.com/open-webui/open-webui/releases)，先在预发布环境测试 |
 | **测试下一个发布版** | 在一个拥有自己卷的第二个实例上运行 `:dev` 预发布镜像，与你生产环境并行 |
 
-无论你处于哪一行，都很值得在 `:dev` 上运行一个第二实例：它只需一个标签、一个卷和一个端口。它能让你在新版本到达用户之前就看到它，能告诉你你的插件和配置是否仍然可用，而它发现的问题也能在发布前得到修复，而不是发布后。
+无论采用表中的哪种方案，都值得部署第二个实例并使用 `:dev`。只需要一个镜像标签、一个卷和一个端口。用户收到新版本前，你可以先查看它，并验证插件和配置是否仍能使用。
 
 ### `:main` 与固定版本 {#main-vs-pinned-versions}
 
@@ -60,15 +60,23 @@ ghcr.io/open-webui/open-webui:vX.Y.Z-ollama
 :::
 
 :::info 图像设置迁移到图像连接
-引擎、模型、API URL、密钥、ComfyUI 工作流及 AUTOMATIC1111 的图像环境变量（如 `IMAGE_GENERATION_ENGINE`、`IMAGES_OPENAI_API_*`、`COMFYUI_*` 和 `IMAGE_EDIT_*` 等）仅在首次启动时读取。此次启动会将现有图像生成和编辑设置及这些变量迁移成名为 OpenAI、Gemini、ComfyUI 或 AUTOMATIC1111 的图像连接。独立的编辑后端会带有 ` (edit)` 后缀，迁移后的连接向所有用户开放。此后不再读取这些变量。若设置 `ENABLE_PERSISTENT_CONFIG=false`，则每次启动都会重新迁移。在 **设置 > 图像与视频**（管理员区域）管理连接。参见[图像生成和编辑](/features/chat-conversations/image-generation-and-editing)。`ENABLE_IMAGE_GENERATION`、`ENABLE_IMAGE_EDIT` 和 `ENABLE_IMAGE_PROMPT_GENERATION` 仍然有效。
+引擎、模型、API URL、密钥、ComfyUI 工作流及 AUTOMATIC1111 的图像环境变量（如 `IMAGE_GENERATION_ENGINE`、`IMAGES_OPENAI_API_*`、`COMFYUI_*` 和 `IMAGE_EDIT_*` 等）仅在首次启动时读取。此次启动会将现有图像生成和编辑设置及这些变量迁移成名为 OpenAI、Gemini、ComfyUI 或 AUTOMATIC1111 的图像连接。独立的编辑后端会带有 ` (edit)` 后缀，迁移后的连接向所有用户开放。此后不再读取这些变量。若设置 `ENABLE_PERSISTENT_CONFIG=false`，则每次启动都会重新迁移。在 **设置 > 图像与视频**（管理员区域）管理连接。参见[图像生成和编辑](/features/images)。`ENABLE_IMAGE_GENERATION`、`ENABLE_IMAGE_EDIT` 和 `ENABLE_IMAGE_PROMPT_GENERATION` 仍然有效。
 :::
 
 :::info 竞技场模型转换为路由模型
-竞技场模型现为[路由模型](/features/administration/router-models)。首次启动会把现有竞技场模型转换为默认策略为**随机**的路由模型，以保留盲测功能。已经关闭的竞技场模型转换后仍为关闭。如果竞技场模型从所有模型中抽取，或排除了部分模型，转换时会根据首次启动时已连接的模型生成固定列表。将以后连接的模型手动添加到[默认模型](/features/administration/router-models#default-models)中。只含一个模型的竞技场仍可使用，但不再隐藏回答所用模型，因为**随机**至少需要两个默认模型。启用**竞技场模型**且尚未添加任何竞技场模型时使用的内置**竞技场模型**不会转换。要保留盲测功能，请创建一个使用**随机**策略且有两个或更多默认模型的路由模型。带有**竞技场模型**选项的**评测**设置标签页已移除，改为在管理区域的**设置 > 模型**中管理。系统不再读取 `ENABLE_EVALUATION_ARENA_MODELS`。`EVALUATION_ARENA_MODELS` 由 [`ROUTER_MODELS`](/reference/env-configuration#router_models) 取代，后者使用不同的 [JSON 结构](/features/administration/router-models#set-them-up-from-the-environment)，因此使用 `EVALUATION_ARENA_MODELS` 的部署需迁移至 `ROUTER_MODELS`。
+竞技场模型现为[路由模型](/features/models/router-models)。首次启动会把现有竞技场模型转换为默认策略为**随机**的路由模型，以保留盲测功能。已经关闭的竞技场模型转换后仍为关闭。如果竞技场模型从所有模型中抽取，或排除了部分模型，转换时会根据首次启动时已连接的模型生成固定列表。将以后连接的模型手动添加到[默认模型](/features/models/router-models#default-models)中。只含一个模型的竞技场仍可使用，但不再隐藏回答所用模型，因为**随机**至少需要两个默认模型。启用**竞技场模型**且尚未添加任何竞技场模型时使用的内置**竞技场模型**不会转换。要保留盲测功能，请创建一个使用**随机**策略且有两个或更多默认模型的路由模型。带有**竞技场模型**选项的**评测**设置标签页已移除，改为在管理区域的**设置 > 模型**中管理。系统不再读取 `ENABLE_EVALUATION_ARENA_MODELS`。`EVALUATION_ARENA_MODELS` 由 [`ROUTER_MODELS`](/reference/env-configuration#router_models) 取代，后者使用不同的 [JSON 结构](/features/models/router-models#set-them-up-from-the-environment)，因此使用 `EVALUATION_ARENA_MODELS` 的部署需迁移至 `ROUTER_MODELS`。
 :::
 
 :::info 终端连接更名为机器
 终端连接现在称为机器。现有连接及其访问授权会保留。API 客户端应使用 `/api/v1/machines` 替代 `/api/v1/terminals`，并使用 `/api/v1/configs/machines` 替代 `/api/v1/configs/terminal_servers`。旧路径已移除。环境变量 `TERMINAL_SERVER_CONNECTIONS`、`TERMINAL_PROXY_HEADERS` 和 `AIOHTTP_CLIENT_TIMEOUT_TERMINAL` 仍分别作为 [`MACHINE_CONNECTIONS`](/reference/env-configuration#machine_connections)、`MACHINE_PROXY_HEADERS` 和 `AIOHTTP_CLIENT_TIMEOUT_MACHINE` 的旧名称生效。
+:::
+
+:::info 部分事件名称已更改
+`auth.signup`、`auth.login` 和 `auth.logout` 已分别改为 `auth.signed_up`、`auth.logged_in` 和 `auth.logged_out`。`chat.finished` 和 `chat.failed` 已分别改为 `chat.response_completed` 和 `chat.response_failed`。`chat.deleted_all`、`file.deleted_all` 和 `feedback.deleted_all` 已分别改为 `chat.all_deleted`、`file.all_deleted` 和 `feedback.all_deleted`。`channel.message` 已改为 `channel.message_posted`，`calendar.alert` 已改为 `calendar.alert_triggered`。`function.enable_started` 和 `function.disable_started` 已分别改为 `function.enabling` 和 `function.disabling`。`notification.test` 和 `notification.manual` 已分别改为 `notification.test_sent` 和 `notification.sent`。引用旧名称的 Webhook 和通知设置仍可使用，Webhook 载荷会携带新名称。请更新读取事件名称的代码，例如[事件函数](/reference/plugins/functions#event)或接收 [Webhook](/features/administration/webhooks) 的服务。
+:::
+
+:::info 工具和函数必须使用 async def
+保存或加载时，Open WebUI 会把工具的方法和函数的钩子中使用的普通 `def` 转成 `async def`。带装饰器的方法或类中通过 `self` 调用的方法仍会保留为普通方法。这样的工具或函数首次加载失败时会被禁用。保存也会失败，错误会指出需要修改的方法。改为 `async def` 后重新启用。参阅[编写自定义工具包](/reference/plugins/tools#writing-a-custom-toolkit)。
 :::
 
 :::info v0.13.5 将聊天消息迁移到独立表
@@ -80,16 +88,16 @@ ghcr.io/open-webui/open-webui:vX.Y.Z-ollama
 :::
 
 :::warning 正在运行多个副本？
-请在同一时间更新每个实例。对于会改变数据库 schema 的发布版，不支持滚动更新：迁移会一次性把整个数据库向前推进，而仍在旧版本上的实例会继续按旧结构查询。请停止所有副本，让其中一个实例完成迁移，再把其余实例以新版本启动。
+请同时更新所有实例。如果发行版更改了数据库结构，就不支持滚动更新。迁移会一次性更新整个数据库，但仍在运行旧版本的实例会继续按旧结构查询。请停止所有副本，让一个实例执行迁移，然后用新版本启动其余副本。
 
-在除一个实例之外的所有实例上设置 `ENABLE_DB_MIGRATIONS=false` 只是决定**哪个**实例运行迁移，并不会让混合版本的集群变安全。完整流程参见[更新与迁移](/troubleshooting/multi-replica#updates-and-migrations)，周边配置参见[扩展指南](/getting-started/advanced-topics/scaling)。
+只在一个实例保留迁移功能、在其余实例设置 `ENABLE_DB_MIGRATIONS=false`，只是指定**哪个**实例执行迁移。本警告中的停止、迁移和重启顺序仍然适用。完整步骤参阅[更新与迁移](/troubleshooting/wont-start#updates-and-migrations)，相关设置参阅[扩展指南](/getting-started/advanced-topics/scaling)。
 :::
 
 ---
 
 ## 手动更新 {#manual-update}
 
-在管理区域的**设置 > 常规**中，**检查更新**会查询 GitHub 上的最新发布版本。要在 Docker 中安装该版本，请按下文操作拉取镜像并重新创建容器。当 [`ENABLE_VERSION_UPDATE_CHECK`](/reference/env-configuration#enable_version_update_check) 已启用（默认）时，发布渠道的构建版会显示该按钮。`OFFLINE_MODE=true` 会禁用检查。
+在 **设置 > 常规**（管理员区域）中，点击 **检查更新**可向 `update.openwebui.com` 查询最新版本，更新通知还可以显示发布说明。使用 Docker 安装更新时，请按下列步骤拉取镜像并重建容器。正式发布通道的构建中，启用 [`ENABLE_VERSION_UPDATE_CHECK`](/reference/env-configuration#enable_version_update_check)（默认开启）后会显示该按钮。`OFFLINE_MODE=true` 会禁用更新检查。
 
 <Tabs groupId="setup-method">
   <TabItem value="docker-run" label="Docker 容器" default>
@@ -110,7 +118,7 @@ docker run -d -p 3000:8080 \
   ghcr.io/open-webui/open-webui:main
 ```
 
-如需 NVIDIA GPU 支持，请在 `docker run` 命令中加入 `--gpus all`，并使用 `:cuda` 标签。第 2 步拉取的镜像标签须与第 3 步运行的镜像标签一致：由 `:cuda`、`:ollama` 或某个版本标签启动的容器，在拉取 `:main` 之后仍会启动旧版本。
+要使用 NVIDIA GPU，请在 `docker run` 命令中加入 `--gpus all`，并使用 `:cuda` 标签。第 2 步拉取镜像和第 3 步运行容器时要使用同一个标签。如果使用 `:cuda`、`:ollama` 或特定版本标签启动容器，只拉取 `:main` 后再启动仍会运行原来的版本。
 
   </TabItem>
   <TabItem value="docker-compose" label="Docker Compose">
@@ -141,7 +149,7 @@ volumes:
 ```
 
   </TabItem>
-  <TabItem value="python" label="Python（pip 安装）">
+  <TabItem value="python" label="Python (pip)">
 
 ```bash
 pip install -U open-webui
@@ -170,8 +178,8 @@ open-webui serve
    ```
 2. **打开界面：** 访问 [http://localhost:3000](http://localhost:3000)，应看到登录页。
 3. **如果界面显示异常，** 清理浏览器缓存（`Ctrl+F5` / `Cmd+Shift+R`）。
-4. **如果日志里看到迁移错误，** 请查看[发布说明](https://github.com/open-webui/open-webui/releases)中的已知问题，以及[连接错误](/troubleshooting/connection-error) 故障排查页面。
-5. **如果更新后没有任何变化，** 请检查卷挂载在哪里。应把它挂载到 `/app/backend/data`，绝不要挂到 `/app/backend`。镜像把应用程序代码放在 `/app/backend`，因此挂到那里的卷或绑定挂载会覆盖新代码，容器运行的仍是挂载所包含的代码。要修复类似 `./backend:/app/backend` 的绑定挂载，请改成 `./backend/data:/app/backend/data`。如果你从未设置 `WEBUI_SECRET_KEY`，请先把 `./backend/.webui_secret_key` 中的值复制到该变量：生成的密钥保存在 `/app/backend/.webui_secret_key`，位于数据目录之外，因此移动之后 Open WebUI 会生成新的密钥，所有人都会被登出。
+4. **如果日志里看到迁移错误，** 请查看[发布说明](https://github.com/open-webui/open-webui/releases)中的已知问题，以及[连接错误](/troubleshooting/broken-page-or-replies) 故障排查页面。
+5. **如果更新后没有变化**，请检查卷的挂载位置。应挂载到 `/app/backend/data`，绝不能挂载到 `/app/backend`。镜像中的应用代码位于 `/app/backend`。如果此处挂载了卷或绑定目录，新代码就会被遮住，容器继续运行挂载内容里的代码。若使用了 `./backend:/app/backend` 这样的绑定挂载，请改为 `./backend/data:/app/backend/data`。如果从未设置 `WEBUI_SECRET_KEY`，请先把 `./backend/.webui_secret_key` 中的值设给它。生成的密钥保存在数据目录之外的 `/app/backend/.webui_secret_key` 中，因此改挂载后 Open WebUI 会生成新密钥，导致所有用户退出登录。
 
 ---
 
@@ -209,7 +217,7 @@ docker compose up -d
 ```
 
   </TabItem>
-  <TabItem value="python" label="Python（pip 安装）">
+  <TabItem value="python" label="Python (pip)">
 
 ```bash
 pip install open-webui==0.8.3
@@ -220,7 +228,7 @@ open-webui serve
 </Tabs>
 
 :::caution 数据库迁移不可逆
-如果你更新到的版本执行了数据库迁移，仅回滚容器**并不会**撤销迁移。旧版本可能无法兼容新数据库结构。在这种情况下，你需要恢复**更新前**创建的备份。针对数据库级恢复，请参见 [数据库迁移](/troubleshooting/manual-database-migration)。
+如果升级到的版本执行了数据库迁移，回滚容器后，数据库仍然处于迁移后的状态。旧版本可能与新数据库结构不兼容。遇到这种情况，必须从**更新前**的备份恢复。数据库恢复详见[手动数据库迁移](/getting-started/advanced-topics/database-migration)指南。
 :::
 
 ---
@@ -337,13 +345,13 @@ docker start open-webui
 
 请将 `YYYYMMDD` 替换为实际备份文件日期。
 
-数据库级恢复请参见 [数据库迁移](/troubleshooting/manual-database-migration)。
+数据库级恢复请参见 [数据库迁移](/getting-started/advanced-topics/database-migration)。
 
 ---
 
 ## 相关指南 {#related-guides}
 
 - [扩展 Open WebUI](/getting-started/advanced-topics/scaling)：多副本部署
-- [连接错误](/troubleshooting/connection-error)：更新后连通性问题排查
+- [连接错误](/troubleshooting/broken-page-or-replies)：更新后连通性问题排查
 - [环境变量参考](/reference/env-configuration)：包含 `WEBUI_SECRET_KEY` 在内的全部配置项
 - [发布说明](https://github.com/open-webui/open-webui/releases)：每个版本的变更日志

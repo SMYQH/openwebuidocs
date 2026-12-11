@@ -20,6 +20,6 @@ gemini
 
 ## 在 Open WebUI 中选择 Gemini CLI {#select-gemini-cli-in-open-webui}
 
-在一个新的已保存聊天中，先选择你的 **Terminal**，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `gemini/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
+在一个新的已保存聊天中，先选择你的机器，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `gemini/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
 
 Open Terminal 运行 `gemini --acp`。如果你同时安装了 Gemini CLI 和 Google Antigravity，两者各有自己的选择器前缀。为这个 CLI 选择 `gemini/`，或按 [Antigravity 指南](./antigravity.md)使用 `agy`。

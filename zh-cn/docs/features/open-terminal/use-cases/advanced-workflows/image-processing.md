@@ -7,7 +7,7 @@ title: "图像处理"
 
 对一个文件夹的图像进行调整大小、添加水印、格式转换或生成缩略图。
 
-> **你：** $Image Processor <br/>
+> **你：** $Image Processor<br/>
 > /photos 中有产品图片。将它们调整到 800x800，添加水印，并制作缩略图。
 
 ## AI 的工作流程 {#what-the-ai-does}

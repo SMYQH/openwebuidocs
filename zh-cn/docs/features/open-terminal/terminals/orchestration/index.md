@@ -7,7 +7,7 @@ title: "编排"
 
 Terminals 编排器为团队启动和管理 [Open Terminal](/features/open-terminal) 实例。Open WebUI 保存连接，用户可通过连接创建终端。终端会启动实例，供智能体运行命令和处理文件。根据终端的实例范围，实例可以归某个用户、聊天或模型使用，也可以供所有人共享。
 
-当 Open Terminal 需要作为受管理的团队基础设施使用，且不同用户、群组或工作流需要不同的镜像、工具、限制、存储行为或安全边界时，可使用 Terminals。
+需要将 Open Terminal 作为团队基础设施统一管理时，可使用此方案。不同的用户、群组或工作流需要各自的镜像、工具、限额、存储行为和安全边界。
 
 ```mermaid
 flowchart LR
@@ -40,7 +40,7 @@ flowchart LR
 
 ## 编排器环境变量 {#orchestrator-environment-variables}
 
-这些变量用于配置编排器服务本身，以 `TERMINALS_` 为前缀，也可在 `.env` 文件中设置。它们不同于[环境变量](/features/open-terminal/terminals/orchestration/environment-variables)中每个工作区各自的 `OPEN_TERMINAL_*` 变量，后者会转发到各用户的 Open Terminal 工作区。
+以下变量用于配置编排器服务本身，变量名前加 `TERMINALS_`，也可在 `.env` 文件中设置。`OPEN_TERMINAL_*` 工作区变量则按工作区配置，详见[环境变量](/features/open-terminal/terminals/orchestration/environment-variables)。这些变量会传入各用户的 Open Terminal 工作区。
 
 | 变量 | 默认值 | 描述 |
 | :--- | :--- | :--- |
@@ -49,17 +49,17 @@ flowchart LR
 | `TERMINALS_HOST` | `0.0.0.0` | 编排器 HTTP 服务器绑定的地址 |
 | `TERMINALS_PORT` | `3000` | 编排器 HTTP 服务器监听的端口 |
 | `TERMINALS_WORKERS` | `1` | 服务器进程数 |
-| `TERMINALS_ENABLE_UI` | `true` | 在 `/` 提供内置的最小化管理 UI。API-only 部署设置为 `false` |
+| `TERMINALS_ENABLE_UI` | `true` | 在 `/` 提供内置的简易管理界面。设为 `false` 适用于仅使用 API 的部署 |
 | `TERMINALS_LOG_LEVEL` | `INFO` | 最低日志级别：`DEBUG`、`INFO`、`WARNING`、`ERROR` 或 `CRITICAL` |
 | `TERMINALS_DATABASE_URL` | `sqlite+aiosqlite:///<data>/terminals.db` | SQLAlchemy 数据库 URL。默认为 SQLite；PostgreSQL 可选 |
 | `TERMINALS_IMAGE` | `ghcr.io/open-webui/open-terminal:latest` | 终端未指定镜像时使用的默认工作区镜像 |
 | `TERMINALS_IMAGE_PULL_POLICY` | *（未设置）* | 各后端通用，可设为 `Always`、`IfNotPresent` 或 `Never`。未设置时，使用 `:latest` 标签及未指定标签的镜像会在每次启动时拉取。其他标签的镜像仅在本地缺失时拉取 |
-| `TERMINALS_NETWORK_PROFILES` | `{}` | 包含具名网络配置的 JSON 对象，可在终端的 **Network** 字段中选择这些配置 |
-| `TERMINALS_DOCKER_NETWORK` | *（未设置）* | Open Terminal 工作区使用的 Docker 网络。设置后可通过该网络按名称访问容器。逗号分隔的列表可将容器分布到多个网络 |
+| `TERMINALS_NETWORK_PROFILES` | `{}` | 包含具名网络配置的 JSON 对象，可在终端的 **网络** 字段中选择这些配置 |
+| `TERMINALS_DOCKER_NETWORK` | *（未设置）* | Docker 网络，供 Open Terminal 工作区使用。设置后，通过此网络按名称访问容器。逗号分隔的列表可将容器分布到多个网络 |
 | `TERMINALS_DOCKER_HOST` | `127.0.0.1` | 用于访问已发布容器端口的地址（Docker 后端） |
-| `TERMINALS_DOCKER_DATA_DIR` | `<data>/terminals` | 保存工作区持久文件的目录，Docker 后端为每个实例分配一个 `.terminals/<id>` 文件夹 |
+| `TERMINALS_DOCKER_DATA_DIR` | `<data>/terminals` | 保存工作区持久化文件的目录。每个实例有一个 `.terminals/<id>` 文件夹（Docker 后端） |
 | `TERMINALS_DOCKER_HOST_DATA_DIR` | *（未设置）* | 当该目录在 Docker 主机上的路径与 `TERMINALS_DOCKER_DATA_DIR` 不同时，填写主机上的绝对路径 |
-| `TERMINALS_DOCKER_MOUNTS` | *（未设置）* | 为每个实例添加额外绑定挂载的 JSON 数组（Docker 后端）。包含 `source`、`target` 以及可选的 `readOnly` |
+| `TERMINALS_DOCKER_MOUNTS` | *（未设置）* | 为每个实例添加的额外绑定挂载，以 JSON 数组表示（`source`、`target`，以及可选的 `readOnly`）（Docker 后端） |
 | `TERMINALS_IDLE_TIMEOUT_MINUTES` | `0` | 实例闲置 N 分钟后停止，`0` 表示禁用 |
 | `TERMINALS_MAX_LIFETIME_MINUTES` | `0` | 实例启动 N 分钟后停止，即使仍在使用，`0` 表示禁用 |
 | `TERMINALS_MAX_CPU` | *（未设置）* | 各工作区的 CPU 硬上限，终端不能超出 |
@@ -67,7 +67,7 @@ flowchart LR
 | `TERMINALS_MAX_STORAGE` | *（未设置）* | 各工作区的存储硬上限，终端不能超出 |
 | `TERMINALS_ALLOWED_IMAGES` | *（未设置）* | 逗号分隔的允许镜像模式列表（glob）。空值允许任何镜像 |
 | `TERMINALS_KUBERNETES_NAMESPACE` | `terminals` | 终端 Pod 的命名空间（Kubernetes 后端） |
-| `TERMINALS_KUBERNETES_IMAGE` | *（未设置）* | Kubernetes 后端的 Open Terminal Pod 默认镜像。未设置时使用 `TERMINALS_IMAGE` |
+| `TERMINALS_KUBERNETES_IMAGE` | *（未设置）* | Open Terminal Pod 的默认镜像（Kubernetes 后端）。未设置时使用 `TERMINALS_IMAGE` |
 | `TERMINALS_KUBERNETES_STORAGE_CLASS` | *（未设置）* | PVC 的 StorageClass。空值使用集群默认值 |
 | `TERMINALS_KUBERNETES_STORAGE_SIZE` | `1Gi` | 终端未指定大小时使用的默认 PVC 大小 |
 | `TERMINALS_KUBERNETES_STORAGE_MODE` | `per-user` | 存储模式：`per-user`、`shared` 或 `shared-rwo` |
@@ -86,7 +86,7 @@ flowchart LR
 
 ## 重要行为 {#important-behavior}
 
-对终端的修改会应用于之后启动的实例。**Restart** 会停止实例，并立即按当前设置重新启动。
+对终端的修改会应用于之后启动的实例。**重启** 会停止实例，并立即按当前设置重新启动。
 
 ### 空闲清理、最长运行时间和计划重置 {#idle-cleanup-lifetime-and-scheduled-resets}
 

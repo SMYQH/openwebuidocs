@@ -99,15 +99,13 @@ Open WebUI 也支持实现了 [Open Responses](/getting-started/quick-start/conn
 要在 Open WebUI 中直接控制并调用本地运行的模型：
 
 1. 在浏览器中打开 Open WebUI
-2. 进入 **Settings → Connections → OpenAI**（管理员区域）。
-3. 点击 ➕ **Add Connection**。
+2. 进入 **设置 > 连接**（管理员区域）。
+3. 点击 **+**，选择 **OpenAI 兼容（Chat Completions）**。
 4. 填写以下内容：
-   - **URL**：`http://127.0.0.1:10000/v1`
+   - **URL**: `http://127.0.0.1:10000/v1`
      （如果 WebUI 运行在 Docker 中，请使用 `http://host.docker.internal:10000/v1`。**注意末尾一定要有 `/v1`！**）
    - **Auth**：无需密钥的服务器选 **None**。选择 **Bearer** 且密钥留空时，Open WebUI 不会发送 `Authorization` 请求头，与 **None** 相同
-   - **Provider**：展开 **Advanced**，从 **Provider** 下拉列表中选择 `llama.cpp`。这样就能在模型选择器中看到加载状态指示，管理员也能使用 **Eject** 按钮及[在 Open WebUI 中管理本地模型](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible#managing-local-models-from-open-webui)中介绍的管理面板。详见下方[卸载已加载的模型](#unloading-loaded-models)。设置之后，**Continue Response** 还会发送用于继续上一次回复的 llama.cpp 字段，参见[服务商设置](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible#the-provider-setting)。如果不需要这些功能，请保留 `Default`。
-
-💡 保存后，Open WebUI 就会开始把你的本地 Llama.cpp 服务器作为后端使用！
+   - **提供商**：展开 **高级**，在 **提供商**下拉菜单中选择 `llama.cpp`。这会启用[卸载已加载的模型](#unloading-loaded-models)中的模型功能。完整变更列表见[提供商设置](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible#the-provider-setting)。如果用不到这些功能，请保留 `Default`。
 
 :::tip 连接超时配置
 
@@ -118,7 +116,7 @@ Open WebUI 也支持实现了 [Open Responses](/getting-started/quick-start/conn
 AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST=30
 ```
 
-如果你保存了一个不可达 URL，导致界面卡住，请查看 [模型列表加载问题](/troubleshooting/connection-error#model-list-loading-issues-slow-ui--unreachable-endpoints) 故障排查页面。
+如果你保存了一个不可达 URL，导致界面卡住，请查看 [模型列表加载问题](/troubleshooting/models-unreachable#model-list-loading-issues-slow-ui--unreachable-endpoints) 故障排查页面。
 
 :::
 
@@ -128,30 +126,8 @@ AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST=30
 
 ## 卸载已加载的模型 {#unloading-loaded-models}
 
-当模型被你的 `llama-server` 实例加载到内存后，Open WebUI 会在模型选择器中为其加上一个绿色的 "Loaded" 指示符。管理员还会在该行看到一个 **Eject** 按钮——它会在不重启服务器的前提下卸载模型，方法是调用 `POST /api/models/unload`，进而访问 llama.cpp 在该 OpenAI 兼容连接根 URL 上的 `POST /models/unload` 端点。
+模型由 `llama-server` 实例加载到内存后，Open WebUI 会在模型选择器中显示绿色的“已加载”指示。管理员也可以在该模型所在行看到 **卸载** 按钮，无需重启服务器即可卸载模型。
 
-要使上述功能正常工作，**Settings → Connections → OpenAI**（管理员区域）中对应的连接必须把 **Provider** 设为 `llama.cpp`（Open WebUI 用这个提示来选取正确的卸载机制）。如果连接仍保留默认的 OpenAI 兼容提供商类型，管理员尝试卸载模型时会返回错误。
+要使用此功能，**设置 > 连接**（管理员区域）中相应连接的 **提供商**必须设为 `llama.cpp`，因为 Open WebUI 据此选择卸载方式。如果连接仍使用默认的 OpenAI 兼容提供商类型，管理员尝试卸载模型时会收到错误。
 
 同一个 **Provider** 设置还会在 **Settings > Models > ⋯ > Manage**（管理员区域）下为管理员提供一个管理面板，其中列出了服务器上的模型，并可以下载、加载、卸载和删除它们。参见[在 Open WebUI 中管理本地模型](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible#managing-local-models-from-open-webui)。
-
----
-
-## 小提示：在聊天界面直接试用模型 {#quick-tip-try-out-the-model-via-chat-interface}
-
-连接完成后，只需在 Open WebUI 聊天菜单中选择该模型，然后开始互动！
-
-![模型聊天预览](/images/tutorials/deepseek/response.png)
-
----
-
-## 现在可以开始了！{#youre-ready-to-go}
-
-完成配置后，Open WebUI 能让你轻松：
-
-- 管理并切换由 Llama.cpp 提供的本地模型
-- 无需密钥即可使用兼容 OpenAI 的 API
-- 直接在自己的机器上试验像 DeepSeek-R1 这样的大模型
-
----
-
-🚀 祝你玩得开心，也祝你构建顺利！

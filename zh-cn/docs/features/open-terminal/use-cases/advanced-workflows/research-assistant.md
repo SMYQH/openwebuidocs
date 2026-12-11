@@ -7,7 +7,7 @@ title: "研究助手"
 
 给 AI 一个问题，它就会从网络收集信息、整理并撰写结构化简报。
 
-> **你：** $Research Assistant <br/>
+> **你：** $Research Assistant<br/>
 > 固态电池目前的现状是什么？主要参与者有哪些？商业化的时间线是什么？
 
 ## AI 的工作流程 {#what-the-ai-does}
@@ -16,7 +16,7 @@ title: "研究助手"
 2. 解析 HTML 提取有用文本
 3. 根据多个来源交叉核对事实
 4. 创建带有小标题、来源引用和对比表格的结构化 Markdown 简报
-5. 保存为 Markdown 和 PDF 两种格式
+5. 保存为 Markdown，也可另存为 PDF
 
 {/* TODO: Screenshot: Chat showing the AI gathering information from 6+ sources and producing a structured briefing document. The file browser shows research_briefing.md being previewed with headers, bullet points, and a comparison table. */}
 

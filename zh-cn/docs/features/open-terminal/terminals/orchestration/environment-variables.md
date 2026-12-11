@@ -5,7 +5,7 @@ title: "环境变量"
 
 # 环境变量 {#environment-variables}
 
-[终端对话框](/features/open-terminal/terminals/orchestration/creating-terminals)的 **Advanced** 下提供 **Environment variables** 字段。该字段中的环境变量会传入此终端启动的每个 Open Terminal 实例。变量值按原样传入，属于字符串，不会作为 Shell 命令执行。
+终端的**环境变量**位于**高级**设置中，可在**机器设置**内找到（参见[创建机器](/features/open-terminal/terminals/orchestration/creating-terminals)）。这些变量以原始字符串的形式传入终端启动的每个 Open Terminal 实例。
 
 请在对话框中输入原始值：
 
@@ -20,7 +20,7 @@ title: "环境变量"
 
 ## 转发行为 {#forwarding-behavior}
 
-要让值出现在 Open Terminal 实例中，请使用终端的 **Environment variables**。编排器进程的环境变量用于配置编排器自身。例外是编排器自身环境中的 `OPEN_TERMINAL_SYSTEM_PROMPT`：每个实例都会收到它作为默认值，终端自己的值可覆盖该默认值。
+在终端的**环境变量**中设置需要在 Open Terminal 实例中使用的值。编排器进程的环境变量用于配置编排器本身。`OPEN_TERMINAL_SYSTEM_PROMPT` 是例外，在编排器自己的环境中设置后，各实例都会收到该变量的默认值。终端自行设置的值会覆盖此默认值。
 
 编排器会丢弃终端环境变量中的 `OPEN_TERMINAL_API_KEY`。它会为每个终端实例单独生成私有 API 密钥，并用该密钥代理请求。
 
@@ -44,11 +44,11 @@ title: "环境变量"
 
 ## 自动注入的资源变量 {#automatically-injected-resource-vars}
 
-编排器会根据 **CPU** 和 **Memory** 中已填写的字段自动设置以下变量，让系统提示词或工具可以读取容器的资源预算。这些变量反映工作区的实际限制。
+编排器会根据 **CPU** 和 **内存** 中已填写的字段自动设置以下变量，让系统提示词或工具可以读取容器的资源预算。这些变量反映工作区的实际限制。
 
 | 变量 | 用途 |
 | :--- | :--- |
-| `OPEN_TERMINAL_CPU_LIMIT` | 终端 **CPU** 字段指定的 CPU 上限 |
-| `OPEN_TERMINAL_CPU_COUNT` | 根据终端的 **CPU** 字段算出的 CPU 数量 |
-| `OPEN_TERMINAL_MEMORY_LIMIT` | 终端 **Memory** 字段指定的内存上限 |
-| `OPEN_TERMINAL_MEMORY_BYTES` | 根据终端的 **Memory** 字段算出的内存上限，以字节为单位 |
+| `OPEN_TERMINAL_CPU_LIMIT` | CPU 上限，取自终端的 **CPU** |
+| `OPEN_TERMINAL_CPU_COUNT` | CPU 数量，由终端的 **CPU** 得出 |
+| `OPEN_TERMINAL_MEMORY_LIMIT` | 终端 **内存** 字段指定的内存上限 |
+| `OPEN_TERMINAL_MEMORY_BYTES` | 根据终端的 **内存** 字段算出的内存上限，以字节为单位 |

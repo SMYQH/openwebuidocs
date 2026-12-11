@@ -3,7 +3,7 @@
 - 正在运行的 Kubernetes 集群
 - 已安装 [Helm](https://helm.sh/docs/intro/install/) v3
 - 已配置 `kubectl` 以访问你的集群
-- [Open WebUI 企业版许可证](/enterprise)（生产环境必需）
+- [Open WebUI 企业许可证](https://docs.openwebui.com/enterprise)（生产环境必需）
 
 ## 使用 Helm 部署 {#deploy-with-helm}
 
@@ -41,7 +41,7 @@ helm upgrade --install open-webui open-webui/open-webui \
 ```
 
 :::tip 自动配置连接
-当 `terminals.enabled` 为 `true` 时，Chart 会将 `TERMINAL_SERVER_CONNECTIONS` 指向集群内的编排器。在管理区域的**设置 > 集成**中打开连接并保存一次，让 Open WebUI 将其识别为编排器。在连接的**访问权限**设置中向创建终端的人员授予**写入**权限，参见[创建机器](/features/open-terminal/terminals/orchestration/creating-terminals)。
+当 `terminals.enabled` 为 `true` 时，Chart 会将 `TERMINAL_SERVER_CONNECTIONS` 指向集群内的编排器。在管理区的**设置 > 集成**中打开连接并保存一次，让 Open WebUI 将其识别为编排器。在连接的**访问权限**设置中向创建终端的人员授予**写入**权限，参见[创建机器](/features/open-terminal/terminals/orchestration/creating-terminals)。
 :::
 
 Terminal CRD 必须定义 `spec.templateId`。Helm Chart 附带的 CRD 要求 `spec.userId`，因此请从 [Terminals 仓库](https://github.com/open-webui/terminals/blob/main/manifests/terminal-crd.yaml)安装与你的 Terminals 版本匹配的 CRD，并设置 `terminals.crd.install: false`。
@@ -121,7 +121,7 @@ kubectl logs -n open-webui deployment/<release>-terminals-orchestrator --tail=50
 | `resources.requests.memory` | 字符串 | *（未设置）* | 内存请求量。编排器只设置上限 |
 | `resources.limits.cpu` | 字符串 | *（未设置）* | CPU 上限。终端指定 CPU 上限时，编排器会设置此字段 |
 | `resources.limits.memory` | 字符串 | *（未设置）* | 内存上限。终端指定内存上限时，编排器会设置此字段 |
-| `idleTimeoutMinutes` | 整数 | `30` | 停止 Pod 前的空闲超时，`0` 表示禁用。编排器始终根据终端配置或 `TERMINALS_IDLE_TIMEOUT_MINUTES` 设置该值，因此默认值仅适用于手动编写的资源 |
+| `idleTimeoutMinutes` | 整数 | `30` | Pod 停止前的空闲超时时间。设为 `0` 可禁用 |
 | `packages` | 数组 | `[]` | 预安装的 Apt 包 |
 | `pipPackages` | 数组 | `[]` | 预安装的 Pip 包 |
 | `env` | 对象 | `{}` | 传递给容器的环境变量 |
@@ -178,9 +178,9 @@ kubectl logs -n open-webui deployment/<release>-terminals-orchestrator --tail=50
 
 | 资源 | 动作 (Verbs) |
 | :--- | :--- |
-| `terminals.openwebui.com` | `get`、`list`、`watch`、`create`、`update`、`patch`、`delete` |
-| `pods`, `services`, `persistentvolumeclaims`, `secrets` | `get`、`list`、`watch`、`create`、`update`、`patch`、`delete` |
-| `events` | `create` |
-| `configmaps`, `leases` | `get`、`list`、`watch`、`create`、`update`、`patch` |
+| `terminals.openwebui.com` | 允许 get, list, watch, create, update, patch, delete |
+| `pods`, `services`, `persistentvolumeclaims`, `secrets` | 允许 get, list, watch, create, update, patch, delete |
+| `events` | 允许 create |
+| `configmaps`, `leases` | 允许 get, list, watch, create, update, patch |
 
 </details>

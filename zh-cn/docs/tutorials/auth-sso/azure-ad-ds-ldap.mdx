@@ -2,10 +2,6 @@
 title: "Azure AD LDAP"
 ---
 
-:::warning
-本教程由社区贡献，Open WebUI 团队不提供支持。它仅演示如何根据你的具体场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-:::
-
 本指南说明如何将 Open WebUI 与 Azure AD 域服务（AAD DS）集成，实现安全 LDAP（LDAPS）认证。
 
 ## 1. 前提条件 {#1-prerequisites}
@@ -172,7 +168,7 @@ LDAP_SERVER_HOST="1.222.222.222"
 LDAP_SERVER_PORT="636"
 
 # TLS Options
-LDAP_USE_TLS="true" # LDAPS from connect; there is no STARTTLS mode, so pair it with port 636
+LDAP_USE_TLS="true" # LDAPS from the start of the connection, so pair it with port 636
 LDAP_VALIDATE_CERT="false"          # Set to true for a public CA
 
 #LDAP_CA_CERT_FILE="/etc/ssl/certs/openwebui_ca.crt"
@@ -215,7 +211,7 @@ Open WebUI 可以直接从您的 LDAP 目录同步群组成员资格。当用户
 sudo cp certificate_wildcard.crt /usr/local/share/ca-certificates/openwebui.crt
 sudo update-ca-certificates
 ```
-进行此更改后重启 Open WebUI。只有当 Open WebUI 直接在主机上运行时这才有用：在 `LDAP_CA_CERT_FILE` 为空的情况下，LDAP 客户端使用它所在机器或容器的系统 CA 存储，而 Docker 容器看不到主机的存储。在 Docker 中，请把证书挂载进容器，并把 `LDAP_CA_CERT_FILE` 指向该路径（第 7 节中以注释形式给出）；对于已经启动过的实例，则改在 **Settings > Authentication**（管理员区域）的 LDAP 下的 **Certificate Path** 中设置同一路径，因为存储的值优先于环境变量。
+修改后重启 Open WebUI。此操作仅在 Open WebUI 直接运行在主机上时有效。Docker 容器使用自己的 CA 存储。因此，需要将证书挂载到容器中，并将 `LDAP_CA_CERT_FILE` 指向该路径（第 7 节的示例已将该配置注释掉）。如果实例已经启动过，请在**设置 > 身份验证**的管理区中，找到 LDAP 下的**证书路径**并填入相同路径，因为已保存的值优先于环境变量。
 
 ## 10. 测试 LDAPS 连接 {#10-test-ldaps-connection}
 

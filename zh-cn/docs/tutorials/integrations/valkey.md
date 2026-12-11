@@ -5,17 +5,9 @@ title: "使用 Valkey（兼容 Redis）"
 
 # 🔗 使用 Valkey {#using-valkey}
 
-:::warning
-
-本教程由社区贡献，不受 Open WebUI 团队官方维护或审核。它仅作为演示，说明如何根据你的具体场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-
-:::
-
 ## 什么是 Valkey？ {#what-is-valkey}
 
-[Valkey](https://valkey.io/) 是采用 BSD 许可证的 Redis 分支。它使用 **Redis 协议**，因此 Open WebUI 可以使用相同的 `REDIS_*` 设置与它通信。
-
-**配置方式与 [Redis 教程](/tutorials/integrations/redis) 相同**，只需换用 Valkey 镜像。Open WebUI 的测试不覆盖 Valkey。具体含义请参见[步骤 2：添加 Redis](/getting-started/advanced-topics/scaling#step-2-add-redis)。
+[Valkey](https://valkey.io/) 是按 BSD 许可证发布的 Redis 分支，使用 **Redis 协议**，因此 Open WebUI 通过相同的 `REDIS_*` 设置与其通信。此处采用与 **[Redis 教程](/tutorials/integrations/redis)相同的设置**，只需换用 Valkey 镜像。
 
 :::info 两个不同的 "Valkey" 功能，请勿混淆
 - **Valkey 作为 Redis 层（本文）** 用于缓存、WebSocket 和会话存储。由于 Open WebUI 使用 Redis 协议，请通过 **`REDIS_URL`** 配置，连接字符串以 `redis://` 开头。
@@ -26,13 +18,13 @@ title: "使用 Valkey（兼容 Redis）"
 
 ## 何时需要它？ {#when-do-you-need-it}
 
-与 Redis 相同：参见 [“何时需要 Redis？”](/tutorials/integrations/redis#when-is-redis-required)。
+与 Redis 相同。参见[何时需要 Redis？](/tutorials/integrations/redis#when-is-redis-required)。
 
 ## 设置 Valkey {#setting-up-valkey}
 
 创建一份 `docker-compose.yml`：
 
-``` yml
+```yml
 services:
   valkey:
     image: docker.io/valkey/valkey:8.0.1-alpine
@@ -81,7 +73,7 @@ docker network create openwebui-network
 
 ## 连接 Open WebUI {#connecting-open-webui}
 
-让 Open WebUI 指向 Valkey 容器。变量和 `redis://` 协议保持不变；只有主机名（即容器名）发生了变化：
+将 Open WebUI 指向 Valkey 容器。变量和 `redis://` 协议保持不变，只更改主机名，即容器名：
 
 ```bash
 REDIS_URL="redis://valkey:6379/0"
@@ -89,7 +81,7 @@ WEBSOCKET_MANAGER="redis"
 ```
 
 :::info 协议仍然是 `redis://`
-Open WebUI 通过 Redis 协议连接，因此连接字符串是 `redis://...`，尽管服务器是 Valkey。这些变量没有 `valkey://` 形式（该协议属于上文提到的、不相关的向量数据库特性）。
+Open WebUI 使用 Redis 协议连接，因此连接字符串采用 `redis://...`，即使服务器运行的是 Valkey。`valkey://` 协议用于上文所述的向量数据库功能。
 :::
 
 ## 验证 {#verify}
@@ -97,10 +89,7 @@ Open WebUI 通过 Redis 协议连接，因此连接字符串是 `redis://...`，
 ```bash
 docker exec -it valkey valkey-cli ping                              # → PONG
 docker logs open-webui 2>&1 | grep -i redis                          # general connection
-docker logs open-webui 2>&1 | grep "Using Redis to manage websockets"
 ```
-
-即使服务器用的是 Valkey，日志中出现“Redis”也是正常的，因为 Open WebUI 使用 Redis 协议。
 
 ## 其他所有内容都与 Redis 完全一致 {#everything-else-is-identical-to-redis}
 

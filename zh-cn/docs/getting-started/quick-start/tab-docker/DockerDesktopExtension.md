@@ -1,6 +1,6 @@
 # Docker Desktop 扩展 {#docker-desktop-extension}
-Docker 发布了一个 Open WebUI Docker 扩展，它使用 Docker Model Runner 进行推理。你可以在这篇入门博客中了解更多：[使用 Open WebUI + Docker Model Runner 在本地运行 AI](https://www.docker.com/blog/open-webui-docker-desktop-model-runner/)
+Docker 发布了 Open WebUI 的 Docker 扩展，使用 Docker Model Runner 执行推理。入门操作见官方博客[使用 Open WebUI 和 Docker Model Runner 运行本地 AI](https://www.docker.com/blog/open-webui-docker-desktop-model-runner/)。
 
-该扩展的故障排查步骤可在其 GitHub 仓库中查看：[Open WebUI Docker 扩展 - 故障排查](https://github.com/rw4lll/open-webui-docker-extension?tab=readme-ov-file#troubleshooting)
+有关扩展的故障排查步骤，请参阅[其 GitHub 仓库](https://github.com/rw4lll/open-webui-docker-extension?tab=readme-ov-file#troubleshooting)。
 
-这个扩展方便试用 Open WebUI，但不属于官方支持的安装方式，可能出现意外错误或行为。例如，该扩展面向单个本地用户，不能以不同用户身份登录。遇到问题时，请在扩展的 [GitHub 仓库](https://github.com/rw4lll/open-webui-docker-extension)提交问题。
+这个扩展便于快速试用 Open WebUI，但并非官方支持的安装方式，使用时可能遇到意外错误或行为。扩展为单个本地用户设计，仅支持一个用户登录。如果使用扩展遇到问题，请在扩展的 [GitHub 仓库](https://github.com/rw4lll/open-webui-docker-extension)中提交 issue。

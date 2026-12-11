@@ -1,0 +1,126 @@
+---
+title: "知识库与文档"
+sidebar_position: 1
+---
+
+import ThemedImage from '@theme/ThemedImage';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+# 知识库与文档 {#knowledge--documents}
+
+<ThemedImage
+  alt="知识库：托盘里摆放着一排书，其中一本抽出了一半"
+  sources={{
+    light: useBaseUrl('/images/banners/knowledge-light.svg'),
+    dark: useBaseUrl('/images/banners/knowledge-dark.svg'),
+  }}
+  style={{ width: '100%', margin: '0.25rem 0 1.75rem' }}
+/>
+
+将文件拖到消息框，或点击 **+** > **上传文件**。等待处理完成后再提问。Open WebUI 会提取文件文本，将与问题相关的段落交给模型，并提供指向原文件的引用。
+
+如果经常使用同一组文档，可将它们放进[知识库](/features/knowledge/knowledge-bases)，无需在每个聊天中重新上传。管理员可在[文档设置](/features/knowledge/document-settings)中配置提取、嵌入和检索。
+
+## 在聊天中附加文件和其他来源 {#attach-files-and-other-sources-to-a-chat}
+
+消息框中的 **+** 按钮列出了所有可附加的内容：
+
+| 菜单项 | 附加的内容 |
+|---|---|
+| **上传文件** | 计算机上的文件。也可将文件拖到消息框。 |
+| **捕捉** | 录音或屏幕截图（在移动设备上为相机照片）。 |
+| **附件 > 附加文件** | 先前上传的文件。 |
+| **附件 > 附加知识** | 整个[知识库](/features/knowledge/knowledge-bases)，也可用**显示文件**从中选择单个文件。 |
+| **附件 > 附加笔记** | 一篇[笔记](/features/notes)的全文。 |
+| **附件 > 附加网页** | 网页或 YouTube 视频。参见[针对网页或 YouTube 视频提问](#ask-about-a-web-page-or-a-youtube-video)。 |
+| **附件 > 引用聊天** | 另一个聊天的纯文本。 |
+| **附件 > Google Drive**、**Microsoft OneDrive** | 管理员[启用文件选择器](/features/knowledge/document-settings#let-users-pick-files-from-google-drive-or-onedrive)后，可从对应服务中选择文件。 |
+
+在消息框输入 `#` 即可打开列表，其中有同样的选项：文件夹、知识库、知识库中的单个文件，以及粘贴的任何网页或 YouTube URL。
+
+如果**上传文件**不可用且显示 `Model(s) do not support file upload`，表示所选模型关闭了**文件上传**能力。`You do not have permission to upload files.` 表示当前群组没有上传权限。管理员可以调整两项设置。
+
+如果需要通过代码分析电子表格或创建文件，而非针对文件文本提问，请使用 [Open Terminal](/features/open-terminal/use-cases/file-analysis)。
+
+## 使用相关段落还是全文？ {#retrieval-modes}
+
+每个附件通过以下两种方式之一交给模型：
+
+- **相关段落**（默认）。系统将文件拆分为多个分块，将与问题最相关的分块添加到对话中。即使文档很长或知识库很大，送给模型的内容也能控制在上下文窗口内，但模型只能看到检索到的内容。
+- **全文**。添加从文件提取的全部文本，跳过分块和搜索。如果要让模型通读一份短文档，例如概括合同或遵循风格指南，请使用此模式。
+
+点击附件，通过其**全文**开关切换模式。如需更改所有附件的默认模式，请将**设置 > 偏好设置 > 文件 > 默认上传模式**设为**全文**或**相关段落**。
+
+点击聊天中附加的知识库，它会在对话旁的标签页中打开。在编写消息期间，所附知识库的**全文**开关位于该标签页顶部。用标签页中的**搜索文件**筛选文件，点击文件即可在单独的标签页中打开。
+
+[文档设置](/features/knowledge/document-settings#retrieval-settings)中有两项管理设置可自动决定模式。若文件文本不超过**全文阈值**（默认 50,000 个字符），系统会自动包含全文，并将开关替换为提示 `This attachment fits within the full text threshold, so its entire text is included automatically.`。启用**始终使用全文**后，系统会包含每个文件的全文，提示为 `Full text is always enabled by your administrator.`。
+
+全文模式会发送所有提取内容，因此向上下文窗口较小的模型发送大文档时，文档可能挤占对话或被截断。Ollama 根据 GPU 显存决定模型的默认上下文长度。显存低于 24 GiB 时，默认长度为 4096 token（参见 [Ollama 上下文长度文档](https://docs.ollama.com/context-length)）。请在模型的**高级参数**中增大上下文长度，然后再向 Ollama 模型发送长文档。
+
+## 附件如何传给模型？ {#how-files-reach-the-model}
+
+这取决于两项模型能力以及模型的**函数调用**模式。两项能力均在模型编辑器中配置（[模型](/features/models/)）：
+
+- **预加载文件**决定 Open WebUI 是否自行从附件中检索内容，并在模型回答之前将结果添加到对话。默认和原生函数调用模式默认关闭此项，传统模式默认开启。模型编辑器和**模型默认设置**会显示当前生效的值。只有开启**文件上传**时才会显示此开关。如果 API 请求并非来自网页界面的聊天，除非模型已保存此设置的值，否则会预加载，以便通过 `files` 字段发送的文件传给模型。
+- **内置工具**让模型自行搜索和读取文件，仅适用于默认和原生模式。**知识库**类别涵盖知识库，**文件**类别涵盖当前聊天上传的文件，**笔记**类别涵盖你的笔记。完整列表参见[内置工具参考](/features/tools/built-in-tools#knowledge)。
+
+模型采用默认或原生模式时，**聊天中**附加的文件和知识库按下表处理：
+
+| 预加载文件 | 内置工具 | 模型收到的内容 |
+|---|---|---|
+| 开启 | 开启 | 先收到检索到的段落，还可使用工具进一步搜索。 |
+| 开启 | 关闭 | 只收到预先检索的段落，即传统检索。 |
+| 关闭 | 开启 | 不会预先收到任何内容。模型可以看到附件列表，并用**文件**工具（`list_chat_files`、`query_chat_files`、`grep_chat_files`、`view_file`、`display_file`）读取文件。这些工具要求开启**文件**类别和模型的**文件上传**能力，且你具有上传权限。聊天中附加的知识库和笔记会[将知识工具的范围限定在这些附件中](/features/knowledge/knowledge-bases#which-knowledge-can-the-model-search)。此组合也最利于[提示词缓存](/features/models/prompt-caching)。 |
+| 关闭 | 关闭 | 没有任何内容，系统会忽略附件。 |
+
+在传统模式下，模型无法使用这些工具，因此完全取决于**预加载文件**：开启时会预先添加段落，关闭时模型收不到任何内容。聊天附件上的**全文**开关适用于所有模式，但要求开启**预加载文件**。
+
+附加到**模型**或**文件夹**的知识取决于函数调用模式：
+
+- **传统**：开启**预加载文件**后，系统会检索内容并预先添加，**全文**开关也会生效。关闭**预加载文件**时不会添加任何内容。
+- **默认和原生**：无论**预加载文件**是否开启，系统都不会添加内容。模型只能调用知识工具读取知识，并可自行决定是否调用。
+
+有一种组合会静默忽略附件：保留模型的默认函数调用模式，关闭**内置工具**，并将知识附加到模型或文件夹。系统不会添加任何内容，模型也没有搜索工具。重新启用**内置工具**、切换到传统模式，或改为在聊天中附加知识。如果模型已有工具，但仍忽略所附知识，请在系统提示词中要求它先搜索所附知识再回答，并参见[模型忽略了我附加的知识库](/troubleshooting/feature-not-working#the-model-ignores-my-attached-knowledge-base)。
+
+## 查看引用 {#read-the-citations}
+
+回答使用文件中的内容时，正文中的编号标记指向回答下方列出的来源。
+
+- 将鼠标悬停在标记上，可查看来源标题、地址或页码，以及所引段落的开头。如果一个标记引用了多个来源，可用左右方向键切换。
+- 点击标记可在聊天旁打开文件。如果有页码，会跳转到所引用的页面。点击回答下方列表中的来源会从文件开头打开。
+- 例如，`[1#4]` 标记引用的是来源 1 中的一个段落。点击后会打开文件并跳转到该段落，再高亮与回答匹配的句子。单独的 `[1]` 引用的是整个来源。模型使用文件工具读取的文件也按同样方式编号。
+- 在已保存的聊天中，同一来源在整个对话中使用同一个编号。文档如果曾被引用为 `[3]`，后续回答仍将它标为 `[3]`。新来源则使用下一个可用编号。
+
+页码由提取引擎提供。默认 PDF 读取器会引用 `(page N)`，前提是使用默认的**逐页**模式。管理员可以通过 [`RAG_SOURCE_METADATA_KEYS`](/reference/env-configuration#retrieval_source_metadata_keys) 向模型提供更多分块元数据，默认的 [RAG 模板](/features/knowledge/document-settings#rag-template)会指示模型如何引用段落。
+
+## 针对网页或 YouTube 视频提问 {#ask-about-a-web-page-or-a-youtube-video}
+
+输入 `#` 后跟 URL，再点击消息框上方出现的链接。也可选择 **+** > **附件** > **附加网页**。Open WebUI 会获取页面并附加其中的文本。对于指向文件的链接，例如 PDF，系统会使用文档提取引擎读取。网页往往带有导航和页脚，使用原始内容或阅读版页面通常能得到更好的回答。
+
+无法读取页面时，错误消息会指出链接，也不会附加任何内容。系统会拒绝内网 Wiki 等私有地址和环回地址，除非管理员设置了 [`ENABLE_LOCAL_WEB_FETCH`](/reference/env-configuration#enable_local_web_fetch)。有关网站封锁、代理和筛选，参见[附加链接或 YouTube 视频失败](/troubleshooting/feature-not-working#attaching-a-link-or-a-youtube-video-fails)。
+
+系统附加的是 YouTube 视频的字幕文本，因此没有可用字幕的视频无法附加。如果上传者关闭了字幕、视频有年龄限制或无法播放、YouTube 因服务器地址而拦截请求，或视频需要额外验证，错误消息会交代原因。管理员可在**设置 > Web 搜索 > YouTube 字幕语言**（管理设置，[`YOUTUBE_LOADER_LANGUAGE`](/reference/env-configuration#youtube_loader_language)）中指定要尝试的字幕语言，并通过同一标签页下的**YouTube 代理 URL**转发被拦截的请求（[`YOUTUBE_LOADER_PROXY_URL`](/reference/env-configuration#youtube_loader_proxy_url)）。
+
+## 电子表格和 CSV 文件 {#spreadsheets-and-csv-files}
+
+CSV 文件只按行读取。在**相关段落**模式下，模型只能根据检索到的行回答“此文件里有多少订单？”这类问题。如果需要整张表，请以**全文**模式附加文件，或使用 [Open Terminal](/features/open-terminal/use-cases/file-analysis)。
+
+管理员可设置 [`ENABLE_CSV_SUMMARY=true`](/reference/env-configuration#enable_csv_summary)（旧名称为 `ENABLE_RAG_CSV_SUMMARY`，默认关闭，需重启），为每份 CSV 文件添加一行摘要，包含总行数、数据行数和列名。External、Tika 和 Docling 提取引擎自行解析 CSV 文件，不会添加摘要。只有开启此设置后解析的文件才会添加摘要。若要为知识库中的现有 CSV 文件添加摘要，请[重建索引](/features/knowledge/document-settings#re-index-after-changing-settings)。
+
+默认提取引擎逐个读取 Excel 工作簿（`.xls`、`.xlsx`、`.xlsm`）中的工作表。读取受密码保护的工作簿时会报错 `XLSX file is password protected.`
+
+## 可以附加哪些文件？ {#which-files-can-i-attach}
+
+使用默认提取引擎时，以下文件无需额外配置：
+
+- 带文本层的 PDFs。除非管理员启用 OCR，或选用可以读取扫描件的[提取引擎](/features/knowledge/document-extraction)，否则无法从扫描页中提取文本。
+- Word（`.docx`）、PowerPoint（`.pptx`）、Excel、EPUB、OpenDocument 文本文档（`.odt`）、Outlook 邮件（`.msg`，不含附件）、HTML、Markdown 和 CSV。
+- 以纯文本读取源代码和配置文件，例如 `.py`、`.ts`、`.sql`、`.json` 或 `.yaml`。
+
+处理旧版 `.doc` 和 `.ppt` 文件时会报错 `Save the .doc file as .docx, or configure a document extractor that supports .doc.`（或相应的 `.ppt` 错误）。请将文件另存为较新的格式，或请管理员选择支持这类文件的提取引擎。
+
+聊天附件中的图像会直接以图像形式交给模型，OCR 不会提取其文本，因此只有具备**视觉**能力的模型才能读取图中的文字。如果模型关闭了**视觉**能力，会拒收图像并显示 `Selected model(s) do not support image inputs`。
+
+在[临时聊天](/features/chat/#temporary-chat)中，浏览器自行提取本地文档文本，无需使用服务器上的提取引擎。参见[临时聊天中的文档附件](/features/knowledge/document-extraction#document-attachments-in-temporary-chats)。
+
+管理员可在[文档设置](/features/knowledge/document-settings#limit-uploads)中限制可上传文件的扩展名、大小和数量。可在[设置 > 数据控制 > 管理文件](/features/chat/files-import-export#manage-your-files)查看已上传的文件，也可删除文件及其搜索索引。

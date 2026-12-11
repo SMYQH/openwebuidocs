@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 title: "SSO（OAuth、OIDC、受信任请求头）"
-description: "通过 OAuth、OpenID Connect 或可信标头认证把 Open WebUI 连接到身份提供商，并附有各提供商的配置指南链接。"
+description: "将 Open WebUI 连接到身份提供商，可使用 OAuth、OpenID Connect 或受信任请求头身份验证。本文也链接到各提供商的设置指南。"
 ---
 
 Open WebUI 支持通过 OAuth 和 OpenID Connect（OIDC）进行提供方登录，也支持在认证代理之后使用受信任请求头认证。请选择贵组织所采用的方式，然后为用户配置账户创建、角色和用户组访问。
@@ -13,23 +13,21 @@ Open WebUI 支持通过 OAuth 和 OpenID Connect（OIDC）进行提供方登录�
 - **由代理处理认证**：使用[受信任请求头](#trusted-header)，并确保只有可信代理能访问 Open WebUI。
 
 :::danger 仅支持一个 OIDC 提供商
-目前，您只能通过 `OPENID_PROVIDER_URL` 一次配置**一个** OpenID Connect（OIDC）提供商。
-不能同时将 Microsoft **和** Google 作为 OIDC 提供商。
+Open WebUI 一次只支持一个 OpenID Connect（OIDC）提供商，通过 `OPENID_PROVIDER_URL` 设置。
 
 *但是，社区有一个同时使用两者的变通方案！详情请参阅我们的[双 OAuth 教程](/tutorials/auth-sso/dual-oauth-configuration)。*
 :::
 
 :::info
 
-有关所有环境变量的更多信息，请查看[环境变量文档页面](/reference/env-configuration/)。
-强烈建议查看环境变量页面，以获取有关如何设置变量及其期望值的更多详情。
+要了解所有环境变量，请参阅[环境变量文档](https://docs.openwebui.com/reference/env-configuration/)。
 
 :::
 
 :::tip
 
 需要 SSO 设置的故障排查帮助？
-请查看我们的[故障排查指南](/troubleshooting/sso)
+请查看我们的[故障排查指南](/troubleshooting/sign-in)
 
 :::
 
@@ -38,20 +36,20 @@ Open WebUI 支持通过 OAuth 和 OpenID Connect（OIDC）进行提供方登录�
 | 环境变量 | 默认值 | 说明 |
 |---------------------------------------|-----------|-----------------------------------------------------------------------------------------------------------------------------------------|
 | `WEBUI_URL` | *无* | **必填。** 您的公开 WebUI 地址，例如 `http://localhost:8080`。 |
-| `ENABLE_OAUTH_PERSISTENT_CONFIG` | `false` | 启用持久化配置时，从数据库加载 OAuth 设置。默认值为 `false`，此时 OAuth 设置以环境变量为准，管理面板中的 OAuth 区域为只读。设为 `true` 可在管理面板中管理 OAuth。 |
+| `ENABLE_OAUTH_PERSISTENT_CONFIG`      | `false`            | 从数据库加载 OAuth 设置（需要启用持久化配置）。默认值 `false` 将环境变量作为 OAuth 配置的权威来源，OAuth 部分在**设置 > 身份验证**中显示为只读。设为 `true` 可在设置中管理 OAuth。 |
 | `ENABLE_OAUTH` | `true` | 提供方登录的总开关。设为 `false` 可在保留客户端 ID、密钥和端点配置的同时关闭 SSO。它同时是**设置 > 身份验证**（管理员区域）中的一个开关，与 LDAP 的那个相邻。 |
 | `ENABLE_OAUTH_SIGNUP` | `false` | 允许在 OAuth 登录时创建账户（与 `ENABLE_SIGNUP` 独立）。 |
-| `OAUTH_AUTO_REDIRECT` | `false` | 将 `/auth` 上未认证的用户直接重定向到提供商登录页，跳过"Continue with SSO"界面。要求仅一个提供商、`ENABLE_LOGIN_FORM=false` 且无 LDAP；可通过访问 `/auth?form=true` 显示本地登录表单。 |
-| `OAUTH_MERGE_ACCOUNTS_BY_EMAIL` | `false` | 基于匹配邮箱合并 OAuth 登录（注意：如果提供商不验证邮箱，可能不安全）。管理面板中的 **按邮箱合并账户**：它会把该次登录关联到拥有相同邮箱的任何账户，包括本地账户和管理员账户，并且 Open WebUI 不会检查提供商是否验证过该地址。 |
+| `OAUTH_AUTO_REDIRECT`                 | `false`            | 将访问 `/auth` 的未登录用户直接送到提供商的登录页面，跳过“继续使用 SSO”页面。仅支持配置了一个提供商、设有 `ENABLE_LOGIN_FORM=false` 且未启用 LDAP 的实例。访问 `/auth?form=true` 可打开本地登录表单。 |
+| `OAUTH_MERGE_ACCOUNTS_BY_EMAIL`       | `false`            | 根据匹配的电子邮件地址合并 OAuth 登录账户。如果提供商不验证邮箱，此功能可能不安全。对应**按电子邮件合并账户**，位于**设置 > 身份验证**。此功能仅凭提供商发送的电子邮件地址，就能将登录关联到同地址的任何账户，包括本地账户和管理员账户。 |
 | `OAUTH_UPDATE_PICTURE_ON_LOGIN` | `false` | 每次登录时从 OAuth 提供商更新用户头像。 |
-| `OAUTH_PICTURE_CLAIM` | `picture` | claim 中包含头像的字段。设置为空字符串以禁用图片更新（用户获得默认图标）。提供方以压缩格式返回的头像同样会回退到默认图标。 |
-| `ENABLE_PROFILE_IMAGE_URL_FORWARDING` | `true` | 不影响 SSO 头像：OAuth 流程会下载 IdP 头像并以 `data:` URI（或 `/user.png`）形式存储，因此不会有 IdP URL 写入 `profile_image_url`。该变量管辖的是用户自行设置的 URL。为 `true` 时，后端会从 `/api/v1/users/{id}/profile/image` 发起 `302` 重定向，跳转至 IdP 写入 `profile_image_url` 的外部 URL。每个浏览器随后会直接从该来源加载头像——这会泄漏客户端 IP、User-Agent 和 Referer 请求头。设为 `false` 以抑制重定向；IdP 提供的 URL 仍会被存储，但 Open WebUI 改为提供内置默认头像。**建议：** 除非 IdP 以 `data:` URI 形式返回头像（Open WebUI 会在本地持久化且不受影响），或者你接受这种泄漏以换取展示 IdP 托管的头像，否则请禁用。完整语义请参阅 [`ENABLE_PROFILE_IMAGE_URL_FORWARDING`](/reference/env-configuration#enable_profile_image_url_forwarding)。 |
+| `OAUTH_PICTURE_CLAIM`                 | `picture`          | 声明中包含头像的字段。设为空字符串可禁止更新头像（用户会收到默认图标）。如果提供商发送的头像经过压缩，或其 MIME 类型不受 Open WebUI 支持，该头像不会被保存。新用户会使用默认图标，已有用户会保留当前头像。|
+| `ENABLE_PROFILE_IMAGE_URL_FORWARDING` | `true`             | 控制用户自行设置的头像 URLs。设为 `true` 时，每个浏览器直接从外部 URL 加载头像，向该网站暴露自身 IP 地址和请求标头。设为 `false` 则显示默认图片。SSO 头像存储在本地，不受此设置影响。完整行为见 [`ENABLE_PROFILE_IMAGE_URL_FORWARDING`](/reference/env-configuration#enable_profile_image_url_forwarding)。 |
 | `WEBUI_AUTH_SIGNOUT_REDIRECT_URL` | *空* | 退出后将用户重定向到此 URL。例如 `https://your-company.com/logout-success` |
 | `WEBUI_SECRET_KEY` | *空* | 必须设置——尤其是在集群环境中。否则会出现 session 问题和奇怪的 OAuth 问题。 |
 | `OAUTH_SESSION_TOKEN_ENCRYPTION_KEY` | `WEBUI_SECRET_KEY` | 用于加密服务器上存储的 OAuth token 的密钥。必须在集群中所有实例间共享。 |
-| `OAUTH_CLIENT_INFO_ENCRYPTION_KEY` | `WEBUI_SECRET_KEY` | 用于加密服务器上存储的 OAuth 客户端信息的密钥——用于 MCP 服务器的 OAuth 2.1 认证。 |
-| `ENABLE_OAUTH_ID_TOKEN_COOKIE` | `true` | 向后兼容。控制是否设置旧版 `oauth_id_token` cookie。建议设置为 `false`。该 cookie 会在跳过 MFA 步骤的 OAuth 登录时设置；启用 MFA 时，依赖它的集成需要 [`MFA_ALLOW_OAUTH_BYPASS=true`](/reference/env-configuration#mfa_allow_oauth_bypass)。 |
-| `ENABLE_OAUTH_TOKEN_EXCHANGE` | `false` | 为外部应用启用 token 交换端点，允许将 OAuth token 交换为 Open WebUI JWT。请与 `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS` 配合使用。 |
+| `OAUTH_CLIENT_INFO_ENCRYPTION_KEY`    | `WEBUI_SECRET_KEY` | 加密存储在服务器上的 OAuth 客户端信息的密钥。此信息用于 OAuth 2.1 身份验证，供 MCP 服务器使用。 |
+| `ENABLE_OAUTH_ID_TOKEN_COOKIE`        | `true`             | 用于向后兼容。控制是否设置旧版 `oauth_id_token` Cookie。建议设为 `false`。跳过 MFA 步骤的 OAuth 登录会设置此 Cookie。启用 MFA 时，依赖此 Cookie 的集成需要设置 [`MFA_ALLOW_OAUTH_BYPASS=true`](/reference/env-configuration#mfa_allow_oauth_bypass)。 |
+| `ENABLE_OAUTH_TOKEN_EXCHANGE`         | `false`            | 启用令牌交换端点，供外部应用将 OAuth 令牌换成 Open WebUI JWTs。与 `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS` 配合使用。 |
 | `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS` | *空* | 以逗号分隔的 OAuth 客户端 ID 列表，token 交换端点只接受这些客户端的令牌。为空时不执行客户端检查，即接受提供商验证通过的任何令牌。 |
 | `ENABLE_OAUTH_BACKCHANNEL_LOGOUT` | `false` | 为 IdP 发起的注销启用 OIDC 后端通道注销端点（`POST /oauth/backchannel-logout`）。需要 Redis 进行 JWT 撤销。 |
 | `OAUTH_MAX_SESSIONS_PER_USER` | `10` | 每个用户每个提供商的最大并发 OAuth 会话数。防止无限增长同时允许多设备使用。 |
@@ -64,59 +62,59 @@ Open WebUI 支持通过 OAuth 和 OpenID Connect（OIDC）进行提供方登录�
 
 2. **持久化配置行为**：当 `ENABLE_OAUTH_PERSISTENT_CONFIG=true` 时，OAuth 设置在首次启动后存储在数据库中。要在初始设置后更改环境变量，您可以：
    - 设置 `ENABLE_OAUTH_PERSISTENT_CONFIG=false` 以始终从环境变量读取
-   - 通过管理面板而不是环境变量更新设置
+   - 设为 `ENABLE_OAUTH_PERSISTENT_CONFIG=true`，在设置中更新配置。
 
-   在默认的 `ENABLE_OAUTH_PERSISTENT_CONFIG=false` 下，**设置 > 身份验证**（管理员区域）中的 **OAuth / OIDC** 区域是只读的，因此在你把该变量设为 `true` 之前，管理面板并不是可用的配置途径。参见[管理面板中只读的 OAuth 设置](#read-only-oauth-settings-in-the-admin-panel)。
+   使用默认值 `ENABLE_OAUTH_PERSISTENT_CONFIG=false` 时，**OAuth / OIDC** 部分在**设置 > 身份验证**（管理员区域）中为只读。将变量设为 `true` 后才能编辑。参见[只读的 OAuth 设置](#read-only-oauth-settings)。
 
-3. **必需变量**：始终验证您使用的是[环境配置文档](/reference/env-configuration/)中的确切变量名。常见错误包括使用不存在的变量如 `OIDC_CONFIG`。
+3. **必需的变量**：务必对照[环境变量配置文档](https://docs.openwebui.com/reference/env-configuration/)核对变量名。常见错误之一是使用 `OIDC_CONFIG` 等不存在的变量。
 
 :::
 
-### 管理面板中的只读 OAuth 设置 {#read-only-oauth-settings-in-the-admin-panel}
+### 只读的 OAuth 设置 {#read-only-oauth-settings}
 
-`ENABLE_OAUTH_PERSISTENT_CONFIG` 决定 OAuth 设置存放在哪里，管理面板会随之变化。默认值为 `false` 时，每次启动都会从环境变量读取设置，因此 **Settings > Authentication**（管理员区域）中的 **OAuth / OIDC** 部分为只读。保存 Authentication 页面不会改动 OAuth 设置，LDAP 等其他部分照常保存。
+`ENABLE_OAUTH_PERSISTENT_CONFIG` 决定 OAuth 配置的来源，**设置**会遵循此配置。默认值为 `false`，每次启动均从环境变量加载配置，因此 **OAuth / OIDC** 部分在**设置 > 身份验证**（管理员区域）中显示为只读。保存身份验证页面不会改动 OAuth 设置。该页面的其他部分仍可正常保存，例如 LDAP。
 
-将 `ENABLE_OAUTH_PERSISTENT_CONFIG=true` 可让该区域可编辑，并让保存的取值持久保存在数据库中。对提供商连接设置的修改（例如提供商 URL、client ID 与 secret、重定向 URI 和 scopes）会在所有 Open WebUI 实例重启后生效。若希望继续以环境变量为准，请保持为 `false`，改为修改环境变量后再重启。
+设置 `ENABLE_OAUTH_PERSISTENT_CONFIG=true` 后，可以编辑该区域，并将配置持久保存在数据库中。对提供商连接设置的修改（例如提供商 URL、客户端 ID 和密钥、重定向 URI 和 作用域）会在所有 Open WebUI 实例重启后生效。若希望继续以环境变量为准，请保持为 `false`，改为修改环境变量后再重启。
 
-`ENABLE_PERSISTENT_CONFIG` 才是总开关。当它为 `false` 时，无论 `ENABLE_OAUTH_PERSISTENT_CONFIG` 如何设置，都不会向数据库保存任何内容，因此这个 OAuth 变量只决定该区域能否编辑，而不影响取值能否在重启后保留。两者都必须为 `true` 才能在管理面板中管理 OAuth。
+`ENABLE_PERSISTENT_CONFIG` 是总开关。设为 `false` 时，无论 `ENABLE_OAUTH_PERSISTENT_CONFIG` 的值是什么，配置均不会保存到数据库，此时 OAuth 配置变量仅决定该部分能否编辑。仅在 `ENABLE_PERSISTENT_CONFIG` 为 `true` 时，保存的值才会持久化存储。两者均须设为 `true` 才能在设置中管理 OAuth。
 
 ### 服务端 OAuth 会话管理 {#server-side-oauth-session-management}
 
-为解决大型 token 相关问题（例如 AD FS 用户组 claims 超出 cookie 大小限制）并启用自动 token 刷新，Open WebUI 现在支持强大的服务端会话管理系统。
+Open WebUI 将 OAuth 会话存储在服务器上。这样可避免大令牌（例如含 AD FS 群组声明的令牌）超出 Cookie 大小限制，并支持自动刷新令牌。
 
 **工作原理：**
 
-1. **服务端存储：** 不再将大型 `access_token` 和 `id_token` 值存储在浏览器 cookie 中，整个 token 负载现在被加密并安全存储在 Open WebUI 数据库的新 `oauth_session` 表中。
+1. **服务器端存储**：浏览器 Cookie 无需存放体积较大的 `access_token` 和 `id_token` 值。系统会加密整个令牌载荷并存入 `oauth_session` 表，该表位于 Open WebUI 数据库。
 2. **安全会话 Cookie：** 用户浏览器收到一个小型、安全的 `httponly` cookie，名为 `oauth_session_id`。此 cookie 充当不透明标识符，本身不包含任何敏感信息。
-3. **多设备支持：** 每个用户在每个提供商处可以同时拥有多个会话。在第二台设备（例如手机）上登录**不会**使第一台设备上的会话失效。为避免会话无限增长，可以设置上限（`OAUTH_MAX_SESSIONS_PER_USER`，默认：10）。超出上限时，会按最近一次登录或刷新令牌的时间移除最旧的会话。登出会移除为当前浏览器保存的会话，但如果这是该用户在该提供商处唯一的会话，则予以保留。
+3. **多设备支持**：每位用户在每个提供商可拥有多个并发会话。从另一台设备（如手机）登录时，各设备分别保留自己的会话。可配置的上限（`OAUTH_MAX_SESSIONS_PER_USER`，默认为 10）可防止会话无限增加。超限时，根据最近一次登录或令牌刷新时间移除最早的会话。退出登录会移除当前浏览器存储的会话，除非这是该用户在此提供商仅存的会话。
 4. **自动刷新：** 当下游服务（如工具或 OpenAI 兼容端点）需要 token 时，后端使用 `oauth_session_id` 检索 token。如果 token 已过期或即将过期，系统会在转发前自动使用存储的 `refresh_token` 从提供商获取新 token。这确保服务始终收到有效 token，防止静默失败。当多个请求同时命中一个即将过期的 token 时，它只会被刷新一次：配置了 Redis 时，按会话的锁会覆盖所有 worker 与副本；没有 Redis 时，锁只覆盖单个进程。这使得会话可以配合会轮换 refresh token 的提供商工作——这类提供商会拒绝第二次刷新。
 5. **简洁的 Token 访问：** 此架构为内部工具和其他服务提供了一种干净可靠的方式来访问用户 token，无需脆弱的 cookie 解析。
 
-**当提供商没有说明 token 何时过期时：** 大多数提供商会返回 `expires_in` 或 `expires_at`，Open WebUI 采信它所拿到的那个。如果两者都没有，接下来会发生什么取决于响应中是否包含 refresh token。如果有，则假定该 token 有效期为一小时，并按此进行刷新，同时记录一条警告。如果没有，就没有任何可用于刷新的东西，臆造一个很短的过期时间只会无谓地终止会话；因此该 token 会被视为永不过期，会话得以保留。这正是那些签发长期有效 token 且不提供 refresh token 的提供商不再在一小时后踢掉用户的原因。
+**提供商未告知令牌过期时间时**：多数提供商返回 `expires_in` 或 `expires_at`。Open WebUI 采用实际收到的值。两者均缺失时，行为取决于响应是否包含刷新令牌。如果包含，则假定令牌有效期为一小时，据此刷新令牌，并记录警告。如果没有刷新令牌，就会将令牌视为永不过期，继续保留会话。
 
 **登出后仍会保留什么：** 登出时会保留某个提供商最后保存的会话，因为不带 `oauth_session_id` cookie 的请求仍会使用它。自动化和 API key 调用正属于这类请求：Open WebUI 会选取该用户最近更新的已保存会话（跳过 MCP 工具服务器会话），并在需要时刷新它。因此在该用户登出之后，认证方式设为 **OAuth** 的连接和工具服务器，以及读取用户 OAuth token 的工具或函数，在自动化或 API key 代表该用户操作时，仍会收到该用户的提供商 token。修改密码和 **退出所有设备** 都不会清除已保存的 OAuth 会话。
 
 要彻底删除已保存的会话：
 
-- 用户可以调用 `DELETE /api/v1/auths/oauth/sessions/{provider}`，其中 `{provider}` 是提供商名称（`google`、`microsoft`、`github`、`oidc` 或 `feishu`）。这会删除该用户在该提供商下的全部已保存会话。已连接的 MCP 工具服务器旁的 **断开 OAuth** 按钮调用的也是同一个端点，但只针对该服务器。
-- 管理员可以用 `GET /api/v1/users/{user_id}/oauth/sessions` 列出某个用户已保存的会话。没有任何端点允许管理员删除其他用户的会话。[OIDC 反向通道注销](#oidc-back-channel-logout)会在提供商发送注销令牌时删除全部会话。
+- 用户可调用 `DELETE /api/v1/auths/oauth/sessions/{provider}`，其中 `{provider}` 为提供商名称（`google`、`microsoft`、`github`、`oidc` 或 `feishu`）。这会移除该用户在此提供商存储的全部会话。已连接的工具服务器旁的**断开 OAuth 连接**按钮调用同一端点，但仅处理对应的 MCP 工具服务器。
+- 管理员可用 `GET /api/v1/users/{user_id}/oauth/sessions` 列出用户存储的会话。管理员仅可列出这些会话。删除操作由用户或 OIDC 后端通道登出执行。提供商发送登出令牌后，[OIDC 后端通道登出](#oidc-back-channel-logout)会删除全部会话。
 - 在提供商处撤销用户的 refresh token 后，Open WebUI 下次需要新 token 时，已保存的会话即告结束：刷新失败，会话被删除。在此之前，仍会发送已保存的 access token，直到它距过期不到五分钟。刷新过程中出现网络错误或超时，则保留该会话。
 
 此系统默认启用，但可以使用上述环境变量进行微调。
 
-有关更多信息，请查看[环境变量文档页面](/reference/env-configuration/)。
+更多信息请参阅[环境变量文档](https://docs.openwebui.com/reference/env-configuration/)。
 
 ### 外部应用的 OAuth Token 交换 {#oauth-token-exchange-for-external-applications}
 
-Open WebUI 还支持 **OAuth Token 交换**，允许外部应用通过将 OAuth 提供商的访问 token 交换为 Open WebUI JWT 会话 token 来与 Open WebUI 进行身份认证。这对于已拥有来自身份提供商的 OAuth token 的脚本、CLI 工具或服务的程序化访问非常有用。
+Open WebUI 还支持**OAuth 令牌交换**。外部应用可以向 Open WebUI 提交 OAuth 提供商的访问令牌，换取 Open WebUI JWT 会话令牌，完成身份验证。这适用于已经从身份提供商获取 OAuth 令牌的脚本、命令行工具或服务，可用于编程访问。
 
-**示例使用场景：** 已从身份提供商获取 OAuth 访问 token 的 CLI 工具，可以将其交换为 Open WebUI token 以调用 Open WebUI API。
+**使用示例**：已从身份提供商获取 OAuth 访问令牌的命令行工具，可将其换为 Open WebUI 令牌，以便发起 API 调用来访问 Open WebUI。
 
-要启用此功能，设置 `ENABLE_OAUTH_TOKEN_EXCHANGE=true`，并在 `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS` 中列出你信任的 OAuth 客户端。有关用法、请求/响应示例和安全注意事项的详情，请参阅 [`ENABLE_OAUTH_TOKEN_EXCHANGE`](/reference/env-configuration#enable_oauth_token_exchange) 环境变量文档。启用双因素登录后，除非 [`MFA_ALLOW_OAUTH_BYPASS`](/reference/env-configuration#mfa_allow_oauth_bypass) 为 `true`，该端点会返回 [MFA 步骤](/features/authentication-access/mfa#api-access-and-automation) 而不是会话 token。
+要启用该功能，请设置 `ENABLE_OAUTH_TOKEN_EXCHANGE=true`，并将受信任的 OAuth 客户端列在 `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS` 中。有关用法、请求和响应示例及安全注意事项，请查阅 [`ENABLE_OAUTH_TOKEN_EXCHANGE`](/reference/env-configuration#enable_oauth_token_exchange) 的环境变量文档。启用双因素登录后，端点会返回[MFA 验证步骤](/features/authentication-access/mfa#api-access-and-automation)，而非会话令牌，除非 [`MFA_ALLOW_OAUTH_BYPASS`](/reference/env-configuration#mfa_allow_oauth_bypass) 为 `true`。
 
 :::danger
 
-一次成功的交换会以令牌所标识的用户身份签发会话，并带上该用户的角色。由于提供商的 userinfo 端点无法反映某个令牌是发给哪个 OAuth 客户端的，因此必须显式告知该端点你信任哪些客户端。若 `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS` 未设置，则完全不会检查签发客户端，任何由你的用户授权的应用所签发的令牌都会被接受；若设置了它，则任何持有列表中某个客户端所签发令牌的人都能以对应用户的身份获得会话。这里仍会强制执行 `OAUTH_ALLOWED_DOMAINS`，但它帮不上忙——被冒充的用户本就是允许域名的合法成员。
+令牌交换成功后，系统会创建会话，使用令牌中标识的用户及其角色。提供商的 userinfo 端点无法说明令牌是发给哪个 OAuth 客户端的，因此必须向端点指定受信任的客户端。若未设置 `OAUTH_TOKEN_EXCHANGE_TRUSTED_CLIENT_IDS`，系统不会检查令牌所属客户端，因此会接受来自用户授权的任意应用的令牌。设置后，持有列表中任一客户端令牌的人均可获得相应用户的会话。`OAUTH_ALLOWED_DOMAINS` 仍然生效，但被冒用的用户属于允许的域，因此该设置无法阻止这类情况。
 
 要确定签发客户端需要使用 RFC 7662 令牌自省，而 Google、Microsoft Entra ID、GitHub 和飞书都没有实现，因此在这些提供商上无法施加该限制。
 
@@ -138,8 +136,8 @@ Open WebUI 支持 **OIDC 后端通道注销**，允许您的身份提供商（Id
 
 强烈推荐 Redis，实际上是完整注销强制执行所必需的。
 
-- 配置了 Redis 时，Open WebUI 会撤销受影响用户的现有 JWT 并删除存储的 OAuth 会话。
-- 没有 Redis 时，Open WebUI 可以删除存储的 OAuth 会话，但已颁发的 JWT 在过期之前仍然有效。
+- 配置 Redis 后，Open WebUI 会撤销受影响用户的现有 JWTs，并移除其已存储的 OAuth 会话。
+- 未配置 Redis 时，Open WebUI 可删除已存储的 OAuth 会话，但已签发的 JWTs 在过期前仍然有效。
 
 :::
 
@@ -147,7 +145,7 @@ Open WebUI 支持 **OIDC 后端通道注销**，允许您的身份提供商（Id
 
 ### Google {#google}
 
-要配置 Google OAuth 客户端，请参阅 [Google 的文档](https://support.google.com/cloud/answer/6158849)，了解如何为 **Web 应用**创建 Google OAuth 客户端。
+要配置 Google OAuth 客户端，请参阅 [Google 的文档](https://support.google.com/cloud/answer/6158849)，了解如何创建 Google OAuth 客户端，用于**网页应用**。
 允许的重定向 URI 应包含 `<open-webui>/oauth/google/callback`。
 
 需要以下环境变量：
@@ -158,7 +156,7 @@ Open WebUI 支持 **OIDC 后端通道注销**，允许您的身份提供商（Id
 
 可选的 Google 特定设置：
 
-1. `GOOGLE_OAUTH_AUTHORIZE_PARAMS` - 用于额外 Google `/authorize` 参数的 JSON 对象（例如 `prompt`、`login_hint`、`hd`）。
+1. `GOOGLE_OAUTH_AUTHORIZE_PARAMS`：一个 JSON 对象，用于传递额外的 Google `/authorize` 参数（例如 `prompt`、`login_hint`、`hd`）。
 
 ```bash
 GOOGLE_OAUTH_AUTHORIZE_PARAMS={"prompt":"consent","login_hint":"user@example.com","hd":"example.com"}
@@ -166,7 +164,7 @@ GOOGLE_OAUTH_AUTHORIZE_PARAMS={"prompt":"consent","login_hint":"user@example.com
 
 ### Microsoft {#microsoft}
 
-要配置 Microsoft OAuth 客户端，请参阅 [Microsoft 的文档](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)，了解如何为 **Web 应用**创建 Microsoft OAuth 客户端。
+要配置 Microsoft OAuth 客户端，请参阅 [Microsoft 的文档](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)，了解如何创建 Microsoft OAuth 客户端，用于**网页应用**。
 允许的重定向 URI 应包含 `<open-webui>/oauth/microsoft/callback`。此值应用于 `MICROSOFT_REDIRECT_URI` 环境变量。
 
 Microsoft OAuth 支持目前仅限于单个租户，即单个 Entra 组织或个人 Microsoft 账户。
@@ -195,12 +193,12 @@ MICROSOFT_OAUTH_SCOPE=openid email profile offline_access
 
 ```
 WARNING | No refresh token available for session xxx
-WARNING | Token refresh failed for user xxx, deleting session
+WARNING | Token refresh failed for user xxx, provider microsoft, deleting session xxx
 ```
 
 基本对话功能（使用 Open WebUI JWT）**不受**影响，但以下功能**将**失败：
 
-- 使用 `auth_type: "system_oauth"` 的 MCP 工具服务器
+- MCP 工具服务器（使用 `auth_type: "system_oauth"`）
 - 模型连接中将 **Auth** 设置为 **OAuth**
 - OneDrive / SharePoint 文件访问
 
@@ -216,13 +214,13 @@ Microsoft Entra ID 中无需额外配置。`offline_access` scope 对于具有�
 
 :::tip 使用 Microsoft Entra ID 的角色映射
 
-如果您使用 Entra ID **应用角色**来控制谁在 Open WebUI 中获得 `admin` 或 `user` 访问权限，还需要配置下面的 [OAuth 角色管理](#oauth-role-management)。特别是要把 `OAUTH_ALLOWED_ROLES`（默认 `user,admin`）和 `OAUTH_ADMIN_ROLES`（默认 `admin`）与你分配的应用角色值进行核对，同时还要设置 `ENABLE_OAUTH_ROLE_MANAGEMENT=true`。当 claim 携带的角色与两个列表都不匹配时，登录会以 403 被拒绝。只有在 claim 缺失或为空时才会使用默认角色。
+如果使用 Entra ID **应用角色**分配 `admin` 或 `user` 访问权限（用于 Open WebUI），还需按下文配置[OAuth 角色管理](#oauth-role-management)。具体而言，务必核对 `OAUTH_ALLOWED_ROLES`（默认为 `user,admin`）和 `OAUTH_ADMIN_ROLES`（默认为 `admin`）是否与所分配的应用角色值一致，并检查 `ENABLE_OAUTH_ROLE_MANAGEMENT=true`。声明中携带的角色若与两份列表均不匹配，系统会拒绝登录，返回 403。仅在声明缺失或为空时使用默认角色。
 
 :::
 
 ### GitHub {#github}
 
-要配置 GitHub OAuth 客户端，请参阅 [GitHub 的文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)，了解如何为 **Web 应用**创建 OAuth App 或 GitHub App。
+要配置 GitHub OAuth 客户端，请参阅 [GitHub 的文档](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)，了解如何创建 OAuth 应用或 GitHub 应用，用于**网页应用**。
 允许的重定向 URI 应包含 `<open-webui>/oauth/github/callback`。
 
 需要以下环境变量：
@@ -246,7 +244,7 @@ Microsoft Entra ID 中无需额外配置。`offline_access` scope 对于具有�
 1. `OAUTH_SCOPES` - 请求的 scope。默认为 `openid email profile`
 1. [`OAUTH_TOKEN_ENDPOINT_AUTH_METHOD`](/reference/env-configuration#oauth_token_endpoint_auth_method) - 可选。Open WebUI 对提供方令牌端点进行认证的方式（`client_secret_basic`、`client_secret_post` 或 `none`）。当提供方只接受其中一种方式时才需要设置。登录和令牌刷新都使用该方式，因此使用 `client_secret_basic` 时，刷新时客户端 ID 和密钥也会放在 HTTP Basic 头中。
 1. `OPENID_REDIRECT_URI` - 可选，用于覆盖重定向 URI。为空时，Open WebUI 会根据传入的请求推导出 `<open-webui>/oauth/oidc/callback`，而这正是你需要在提供方处注册的值。
-1. `OAUTH_AUDIENCE` - 可选的 `audience` 值，将作为附加查询参数传递给 OAuth 提供商的授权端点。
+1. `OAUTH_AUDIENCE`：可选的 `audience` 值，作为额外查询参数传给 oauth 提供商的授权端点。
 
 :::warning
 
@@ -261,23 +259,17 @@ Microsoft Entra ID 中无需额外配置。`offline_access` scope 对于具有�
 
 有些提供商会在自己签发的 ID token 头部添加厂商特有的参数。Open WebUI 会忽略其中无法识别的参数，因此通过这类提供商登录仍可正常完成，token 的签名和签名算法也照常校验。
 
-早期版本会直接拒绝整个 token，于是登录在回调处中断：浏览器中出现 `The email or password provided is incorrect`，服务端日志中出现 `Unsupported {'app_id'} in header`。如果你看到这对信息，请升级 Open WebUI。
-
-:::
-
-:::tip 社区变通方案：多提供商 OAuth
-如果您需要同时支持 Microsoft 和 Google，请查看我们的 **[双 OAuth 配置教程](/tutorials/auth-sso/dual-oauth-configuration)**。
 :::
 
 ### OAuth 角色管理 {#oauth-role-management}
 
-任何可以配置为在 ID token 或 userinfo 响应中返回角色的 OAuth 提供商，都可以用来管理 Open WebUI 中的角色。Open WebUI 读取的是 ID token claims 与 userinfo 响应合并后的结果。在[令牌交换端点](/reference/env-configuration#enable_oauth_token_exchange)上，一旦提供商的 userinfo 端点接受了所出示的访问令牌，Open WebUI 会在不校验其签名的情况下解码该令牌，并在 userinfo 缺少角色 claim 时从中读取。如果 `OAUTH_ALLOWED_ROLES` 限制了角色（不含 `*`），而两处来源都没有可读的角色 claim，则该交换会以 `403` 被拒绝。
+任何可配置为在 ID 令牌或 userinfo 响应中返回角色的 OAuth 提供商，都可用于管理 Open WebUI 的角色。Open WebUI 读取 ID 令牌声明与 userinfo 响应合并后的结果。使用[令牌交换端点](/reference/env-configuration#enable_oauth_token_exchange)时，提供商的 userinfo 端点必须先接受访问令牌。若 userinfo 不含角色声明，Open WebUI 会解码令牌并从中读取角色声明，此过程不检查令牌签名。若 `OAUTH_ALLOWED_ROLES` 限制了角色（不含 `*`），且两个来源均无可读取的角色声明，交换会被拒绝并返回 `403`。
 要使用此功能，将 `ENABLE_OAUTH_ROLE_MANAGEMENT` 设置为 `true`。
 您可以配置以下环境变量来匹配 OAuth 提供商返回的角色：
 
 1. `OAUTH_ROLES_CLAIM` - 包含角色的 claim。默认为 `roles`。也可以是嵌套的，例如 `user.roles`。该 claim 可以是列表，也可以是字符串。如果你的提供商不发送 `roles` claim，请指定承载待映射值的 claim 名称，例如 `groups`。
-1. `OAUTH_ALLOWED_ROLES`（管理面板中的 **允许的角色**）- 允许登录的角色列表（逗号分隔，获得 open webui `user` 角色）。使用 `*` 作为通配符可允许任意角色。
-1. `OAUTH_ADMIN_ROLES`（管理面板中的 **管理员角色**）- 允许以管理员身份登录的角色列表（逗号分隔，获得 open webui `admin` 角色）。该列表中的角色即使不在 `OAUTH_ALLOWED_ROLES` 中也允许用户登录；当用户同时匹配两个列表时，`admin` 优先。角色与两个列表都不匹配的用户会被拒绝。提供商未发送角色的用户保留其当前角色，新账户则获得 **默认用户角色**（默认为 `pending`）。参见[首次 SSO 登录处于待定或被拒绝](/troubleshooting/sso#13-first-sso-sign-in-is-pending-or-refused)。
+1. `OAUTH_ALLOWED_ROLES`（设置中的**允许的角色**）：允许登录的角色列表，以逗号分隔（获得 open webui 中的 `user` 角色）。使用通配符 `*` 可允许任意角色。
+1. `OAUTH_ADMIN_ROLES`（设置中的**管理员角色**）：允许以管理员身份登录的角色列表，以逗号分隔（获得 open webui 中的 `admin` 角色）。命中此列表的用户即使不匹配 `OAUTH_ALLOWED_ROLES` 也可登录。若两份列表都匹配，则 `admin` 优先。两份列表均未匹配的用户会被拒绝。如果提供商未发送任何角色，现有用户保留原角色，新账户获得**默认用户角色**（默认为 `pending`）。参见[首次 SSO 登录处于待审批状态或被拒绝](/troubleshooting/sign-in#first-sso-sign-in-is-pending-or-refused)。
 1. `OAUTH_ROLES_SEPARATOR` - 允许为 `OAUTH_*_ROLES` 变量指定替代分隔符。如果 claim 是字符串且包含分隔符，也会按该分隔符拆分。
 
 :::info
@@ -295,26 +287,26 @@ Microsoft Entra ID 中无需额外配置。`offline_access` scope 对于具有�
 
 您可以配置以下环境变量：
 
-1. `OAUTH_GROUP_CLAIM` - ID token 或 userinfo 响应中包含用户组成员资格的 claim。默认为 `groups`，因此只有当你的提供方使用其他名称时才需要设置。也可以是嵌套的，例如 `user.memberOf`。`OAUTH_GROUPS_CLAIM` 是当前的名称，会被优先读取。
-1. `ENABLE_OAUTH_GROUP_CREATION`（管理面板中的 **自动创建用户组**）- 如果为 `true`（且 `ENABLE_OAUTH_GROUP_MANAGEMENT` 也为 `true`），Open WebUI 将执行**即时（JIT）用户组创建**。这意味着在 OAuth 登录时，如果用户的 OAuth claims 中存在但系统中尚不存在的用户组，将自动创建。默认为 `false`。如果为 `false`，只管理*现有* Open WebUI 用户组的成员资格。
-1. `OAUTH_GROUP_DEFAULT_SHARE` - 控制通过 JIT 用户组创建创建的用户组的默认共享权限。默认为 `true`（与任何人共享）。设置为 `members` 以仅限组成员共享，或设置为 `false` 完全禁用共享。仅在启用 `ENABLE_OAUTH_GROUP_CREATION` 时适用。
+1. `OAUTH_GROUPS_CLAIM`：ID 令牌或 userinfo 响应中包含用户所属群组的声明。默认为 `groups`，仅当提供商使用其他名称时才需设置。支持嵌套路径，例如 `user.memberOf`。
+1. `ENABLE_OAUTH_GROUP_CREATION`（设置中的**自动创建群组**）：设为 `true`（且 `ENABLE_OAUTH_GROUP_MANAGEMENT` 也为 `true`）时，Open WebUI 会**即时（JIT）创建群组**。用户通过 OAuth 登录时，系统会自动创建其 OAuth 声明中存在但系统尚未建立的群组。默认为 `false`。设为 `false` 时，仅管理用户在*现有* Open WebUI 群组中的成员资格。
+1. `OAUTH_GROUP_DEFAULT_SHARE` - 控制通过即时（JIT）创建机制生成的群组的默认共享权限。默认为 `true`（任何人都可以向该组共享）。设置为 `members` 时，仅组成员可以向该组共享。设置为 `false` 时，完全禁用向该组共享。仅在启用 `ENABLE_OAUTH_GROUP_CREATION` 时适用。
 
 :::warning
 
 严格用户组同步
 当 `ENABLE_OAUTH_GROUP_MANAGEMENT` 设置为 `true` 时，用户在 Open WebUI 中的用户组成员资格将在每次登录时**严格同步**为 OAuth claims 中收到的用户组。
 
-*   用户将被**添加**到与其 OAuth claims 匹配的 Open WebUI 用户组。
-*   用户将从任何在该登录会话的 OAuth claims 中**不存在**的 Open WebUI 用户组（包括在 Open WebUI 内手动创建或分配的用户组）中**移除**。只有在 claim 存在且非空时才会发生移除和添加。claim 缺失或为空时，成员资格保持不变；与 [`OAUTH_BLOCKED_GROUPS`](/reference/env-configuration#oauth_blocked_groups) 匹配的用户组永远不会被创建、添加或移除。
+*   用户会被**加入** Open WebUI 中与其 OAuth 声明匹配的群组。
+*   用户会被**移出** Open WebUI 中的任何群组（包括在 Open WebUI 中手动创建或分配的群组），只要该群组**未**列入用户本次登录的 OAuth 声明。仅在声明存在且非空时才会添加或移除成员。群组声明为空或缺失时，成员资格保持不变。系统绝不会创建与 [`OAUTH_BLOCKED_GROUPS`](/reference/env-configuration#oauth_blocked_groups) 匹配的群组，也不会向这些群组加入或移除成员。
 
-确保所有必要的用户组在您的 OAuth 提供商中正确配置，并包含在用户组 claim（`OAUTH_GROUP_CLAIM`）中。
+请在 OAuth 提供商处正确配置所有必需的群组，并将它们纳入群组声明（`OAUTH_GROUPS_CLAIM`）。
 
 :::
 
 :::warning
 
 管理员用户
-管理员用户的用户组成员资格同样会像其他用户一样被 OAuth 用户组管理更新。不存在角色豁免。
+OAuth 群组管理会像处理普通用户一样更新管理员的群组成员资格。管理员遵循相同的群组同步规则。
 
 :::
 
@@ -328,15 +320,15 @@ Microsoft Entra ID 中无需额外配置。`offline_access` scope 对于具有�
 
 #### OAuth 用户组同步会改变什么 {#what-oauth-group-sync-changes}
 
-启用 **Group Mapping**（`ENABLE_OAUTH_GROUP_MANAGEMENT`）后，同步会在每次通过提供商登录时运行（新账户和已有账户都会），也会在每次[令牌交换](#oauth-token-exchange-for-external-applications)时运行。它会把 **Group Claim**（`OAUTH_GROUP_CLAIM`）中的名称与 Open WebUI 的用户组名称进行比较。以单个字符串发送的 claim 会按 [`OAUTH_GROUPS_SEPARATOR`](/reference/env-configuration#oauth_groups_separator)（默认 `;`）拆分。
+启用**群组映射**（`ENABLE_OAUTH_GROUP_MANAGEMENT`）后，新账户和已有账户每次通过提供商登录，或每次执行[令牌交换](#oauth-token-exchange-for-external-applications)时，都会执行同步。同步过程将**群组声明**（`OAUTH_GROUPS_CLAIM`）中的名称与 Open WebUI 的群组名称进行比较。以单个字符串发送的声明按 [`OAUTH_GROUPS_SEPARATOR`](/reference/env-configuration#oauth_groups_separator)（默认为 `;`）拆分。
 
 当 claim 中列出了至少一个用户组时：
 
-- 管理员手动把用户加入的用户组会在该用户下次登录时被移除，除非该组名称出现在 claim 中或与 **已阻止的用户组** 匹配。
-- 为新用户设置的 **默认用户组** 同样会被移除。新用户在首次登录时就会离开该组，除非该组名称出现在 claim 中或与 **已阻止的用户组** 匹配。
+- 如果管理员曾手动将用户加入某个群组，用户下次登录时会被移出该群组，除非群组名称出现在声明中或匹配**排除的群组**。
+- 对新用户的**默认用户组**也适用相同规则。新用户首次登录时会被移出该群组，除非群组名称出现在声明中或匹配**排除的群组**。
 - 启用 **自动创建用户组**（`ENABLE_OAUTH_GROUP_CREATION`）时，claim 中没有同名 Open WebUI 用户组的条目会以默认用户权限创建，并带上说明 `Group '<name>' created automatically via OAuth.`，随后把该用户加入其中。关闭时，这些 claim 条目会被跳过。
 
-**已阻止的用户组**（`OAUTH_BLOCKED_GROUPS`）并不会阻止登录，尽管它在管理面板中的说明写着“禁止登录的提供商用户组”。名称与某个条目匹配的用户组会被同步跳过：它永远不会被创建，用户也永远不会被加入其中或从中移出。在管理面板中填写逗号分隔的列表。每个条目都可以按精确匹配、shell 风格通配符（`*`、`?`）或正则表达式匹配。若要保留管理员手动管理的用户组，请把它的名称加入 **已阻止的用户组**。
+**排除的群组**（`OAUTH_BLOCKED_GROUPS`）仅用于群组同步。同步会跳过名称匹配任一条目的群组。这些群组不会被创建，也不会因此添加或移除成员。在设置中输入用逗号分隔的列表。每个条目可以使用精确匹配、Shell 风格通配符（`*`、`?`）或正则表达式。若要保留管理员手动管理的群组，请将其名称添加到**排除的群组**。
 
 ## 受信任请求头 {#trusted-header}
 
@@ -359,8 +351,6 @@ Open WebUI 能够将身份认证委托给通过 HTTP 请求头传递用户详情
 可选地，您还可以定义 `WEBUI_AUTH_TRUSTED_NAME_HEADER` 来确定使用受信任请求头创建的任何用户的名称。如果用户已存在，则此设置无效。
 如果未设置 `WEBUI_AUTH_TRUSTED_NAME_HEADER`，则将邮箱地址用作用户名。
 
-某人首次请求时创建的账户受唯一邮箱约束的保护，因此对于从未登录过的用户，同时到达的多个请求最终都会解析到同一个账户：在竞争中落败的请求会按邮箱重新读取该账户，而不是失败。此前，这些请求中的每一个都可能各自创建一个账户，从而为同一个人留下重复用户——当页面一次加载多个资源时，首次访问确实可能以这种方式发生。
-
 #### 用户组管理 {#group-management}
 
 您可以使用 `WEBUI_AUTH_TRUSTED_GROUPS_HEADER` 环境变量在 Open WebUI 中同步用户组。将此变量设置为将包含认证用户逗号分隔用户组名称列表的 HTTP 请求头名称。
@@ -370,7 +360,7 @@ Open WebUI 能够将身份认证委托给通过 HTTP 请求头传递用户详情
 - 请求头值必须是逗号分隔的用户组名称列表（例如 `X-User-Groups: admins,editors,users`）。
 - 如果请求头不存在或为空，用户的用户组成员资格将不会更新。
 - 用户将从请求头中未出现的用户组中取消分配。
-- 通过受信任请求头不会自动创建用户组；只会分配 Open WebUI 中已存在的用户组。
+- 此标头只能分配 Open WebUI 中已有的群组。
 
 #### 角色管理 {#role-management}
 
@@ -397,7 +387,7 @@ Open WebUI 能够将身份认证委托给通过 HTTP 请求头传递用户详情
 [Tailscale Serve](https://tailscale.com/kb/1242/tailscale-serve) 允许您在 tailnet 中共享服务，Tailscale 将设置请求头 `Tailscale-User-Login`，其值为请求者的邮箱地址。
 
 以下是一个带有相应 Docker Compose 文件的示例 serve 配置，该配置启动了一个 Tailscale 边车容器，将 Open WebUI 以 `open-webui` 标签和主机名 `open-webui` 暴露给 tailnet，可通过 `https://open-webui.TAILNET_NAME.ts.net` 访问。
-您需要创建一个具有设备写入权限的 OAuth 客户端，作为 `TS_AUTHKEY` 传递给 Tailscale 容器。
+请创建具有设备写入权限的 OAuth 客户端，并将其凭据传入 Tailscale 容器，作为 `TS_AUTHKEY`。
 
 ```json title="tailscale/serve.json"
 {
@@ -456,16 +446,16 @@ volumes:
 :::warning
 
 如果 Tailscale 在与 Open WebUI 相同的网络上下文中运行，则默认情况下用户将能够直接访问 Open WebUI，而无需通过 Serve 代理。
-您需要使用 Tailscale 的 ACL 将访问限制为仅 443 端口。
+请使用 Tailscale 的访问控制列表（ACL），将访问限制为端口 443。
 
 :::
 
 ### Cloudflare Tunnel 与 Cloudflare Access {#cloudflare-tunnel-with-cloudflare-access}
 
-[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/) 可以与 [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) 一起使用，通过 SSO 保护 Open WebUI。
+[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/) 可与 [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) 搭配使用，为 Open WebUI 提供 SSO 保护。
 Cloudflare 对此的文档很少，但 `Cf-Access-Authenticated-User-Email` 会设置为已认证用户的邮箱地址。
 
-以下是一个设置 Cloudflare 边车的 Docker Compose 文件示例。
+以下 Docker Compose 文件示例用于设置 Cloudflare 边车容器。
 配置通过控制台完成。
 从控制台获取隧道 token，将隧道后端设置为 `http://open-webui:8080`，并确保勾选并配置"通过 Access 保护"。
 
@@ -515,7 +505,7 @@ services:
       OAUTH2_PROXY_UPSTREAMS: http://open-webui:8080/
       OAUTH2_PROXY_PROVIDER: google
       OAUTH2_PROXY_CLIENT_ID: REPLACEME_OAUTH_CLIENT_ID
-      OAUTH2_PROXY_CLIENT_SECRET: REPLACEME_OAUTH_CLIENT_ID
+      OAUTH2_PROXY_CLIENT_SECRET: REPLACEME_OAUTH_CLIENT_SECRET
       OAUTH2_PROXY_EMAIL_DOMAINS: REPLACEME_ALLOWED_EMAIL_DOMAINS
       OAUTH2_PROXY_REDIRECT_URL: REPLACEME_OAUTH_CALLBACK_URL
       OAUTH2_PROXY_COOKIE_SECRET: REPLACEME_COOKIE_SECRET

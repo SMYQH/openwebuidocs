@@ -5,10 +5,6 @@ title: "Okta SSO（OIDC）"
 
 # 🔗 Okta OIDC SSO 集成 {#okta-oidc-sso-integration}
 
-:::warning
-本教程由社区贡献，Open WebUI 团队不为本教程提供支持。它仅作为演示，说明如何根据你的具体场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-:::
-
 ## 概述 {#overview}
 
 本文档介绍将 Okta OIDC 单点登录（SSO）与 Open WebUI 集成所需的步骤。同时涵盖基于 Okta 群组成员资格管理 Open WebUI 用户群组的**可选**功能，包括**即时（JIT）群组创建**。按照这些步骤操作后，用户可以使用其 Okta 凭据登录 Open WebUI。如果您选择启用群组同步（`ENABLE_OAUTH_GROUP_MANAGEMENT`），用户在登录时将根据其 Okta 群组自动分配到 Open WebUI 中的相关群组。如果*同时*启用了 JIT 群组创建（`ENABLE_OAUTH_GROUP_CREATION`），Okta 声明中存在但 Open WebUI 中缺失的群组将在登录过程中自动创建。
@@ -111,7 +107,7 @@ OAUTH_CLIENT_SECRET="YOUR_OKTA_CLIENT_SECRET"
 # Or for a specific authorization server: https://<your-okta-domain>/oauth2/<auth-server-id>/.well-known/openid-configuration
 OPENID_PROVIDER_URL="YOUR_OKTA_OIDC_DISCOVERY_URL"
 
-# Name displayed on the login button (e.g., "Login with Okta")
+# Name shown on the login button, which reads "Continue with <name>"
 OAUTH_PROVIDER_NAME="Okta"
 
 # Scopes to request (default is usually sufficient)
@@ -186,7 +182,6 @@ WEBUI_SECRET_KEY="YOUR_UNIQUE_AND_SECURE_SECRET_KEY"
 
 :::
 
-
 ```bash
 ENABLE_LOGIN_FORM="false"
 ```
@@ -194,7 +189,7 @@ ENABLE_LOGIN_FORM="false"
 :::danger
 
 重要前提
-设置 `ENABLE_LOGIN_FORM="false"` 时，**必须**同时设置 `ENABLE_OAUTH_SIGNUP="true"`。如果在未启用 OAuth 注册的情况下禁用登录表单，**用户（包括管理员）将无法登录。** 在禁用标准登录表单之前，请确保至少配置了一个 OAuth 提供商并启用了 `ENABLE_OAUTH_SIGNUP`。
+使用 `ENABLE_LOGIN_FORM="false"` 时，用户只能通过 OAuth 提供商登录。未设置 `ENABLE_OAUTH_SIGNUP="true"` 时，该提供商只能让已有账号登录。新用户无法注册，没有匹配账号的管理员也无法登录。禁用标准登录表单之前，请确保已配置至少一个 OAuth 提供商。
 
 :::
 
@@ -202,16 +197,16 @@ ENABLE_LOGIN_FORM="false"
 
 ## 验证 {#verification}
 
-1.  访问你的 Open WebUI 登录页面，你应该能看到一个标有"Login with Okta"的按钮（或者你为 `OAUTH_PROVIDER_NAME` 设置的任何名称）。
+1.  打开 Open WebUI 登录页。应该会看到“使用 Okta 继续”按钮（“使用”后的名称取自 `OAUTH_PROVIDER_NAME`）。
 2.  点击该按钮，并通过 Okta 登录流程完成身份验证。
 3.  验证成功后，你应该会被重定向回 Open WebUI 并已登录。
-4.  如果 `ENABLE_OAUTH_GROUP_MANAGEMENT` 为 true，请以测试用户身份登录。他们在 Open WebUI 中的群组现在应严格反映其在 Okta 中的当前群组成员资格（任何位于 *不在* Okta 声明中的群组的成员资格将被移除）。如果同时启用了 `ENABLE_OAUTH_GROUP_CREATION`，用户 Okta 声明中存在但此前在 Open WebUI 中并不存在的群组应已自动创建。自 v0.8.11 起，管理员用户的群组也以同样的方式同步。
+4.  如果 `ENABLE_OAUTH_GROUP_MANAGEMENT` 为 true，请以测试用户身份登录。其在 Open WebUI 中的组应与其在 Okta 中的当前组成员关系完全一致（*未*列入 Okta 声明的组成员关系会被移除）。如果 `ENABLE_OAUTH_GROUP_CREATION` 也为 true，则用户的 Okta 声明中存在但 Open WebUI 中此前没有的组，应已自动创建。
 5.  如果遇到问题，请查看 Open WebUI 服务器日志中与 OIDC 或群组相关的错误。
 
 ## 故障排查 {#troubleshooting}
 
 *   **400 Bad Request / 重定向 URI 不匹配：** 仔细检查 Okta 应用程序中的 **Sign-in redirect URI** 是否与 `<your-open-webui-url>/oauth/oidc/callback` 完全一致。
-*   **群组未同步：** 确认 `OAUTH_GROUPS_CLAIM` 环境变量与 Okta ID 令牌设置中配置的声明名称一致。确保用户在群组变更后已退出并重新登录——更新 OIDC 需要重新走一次登录流程。自 v0.8.11 起，管理员群组也会被同步。
+*   **组未同步。**确认 `OAUTH_GROUPS_CLAIM` 环境变量与 Okta ID token 设置中的声明名称一致。组发生变更后，请确保用户退出并重新登录，因为更新 OIDC 需要执行登录流程。
 *   **配置错误：** 查看 Open WebUI 服务器日志中与 OIDC 配置相关的详细错误信息。
 
 *   请参阅官方 [Open WebUI SSO 文档](/features/authentication-access/auth/sso)。

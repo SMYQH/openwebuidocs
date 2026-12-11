@@ -20,14 +20,14 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 **让知识库与事实源自动保持同步。**
 
-[oikb](https://github.com/open-webui/oikb) 是官方配套工具，用于将内容镜像到[知识库](/features/workspace/knowledge)。将其指向本地文件夹、GitHub 仓库、Confluence 空间、S3 存储桶或其余 44 种连接器中的任何一种，它就能让知识库保持最新状态。
+[oikb](https://github.com/open-webui/oikb) 是官方配套工具，用于将内容镜像到[知识库](/features/knowledge/knowledge-bases)。将其指向本地文件夹、GitHub 仓库、Confluence 空间、S3 存储桶或使用其 44 种连接器中的任意一种，它就能让知识库保持最新状态。
 
-与一次性上传（源一旦发生变化就会过时）不同，oikb 执行的是**增量**同步：它将知识库与一个动态源一次性连接，然后通过定时调度、每次推送或按需触发的方式保持其新鲜度。文档仓库、Wiki、存储桶——全都能保持最新，无需专人照看。
+一次性上传在数据源发生变化后就会过时。oikb 执行**增量**同步，只需将知识库与持续更新的数据源关联一次，之后即可定时、随推送或按需保持同步。文档仓库、Wiki 或存储桶均可自动保持最新。
 
-它是一个独立的程序（命令行工具加一个可选的长期运行[守护进程](/ecosystem/knowledge-base-sync/daemon)），并非 Open WebUI 服务器的一部分，但它是为 Open WebUI 构建的，并通过标准 REST API 与其通信。
+这是一个独立程序，由命令行工具和可选的常驻[守护进程](/ecosystem/knowledge-base-sync/daemon)组成。它在 Open WebUI 服务器之外运行，通过标准的 REST API 与其通信。
 
 :::info 需要 Open WebUI 0.9.6+
-oikb 驱动了增量同步端点（`POST /api/v1/knowledge/{id}/sync/diff` 和 `.../sync/cleanup`）。如果服务器版本更旧，则没有可供调用的接口。这些端点的服务器端行为在[知识库 → 同步本地目录](/features/workspace/knowledge#syncing-a-local-directory)中有文档说明。
+oikb 调用增量同步端点（`POST /api/v1/knowledge/{id}/sync/diff` 和 `.../sync/cleanup`）。这些端点的服务器端行为在[知识库 → 同步本地目录](/features/knowledge/knowledge-bases#keep-a-knowledge-base-in-sync-with-a-folder)中有文档说明。
 :::
 
 ---
@@ -98,7 +98,7 @@ pip install oikb[all]      # every optional connector at once
 
 ```bash
 export OPEN_WEBUI_URL=http://localhost:3000
-export OPEN_WEBUI_API_KEY=sk-your-api-key   # Settings → Account → API keys
+export OPEN_WEBUI_API_KEY=sk-your-api-key   # Settings → Profile → API keys
 
 # Sync a local folder into a Knowledge Base
 oikb sync ./docs --kb-id your-kb-id
@@ -110,11 +110,11 @@ oikb sync github:owner/repo --kb-id your-kb-id
 oikb sync ./docs --kb-id your-kb-id --dry-run
 ```
 
-`--kb-id` 是知识库的 ID，即工作区中 URL 的 UUID（`.../knowledge/<kb-id>`）。重复运行相同的命令两次，第二次运行将不执行任何操作：只有内容发生变化的文件才会被处理。
+`--kb-id` 是知识库的 ID，即工作空间中知识库 URL（`.../knowledge/<kb-id>`）里的 UUID。同一命令运行两次时，第二次不会执行更新。只有内容发生变化的文件才会被处理。
 
 ### 同步过程示例 {#what-a-sync-looks-like}
 
-第一次运行上传所有内容；之后的每次运行只传输发生变化的部分：
+首次运行会上传所有文件。之后每次运行都只同步发生变化的文件：
 
 ```console
 $ oikb sync github:acme/handbook --kb-id 8f3a2b1c-...
@@ -124,10 +124,10 @@ $ oikb sync github:acme/handbook --kb-id 8f3a2b1c-...
 Sync complete: 3 added, 1 modified, 2 deleted, 1198 unchanged
 ```
 
-`Diff` 行是服务器对"实际发生了什么变化"的回答：三个新文件、一个修改、两个删除，以及 1,198 个保持原样。
+`Diff` 这一行是服务器对实际变更的汇报：新增三个文件、修改一个、删除两个、1,198 个保持原样。
 
 :::note 访问权限即你的权限
-API 密钥以**你**的用户身份进行身份验证。oikb 只能读取和写入该用户已有权限的知识库。它不是管理员后门，也不会绕过[访问控制](/features/authentication-access/rbac)。
+API 密钥以**你的**用户身份进行身份验证。oikb 只能读写该用户依据[访问控制](/features/authentication-access/rbac)已有权访问的知识库。
 :::
 
 ### 保存凭据 {#saving-credentials}
@@ -151,20 +151,20 @@ oikb config get                    # show what's saved (token is masked)
 ## 增量同步的工作原理 {#how-incremental-sync-works}
 
 1. oikb 扫描源并为每个文件计算 **SHA-256** 校验和。
-2. 它将清单（路径、文件名、校验和与文件大小，**不含**文件内容）发送给 Open WebUI 的 `/sync/diff`。服务器准确返回**新增**、**修改**和**删除**的文件，以及需要创建或移除的目录。此调用是只读的，不会更改知识库。
-3. oikb 删除过时的文件（以及现在为空的目录），创建缺失的目录，然后仅上传**新增**和**修改**的文件，每个文件都带有其哈希标签，以便服务器跳过重新哈希。在服务器端，除非设置了 `ENABLE_KNOWLEDGE_FILE_RETENTION=true`、该文件仍被关联到另一个知识库，或者该键的用户既不是文件所有者也不是管理员，否则清理过程还会删除过时文件的记录和已存储的字节。在 0.9.6 之前上传的文件没有存储校验和，因此会在首次同步时被报告为已修改——它会被替换一次，之后就不再变化。
+2. 将清单（路径、文件名、校验和和大小，**不包含**文件内容）发送至 Open WebUI 的 `/sync/diff`。该接口会明确返回**新增**、**修改**和**删除**的文件，以及要创建或移除的目录。此调用只读取数据，不会更改知识库。
+3. oikb 删除过时文件及已空的目录，创建缺失的目录，然后仅上传**新增**和**修改**的文件。每个文件都附带其哈希值，服务器无需再次计算。服务器清理时也会删除过时文件的记录及存储数据，但下列情况除外：`ENABLE_KNOWLEDGE_FILE_RETENTION=true`、其他知识库仍关联该文件，或密钥所属用户既不是文件所有者也不是管理员。
 
-由于差异比较基于内容哈希，未发生变化的仓库几乎可以立即重新同步：没有内容被重新上传、重新提取或重新嵌入，因此频繁运行没有成本。只有真正的变更才会产生工作。
+差异以内容哈希为准，因此重新同步未发生变化的仓库几乎瞬间完成。文件无需重复上传、提取或嵌入，频繁运行不会增加这些开销。只有实际变更才会触发处理。
 
 上传期间的临时服务器错误（HTTP 5xx）会以指数退避方式重试最多三次。默认情况下上传按顺序执行；对于大型同步，传递 `--concurrency N`（或在每个条目中设置 `concurrency:`）可并行上传 N 个文件。
 
-对应的服务器端行为以及为你自己的脚本公开的相同两个端点在[知识库 → 同步本地目录](/features/workspace/knowledge#syncing-a-local-directory)和[知识库 → API 访问](/features/workspace/knowledge#api-access)中有文档说明。oikb 是经过维护的客户端，实现了完整的同步循环，并在其基础上增加了调度、webhook 和 44 种连接器。
+对应的服务器端行为以及为你自己的脚本公开的相同两个端点在[知识库 → 同步本地目录](/features/knowledge/knowledge-bases#keep-a-knowledge-base-in-sync-with-a-folder)和[知识库 → API 访问](/reference/api/files-and-knowledge)中有文档说明。oikb 是经过维护的客户端，实现了完整的同步循环，并在其基础上增加了调度、webhook 和 44 种连接器。
 
 ---
 
 ## 来源与连接器 {#sources-and-connectors}
 
-**来源**可以是本地路径，也可以是 `scheme:target` 格式的字符串。oikb 将 scheme 解析为对应的连接器，拉取文件并将其同步到知识库。凭据永远不会写入来源字符串或 `.oikb.yaml` 中；每个连接器从**环境变量**中读取凭据，因此密钥不会出现在你的配置中（配合 [`${VAR}` 插值](/ecosystem/knowledge-base-sync/daemon#the-oikbyaml-config-file)使用，可使配置文件可提交）。
+**数据源**可以是本地路径或 `scheme:target` 字符串。oikb 根据协议选择连接器，拉取文件并将其同步到知识库。凭据不会写入数据源字符串或 `.oikb.yaml`。连接器均从**环境变量**读取凭据，避免在配置中保存密钥。配合[`${VAR}` 插值](/ecosystem/knowledge-base-sync/daemon#the-oikbyaml-config-file)，可安全提交配置文件。
 
 在下表中，`[brackets]` 表示来源字符串中的可选部分。
 
@@ -173,41 +173,41 @@ oikb config get                    # show what's saved (token is masked)
 | **本地** | 本地目录 | `./path`（任意文件系统路径） | 无 |
 | **代码** | GitHub | `github:owner/repo` | `GITHUB_TOKEN`（私有仓库） |
 | | GitLab | `gitlab:owner/repo` | `GITLAB_TOKEN`、`GITLAB_URL`（自托管） |
-| | Bitbucket | `bitbucket:owner/repo` | `BITBUCKET_USER`、`BITBUCKET_APP_PASSWORD` |
+| | Bitbucket | `bitbucket:owner/repo` | `BITBUCKET_USER`, `BITBUCKET_APP_PASSWORD` |
 | **云存储** | Amazon S3 | `s3://bucket/prefix` | 标准 AWS 凭据链（boto3） |
 | | Google Cloud Storage | `gs://bucket/prefix` | `GOOGLE_APPLICATION_CREDENTIALS` |
 | | Azure Blob | `az://container/prefix` | `AZURE_STORAGE_CONNECTION_STRING` |
-| | Cloudflare R2 | `r2://bucket/prefix` | `R2_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY` |
+| | Cloudflare R2 | `r2://bucket/prefix` | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` |
 | | Oracle Cloud | `oci://bucket/prefix` | `OCI_NAMESPACE` + OCI SDK 配置 |
 | | Dropbox | `dropbox:/path` | `DROPBOX_TOKEN` |
 | | Google Drive | `gdrive:folder_id` | `GOOGLE_APPLICATION_CREDENTIALS` |
 | | SharePoint | `sharepoint:site[/library]` | `SHAREPOINT_TENANT_ID`、`SHAREPOINT_CLIENT_ID` 和 `SHAREPOINT_CLIENT_SECRET` **或** `SHAREPOINT_CERTIFICATE_PATH` |
-| | Egnyte | `egnyte:/path` | `EGNYTE_DOMAIN`、`EGNYTE_TOKEN` |
+| | Egnyte | `egnyte:/path` | `EGNYTE_DOMAIN`, `EGNYTE_TOKEN` |
 | **Wiki 与知识库** | Confluence | `confluence:SPACE` | `CONFLUENCE_URL`、`CONFLUENCE_USER`、`CONFLUENCE_TOKEN` |
 | | Notion | `notion:root_id` | `NOTION_TOKEN` |
-| | BookStack | `bookstack:` | `BOOKSTACK_URL`、`BOOKSTACK_TOKEN_ID`、`BOOKSTACK_TOKEN_SECRET` |
-| | Discourse | `discourse:[category]` | `DISCOURSE_URL`、`DISCOURSE_API_KEY`、`DISCOURSE_API_USERNAME` |
+| | BookStack | `bookstack:` | `BOOKSTACK_URL`, `BOOKSTACK_TOKEN_ID`, `BOOKSTACK_TOKEN_SECRET` |
+| | Discourse | `discourse:[category]` | `DISCOURSE_URL`, `DISCOURSE_API_KEY`, `DISCOURSE_API_USERNAME` |
 | | GitBook | `gitbook:space_id` | `GITBOOK_TOKEN` |
-| | Guru | `guru:[collection]` | `GURU_USER`、`GURU_TOKEN` |
-| | Outline | `outline:[collection]` | `OUTLINE_URL`、`OUTLINE_TOKEN` |
-| | Slab | `slab:[org]` | `SLAB_ORG`、`SLAB_TOKEN` |
+| | Guru | `guru:[collection]` | `GURU_USER`, `GURU_TOKEN` |
+| | Outline | `outline:[collection]` | `OUTLINE_URL`, `OUTLINE_TOKEN` |
+| | Slab | `slab:[org]` | `SLAB_ORG`, `SLAB_TOKEN` |
 | | Document360 | `document360:project_id` | `DOCUMENT360_TOKEN` |
-| | DokuWiki | `dokuwiki:[namespace]` | `DOKUWIKI_URL`、`DOKUWIKI_USER`、`DOKUWIKI_PASSWORD` |
+| | DokuWiki | `dokuwiki:[namespace]` | `DOKUWIKI_URL`, `DOKUWIKI_USER`, `DOKUWIKI_PASSWORD` |
 | | Google Sites | `gsites:site_id` | `GOOGLE_SITES_TOKEN` |
 | **工单系统** | Jira | `jira:PROJECT` | `JIRA_URL`、`JIRA_USER`、`JIRA_TOKEN` |
 | | Linear | `linear:team_key` | `LINEAR_TOKEN` |
-| | Zendesk | `zendesk:[subdomain]` | `ZENDESK_SUBDOMAIN`、`ZENDESK_USER`、`ZENDESK_TOKEN` |
-| | Freshdesk | `freshdesk:[domain]` | `FRESHDESK_DOMAIN`、`FRESHDESK_TOKEN` |
+| | Zendesk | `zendesk:[subdomain]` | `ZENDESK_SUBDOMAIN`, `ZENDESK_USER`, `ZENDESK_TOKEN` |
+| | Freshdesk | `freshdesk:[domain]` | `FRESHDESK_DOMAIN`, `FRESHDESK_TOKEN` |
 | | Asana | `asana:project_id` | `ASANA_TOKEN` |
 | | ClickUp | `clickup:space_id` | `CLICKUP_TOKEN` |
 | | Airtable | `airtable:base_id[/table]` | `AIRTABLE_TOKEN` |
-| | ServiceNow | `servicenow:[table]` | `SERVICENOW_INSTANCE`、`SERVICENOW_USER`、`SERVICENOW_PASSWORD` |
+| | ServiceNow | `servicenow:[table]` | `SERVICENOW_INSTANCE`, `SERVICENOW_USER`, `SERVICENOW_PASSWORD` |
 | | ProductBoard | `productboard:` | `PRODUCTBOARD_TOKEN` |
 | **消息** | Slack | `slack:channel_id` | `SLACK_TOKEN` |
 | | Discord | `discord:channel_id` | `DISCORD_TOKEN` |
-| | Microsoft Teams | `teams:team_id/channel_id` | `TEAMS_TENANT_ID`、`TEAMS_CLIENT_ID`、`TEAMS_CLIENT_SECRET` |
+| | Microsoft Teams | `teams:team_id/channel_id` | `TEAMS_TENANT_ID`, `TEAMS_CLIENT_ID`, `TEAMS_CLIENT_SECRET` |
 | | Gmail | `gmail:user@example.com` | `GOOGLE_APPLICATION_CREDENTIALS` |
-| | Zulip | `zulip:[stream]` | `ZULIP_URL`、`ZULIP_EMAIL`、`ZULIP_KEY` |
+| | Zulip | `zulip:[stream]` | `ZULIP_URL`, `ZULIP_EMAIL`, `ZULIP_KEY` |
 | **会议** | Gong | `gong:` | `GONG_ACCESS_KEY`、`GONG_ACCESS_KEY_SECRET` |
 | | Fireflies | `fireflies:` | `FIREFLIES_TOKEN` |
 | **销售与 CRM** | Salesforce | `salesforce:` | `SALESFORCE_URL`、`SALESFORCE_TOKEN` |
@@ -218,7 +218,7 @@ oikb config get                    # show what's saved (token is masked)
 一些值得了解的连接器说明：
 
 - **GitHub** 通过 Trees API 读取，因此无需本地克隆。添加 `--branch` 和 `--path`（或在配置中使用 `branch:` / `path:`）来定位特定分支或子目录。
-- **聊天连接器**（Slack、Discord、Teams）按天分割历史记录，从而实现真正的增量同步：过去的日子是不可变的，因此它们的校验和永远不会改变，也永远不会被重新上传。
+- **聊天连接器**（Slack、Discord、Teams）按日划分历史记录，以实现增量同步。过去日期的记录不可变，其校验和不会变化，因而不会重复上传。
 - **Jira** 和 **ServiceNow** 接受来源字符串中的额外选项（查询条件、字段、输出格式、结果限制），例如 `servicenow:incident?query=...&limit=500`。请参阅 [oikb 仓库](https://github.com/open-webui/oikb)了解每个连接器的完整选项。
 
 ---
@@ -238,7 +238,7 @@ sources:
       max-size: 50mb                        # skip anything larger
 ```
 
-`max-size` 支持 `b`、`kb`、`mb`、`gb`。超过大小限制的文件会在差异比较前发出警告并跳过，因此它们永远不会上传。它也可以作为 CLI 标志使用：`oikb sync ./docs --kb-id abc --max-file-size 50mb`。当管理员设置了自己的限制时，Open WebUI 也会强制执行（两者默认都未设置）：大于管理员"最大上传大小"（`RAG_FILE_MAX_SIZE`，单位 MB）的文件会以 HTTP 413 拒绝，扩展名不在"允许的文件扩展名"（`RAG_ALLOWED_FILE_EXTENSIONS`）之内的文件会以 HTTP 400 拒绝，因此在你在此处过滤掉它们之前，这类文件在每次同步时都会失败。
+`max-size` 接受 `b`、`kb`、`mb` 和 `gb`。超出大小限制的文件会在比较前被跳过，并产生警告，因此不会上传。也可使用 CLI 参数 `oikb sync ./docs --kb-id abc --max-file-size 50mb`。管理员在 Open WebUI 中设置的限制也会生效，两项限制默认均未设置。超过管理员设置的最大上传大小（`RAG_FILE_MAX_SIZE`，单位为 MB）的文件会被拒绝，并返回 HTTP 413。扩展名不在允许列表（`RAG_ALLOWED_FILE_EXTENSIONS`）内的文件会被拒绝，并返回 HTTP 400。这些文件在每次同步时都会失败，直至在此处将它们排除。
 
 要将一个来源的不同部分路由到不同的知识库，请使用不同的 `filter.include` 和 `kb-id` 创建单独的条目：
 
@@ -258,7 +258,7 @@ sources:
 
 同步**本地目录**时，oikb 始终跳过隐藏条目（任何以 `.` 开头的）以及内置列表：`.git`、`.svn`、`.hg`、`.DS_Store`、`Thumbs.db`、`__pycache__`、`.pytest_cache`、`node_modules`、`.oikb`、`.env`。
 
-对于项目特定的排除项，请在同步根目录下放置一个 `.oikbignore` 文件。它使用 gitignore 风格的 glob 模式（末尾的 `/` 仅匹配目录，开头的 `/` 锚定到根目录）。暂不支持使用 `!` 进行否定。
+若要设置项目专用的排除项，在同步根目录放置 `.oikbignore` 文件。它使用 gitignore 风格的通配模式（末尾的 `/` 只匹配目录，开头的 `/` 将匹配范围固定在根目录）。
 
 ---
 
@@ -270,7 +270,7 @@ sources:
 oikb watch ./docs --kb-id your-kb-id
 ```
 
-它使用文件系统事件（而非轮询），去抖时间为一秒（通过 `--debounce` 调整），并持续运行直到你按 Ctrl+C 停止。适用于实时笔记文件夹；对于远程或无人值守的场景，请改用[守护进程](/ecosystem/knowledge-base-sync/daemon)。
+它使用文件系统事件而非轮询，默认采用一秒的防抖时间（通过 `--debounce` 调整），持续运行到你按 Ctrl+C 停止。适用于实时更新的笔记文件夹。若需远程或无人值守同步，请使用[守护进程](/ecosystem/knowledge-base-sync/daemon)。
 
 ---
 
@@ -313,7 +313,7 @@ Docker 镜像可以作为一次性命令运行，使其成为[GitHub Actions](/e
 在任何命令后添加 `-q` / `--quiet` 可抑制非错误输出（在脚本中很有用），添加 `-v` / `--verbose` 可查看每个文件的详细信息。
 
 :::warning `oikb reset` 会删除知识库中的所有内容
-`reset` 会删除目标知识库中的所有文件，而不仅仅是 oikb 上传的文件。这是唯一一个有破坏性的命令。确认提示的存在是有原因的。
+`reset` 会移除目标知识库中的所有文件，包括未经 oikb 上传的文件。这是唯一具有破坏性的命令。
 :::
 
 ---
@@ -326,7 +326,7 @@ Docker 镜像可以作为一次性命令运行，使其成为[GitHub Actions](/e
 
 ### 大型个人或家庭文档库 {#a-large-personal-or-family-vault}
 
-数以千计的混合文档（PDF、Markdown、扫描件、记录）存放在一个组织良好的文件夹中。将 oikb 指向该文档库的顶层，它会同步整个树（包括所有子目录）到单个知识库中，这样家庭成员就可以提问，而无需知道答案在哪个子文件夹中。应用内同步在这种规模下表现不佳；oikb 正是为此而构建的。
+在同一个井井有条的文件夹里存放数千份不同类型的文档（PDFs、Markdown、扫描件、档案）。让 oikb 指向档案库的顶层目录，它就会将含全部子目录的目录树同步到单个知识库。家人无需知道答案在哪个子目录，就能直接提问。应用内同步难以处理这种规模，oikb 可以胜任。
 
 ### 来自 Wiki 的公司手册 {#company-handbook-from-the-wiki}
 
@@ -334,33 +334,31 @@ Docker 镜像可以作为一次性命令运行，使其成为[GitHub Actions](/e
 
 ### 来自工单的支持知识 {#support-knowledge-from-tickets}
 
-将已解决的 Zendesk 或 Jira 工单同步到知识库中，这样分类模型可以查找类似问题之前是如何处理的，基于你自己的历史数据而非通用训练数据。
+将已解决的 Zendesk 或 Jira 工单同步到知识库，以自己的历史记录为数据源，让负责分诊的模型找出过去处理类似问题的方式。
 
 ### 代码感知助手 {#code-aware-assistant}
 
-使用过滤器将一个仓库拆分为两个知识库：`docs/**` 下的文档放入"文档"知识库，`src/**` 下的源代码放入"代码"知识库。根据需要附加相应的知识库，两者都通过单个配置保持同步。
+通过过滤器将同一仓库同步到两个知识库：`docs/**` 下的文档归入“Docs”，`src/**` 下的源代码归入“Code”。根据模型所需挂载相应知识库，两者均由同一份配置保持同步。
 
 ---
 
 ## 限制 {#limitations}
 
-### 需要 Open WebUI 0.9.6+ {#requires-open-webui-096}
-
 ### 守护进程以单进程运行 {#the-daemon-runs-as-one-process}
 
-定时调度和每个知识库的锁位于单个进程中，因此[守护进程](/ecosystem/knowledge-base-sync/daemon#deployment)应以一个副本的形式运行。要覆盖更多来源，请在一个守护进程中添加条目，而不是运行多个副本。
+调度和各知识库的锁都在同一进程中，因此[守护进程](/ecosystem/knowledge-base-sync/daemon#deployment)应以单副本运行。要涵盖更多数据源，可在该守护进程中添加条目。
 
 ### 索引仍在服务端进行 {#indexing-still-happens-server-side}
 
-oikb 上传很快，但 Open WebUI 会异步提取和嵌入每个新文件。上传在文件被存储后立即返回；提取、嵌入以及到知识库的关联都在后台任务中完成，`GET /api/v1/files/{id}/process/status` 会报告文件何时处于 `completed` 或 `failed` 状态。在此之前，它不会出现在知识库的文件列表中。
+oikb 上传文件很快，但 Open WebUI 会异步提取并嵌入每个新文件。文件存储后，上传请求立即返回。提取、嵌入和关联到知识库的操作均在后台任务中完成，`GET /api/v1/files/{id}/process/status` 会报告文件何时处于 `completed` 或 `failed` 状态。完成处理前，文件不会出现在知识库列表中。
 
 ---
 
 ## 故障排除 {#troubleshooting}
 
-**`Connection refused` 或 `401 Unauthorized`**：URL 或密钥错误或未设置。使用 `oikb config get` 检查，或运行 `echo $OPEN_WEBUI_URL` 和 `echo $OPEN_WEBUI_API_KEY`。密钥必须是有效的 Open WebUI API 密钥（设置 → 账户）。API 密钥默认关闭：必须由管理员启用（`ENABLE_API_KEYS`），并且非管理员用户还需要 API Keys 权限，否则账户页面不会显示 API 密钥分区。
+**`Connection refused` 或 `401 Unauthorized`**：URL 或密钥缺失或不正确。使用 `oikb config get`，或使用 `echo $OPEN_WEBUI_URL` 和 `echo $OPEN_WEBUI_API_KEY` 检查。密钥必须是有效的 Open WebUI API 密钥（设置 → 个人资料）。API 密钥默认关闭，需由管理员启用（`ENABLE_API_KEYS`）。非管理员用户还需要 API 密钥权限，否则个人资料页不会显示 API 密钥区块。
 
-**`403 Forbidden`**：密钥有效，但服务器上禁用了 API 密钥、你的用户缺少 API Keys 权限、端点限制已开启（`ENABLE_API_KEYS_ENDPOINT_RESTRICTIONS`）且 `API_KEYS_ALLOWED_ENDPOINTS` 未包含 `/api/v1/knowledge` 和 `/api/v1/files`，或者你的用户对目标知识库没有写权限。
+**`403 Forbidden`**：密钥有效，但受到以下某一条件限制。服务器未启用 API 密钥。当前用户缺少 API 密钥权限。已开启端点限制（`ENABLE_API_KEYS_ENDPOINT_RESTRICTIONS`），且 `API_KEYS_ALLOWED_ENDPOINTS` 未列出 `/api/v1/knowledge` 和 `/api/v1/files`。也可能是当前用户无权写入目标知识库。
 
 **`No source specified and no .oikb.yaml found`**：你运行了 `oikb sync` 但未指定来源，且当前目录中没有 `.oikb.yaml`。请传递一个来源（`oikb sync ./docs --kb-id ...`）或使用 `oikb init` 创建配置文件。
 
@@ -375,5 +373,5 @@ oikb 上传很快，但 Open WebUI 会异步提取和嵌入每个新文件。上
 ## 另请参阅 {#see-also}
 
 - **[运行守护进程 →](/ecosystem/knowledge-base-sync/daemon)**：定时同步、webhook、HTTP API、可观测性、部署以及让模型触发同步。
-- **[知识库](/features/workspace/knowledge)**：oikb 所对接的知识库功能，包括服务端[同步端点](/features/workspace/knowledge#api-access)。
-- **[OpenAPI / MCP 工具服务器](/features/extensibility/mcp)**：守护进程如何作为模型可调用的工具接入。
+- **[知识库](/features/knowledge/knowledge-bases)**：oikb 所对接的知识库功能，包括服务端[同步端点](/reference/api/files-and-knowledge)。
+- **[OpenAPI / MCP 工具服务器](/features/tools/mcp)**：守护进程如何作为模型可调用的工具接入。

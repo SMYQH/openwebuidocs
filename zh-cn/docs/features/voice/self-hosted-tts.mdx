@@ -1,0 +1,20 @@
+---
+title: "自托管文字转语音"
+sidebar_position: 6
+---
+
+import Anchor from '@site/src/components/Anchor';
+
+# 自托管文字转语音 {#self-hosted-text-to-speech}
+
+任何支持 TTS 且实现 OpenAI Speech API（`/v1/audio/speech`）的服务器都可使用。启动服务器，在 **设置 > 音频**（管理员区域）中将 **文字转语音引擎**设为 **OpenAI**（只使用其协议，无需 OpenAI 账号），按下表填写相应字段值并点击 **保存**。**API 基础 URL** 是 Open WebUI 后端可访问的地址。同一 Docker 网络内使用容器名称；`host.docker.internal` 用于 Docker Desktop；Linux 上使用宿主机 IP。请勿使用 `localhost`，参阅 [网络检查](/troubleshooting/feature-not-working#text-to-speech-tts-issues)。
+
+| 服务器 | 适用场景 | 运行方式 | API 基础 URL | API 密钥 | TTS 音色 | TTS 模型 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <Anchor id="openai-edge-tts" />[openai-edge-tts](https://github.com/travisvn/openai-edge-tts) | 免费使用 Microsoft Edge 多语言神经语音，资源开销极低 | `docker run -d -p 5050:5050 -e API_KEY=your_api_key_here travisvn/openai-edge-tts:latest` | `http://openai-edge-tts:5050/v1` | `your_api_key_here`（服务器的 `API_KEY`） | Edge 音色，例如 `en-US-AvaNeural`，也可填写 OpenAI 的音色名称 | `tts-1` 或 `tts-1-hd` | 使用 CPU。需要联网，语音由 Microsoft 提供。朗读前会去除 Markdown（设为 `REMOVE_FILTER=True` 可保留）。`REQUIRE_API_KEY=False` 可关闭密钥检查。参阅 [音色示例](https://tts.travisvn.com)。 |
+| <Anchor id="kokoro-fastapi" />[Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) | Kokoro-82M 提供自然的本地音色，支持音色混合 | GPU：`docker run -d --gpus all -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-gpu`；CPU：`ghcr.io/remsky/kokoro-fastapi-cpu` | `http://kokoro-fastapi:8880/v1` | `not-needed` | `af_bella` 或 `af_bella+af_sky` 等混合音色 | `kokoro` | 使用 NVIDIA GPU（CUDA 12.8 和 NVIDIA Container Toolkit）或 CPU。Web 界面位于 `:8880/web`，健康检查位于 `:8880/health`。 |
+| <Anchor id="kokoro-web" />[Kokoro Web](https://github.com/eduardolat/kokoro-web) | 在 Kokoro-82M 中使用 CPU，通过小型量化模型支持 8 种语言 | `docker run -d -p 3000:3000 -e KW_SECRET_API_KEY=your-api-key -v ./kokoro-cache:/kokoro/cache ghcr.io/eduardolat/kokoro-web:latest` | `http://kokoro-web:3000/api/v1`（留意 `/api/v1`） | 你的 `KW_SECRET_API_KEY` | `af_heart`，或来自 [浏览器演示](https://voice-generator.pages.dev)的音色配方 | `model_q8f16`（86 MB，推荐） | 更大的模型以速度换取质量，最大为 `model`（326 MB，fp32）。语言：`en-us`、`en-gb`、`ja`、`cmn`、`es-419`、`hi`、`it`、`pt-br`。 |
+| <Anchor id="chatterbox" />[Chatterbox TTS API](https://github.com/travisvn/chatterbox-tts-api) | 根据约 10 秒的音频克隆音色 | 克隆仓库，执行 `cp .env.example.docker .env`，再执行 `docker compose -f docker/docker-compose.yml --profile frontend up -d`（GPU：`docker-compose.uv.gpu.yml`，CPU：`docker-compose.cpu.yml`） | `http://chatterbox-tts-api:4123/v1` | `none` | 在前端 `:4321` 克隆的音色 | `tts-1` 或 `tts-1-hd` | 建议使用 GPU，RAM 至少 4 GB（建议 8 GB 以上）。将 **回复分段**设为 **段落**。首次请求需要加载模型，速度较慢。输出包含水印。 |
+| <Anchor id="openedai-speech" />[openedai-speech](https://github.com/matatonic/openedai-speech) | 完全离线的语音合成和自定义音色 | GPU：`docker run -d --gpus=all -p 8000:8000 -v voices:/app/voices -v config:/app/config ghcr.io/matatonic/openedai-speech`；仅使用 CPU：`...openedai-speech-min` | `http://openedai-speech:8000/v1` | 任何非空值，例如 `sk-111111111` | `alloy`、`echo`、`echo-alt`、`fable`、`onyx`、`nova`、`shimmer` 或自定义音色 | `tts-1`（Piper，在 CPU 上运行较快）或 `tts-1-hd`（XTTS v2，NVIDIA GPU，显存约 4 GB） | `-min` 镜像小于 1 GB，适用于 CPU、ARM64 和 Apple silicon。AMD 使用 `openedai-speech-rocm`，并设置 `USE_ROCM=1`。音色保存在配置卷的 `voice_to_speaker.yaml` 中。 |
+
+Open WebUI 会向服务器请求音色和模型。如果服务器没有返回数据，字段会建议 OpenAI 的名称（`alloy`、`tts-1`），此时请手动输入表中对应行的值。可直接测试服务器以排除网络问题：`curl -X POST http://localhost:5050/v1/audio/speech -H "Content-Type: application/json" -H "Authorization: Bearer your_api_key_here" -d '{"input": "Hello", "voice": "alloy"}' --output test.mp3`。

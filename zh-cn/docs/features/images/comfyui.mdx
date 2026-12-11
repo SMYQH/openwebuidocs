@@ -1,0 +1,115 @@
+---
+title: "ComfyUI"
+sidebar_position: 4
+---
+
+# ComfyUI {#comfyui}
+
+在聊天中运行自己的 [ComfyUI](https://github.com/comfyanonymous/ComfyUI) 工作流。一个 ComfyUI 连接包含一个图片生成工作流和一个图片编辑工作流，两者均从 ComfyUI 导出为 API 格式。指定 Open WebUI 应向哪些节点输入提示词、尺寸、模型等参数，其余参数沿用工作流中保存的值。
+
+## 确保 ComfyUI 可访问 {#make-comfyui-reachable}
+
+启动 ComfyUI 时加上 `--listen`，让它绑定到 `0.0.0.0` 并接受其他机器的连接。然后可通过 `http://<your_comfyui_ip>:8188` 访问界面。
+
+![ComfyUI 服务器的启动命令，突出显示了 --listen 选项](/images/image-generation-and-editing/comfyui-listen-flag.png)
+
+如果 Open WebUI 运行在 Docker 中，ComfyUI 运行在宿主机上，容器可通过 `http://host.docker.internal:8188/` 访问。
+
+- 如果在 Linux 上没有安装 Docker Desktop，请将 `--add-host=host.docker.internal:host-gateway` 添加到 `docker run` 命令中，以启动 Open WebUI。
+- 如果宿主机启用了 UFW 等防火墙，请放行该端口：`sudo ufw allow 8188/tcp`。
+- Open WebUI 还会在同一地址上建立 WebSocket 连接，访问 `/ws`。因此，ComfyUI 前端的代理必须转发 WebSocket 升级请求。
+
+## 导出工作流（API 格式） {#export-a-workflow-in-api-format}
+
+1. 在 ComfyUI 中点击左上角的 ComfyUI 标志，打开 **设置**，开启 **开发模式**（“启用开发模式选项，包括保存 API 格式等”）。
+
+    ![ComfyUI 设置界面，突出显示了开发模式开关](/images/image-generation-and-editing/comfyui-dev-mode.png)
+
+2. 加载所需的工作流。点击 ComfyUI 标志，打开 **文件**菜单，再点击 **导出（API）**。为文件命名并下载。
+
+    ![导出（API）选项，位于 ComfyUI 的文件菜单中](/images/image-generation-and-editing/comfyui-save-api-format.png)
+
+Open WebUI 会从工作流的 **Save Image**、**Save Image (Advanced)**、**Save Animated WEBP**、**Save Animated PNG**和 **Preview Image** 节点返回图片。动画图片在聊天中仍会播放。
+
+## 添加连接 {#add-the-connection}
+
+1. 打开 **设置 > 图片和视频**（管理员区域），开启 **图片生成**。若要上传编辑工作流，请同时开启 **图片编辑**。
+2. 添加连接，将 **连接类型**设为 **ComfyUI**，填写 **URL**（你的 ComfyUI 服务器地址）。点击 **验证连接**后应显示成功消息。如果 ComfyUI 要求 API 密钥，请填写密钥。
+3. 在 **生成工作流**下点击 **上传**，选择导出的 JSON。在 **编辑工作流**下上传以同样方式导出的编辑工作流。上传生成工作流后，即可启用 **生成**（位于 **能力**下）。上传编辑工作流后，即可启用 **编辑**。
+4. [映射工作流节点](#map-the-workflow-nodes)。
+5. 将 **模型 ID**留空以使用工作流指定的模型，或添加模型名称以供用户选择。完成节点映射后再次点击 **验证连接**。建议的模型名称来自映射为 **模型**的节点，取自该节点第一个名称包含 `_name` 的输入，例如 `ckpt_name` 或 `unet_name`。未映射模型节点时，建议来自 **加载检查点**（`CheckpointLoaderSimple`）的检查点列表。
+6. 可选设 **图片尺寸**、**编辑图片尺寸**和 **步数**，它们位于 **高级**下。如果没有设置 **图片尺寸**，ComfyUI 会收到 512x512。
+7. 点击 **访问权限**，选择哪些用户可以使用此连接，然后点击 **保存**。
+
+![在聊天中使用 ComfyUI 生成图片](/images/image-generation-and-editing/comfyui-create-image-in-chat.png)
+
+## 映射工作流节点 {#map-the-workflow-nodes}
+
+工作流中的每一行将一个 Open WebUI 值映射到 JSON 中的节点输入：
+
+- **键**（左侧字段）：节点的 `inputs` 块内的输入名称，例如 `text`、`seed` 或 `unet_name`。
+- **节点 ID**（右侧字段）：包含该输入的节点 ID。多个节点需要同一个值时，用逗号分隔，例如 `3` 或 `3, 15, 22`。
+
+两者均可在导出的 JSON 中找到。顶层键为节点 ID，各节点的 `inputs` 块包含对应的输入键。以下 KSampler 示例使用节点 ID `3` 和键 `seed` 映射种子。
+
+```json
+"3": {
+  "inputs": {
+    "seed": 42,
+    "steps": 20,
+    "cfg": 8.0,
+    "sampler_name": "euler",
+    "scheduler": "normal",
+    "denoise": 1.0
+  },
+  "class_type": "KSampler"
+}
+```
+
+| 字段 | 默认键 | 生成 | 编辑 | 接收的值 |
+| --- | --- | --- | --- | --- |
+| **提示词** | `text`（生成），`prompt`（编辑） | 必填 | 必填 | 聊天中的提示词 |
+| **图片** | `image` | | 必填 | 要编辑的图片，上传至 ComfyUI |
+| **模型** | `ckpt_name`（生成），`unet_name`（编辑） | 可选 | 可选 | 聊天中选择的模型。模型 ID 留空时不发送 |
+| **宽度**、**高度** | `width`、`height` | 可选 | 可选 | 图片尺寸 |
+| **步数** | `steps` | 可选 | | **步数**，来自 **高级**设置 |
+| **种子** | `seed` | 可选 | | 每次请求使用新的随机种子 |
+
+如果节点使用不同的输入名称，请改用相应的键。键名取决于节点类型，同一行在不同工作流中可能使用不同的键。
+
+- **模型**：`ckpt_name` 用于 **Load Checkpoint**（`CheckpointLoaderSimple`）节点，该节点从 `models/checkpoints` 加载完整检查点。`unet_name` 用于 **Load Diffusion Model**（`UNETLoader`）节点，从 `models/diffusion_models` 加载模型，Flux 和 Qwen-Image 工作流即采用这种方式。
+- **提示词**：`text` 用于 `CLIPTextEncode` 节点。`TextEncodeQwenImageEdit` 等文本编码器使用 `prompt`。
+- **种子**：某些采样器使用 `noise_seed`。
+
+Flux 等部分工作流需要在一行中填写多个节点 ID。编辑多张输入图片时，在 **图片**一行中为每张图片填写一个 Load Image 节点 ID。图片按顺序逐一分配，超出节点 ID 数量的图片会被丢弃。
+
+## 示例：Qwen-Image {#example-qwen-image}
+
+Qwen-Image 使用 **Load Diffusion Model**加载扩散模型，因此两个工作流的 **模型**键都是 `unet_name`。请将生成工作流中原来的 `ckpt_name` 改为该键。
+
+| 文件 | 文件夹 | 生成 | 编辑 |
+| --- | --- | --- | --- |
+| 扩散模型 | `ComfyUI/models/diffusion_models/` | [qwen_image_fp8_e4m3fn.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/diffusion_models/qwen_image_fp8_e4m3fn.safetensors) | [qwen_image_edit_fp8_e4m3fn.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/resolve/main/split_files/diffusion_models/qwen_image_edit_fp8_e4m3fn.safetensors) |
+| 文本编码器 | `ComfyUI/models/text_encoders/` | [qwen_2.5_vl_7b_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors) | 同一文件 |
+| VAE | `ComfyUI/models/vae/` | [qwen_image_vae.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors) | 同一文件 |
+
+| 字段 | 生成 | 编辑 |
+| --- | --- | --- |
+| **提示词** | 提示词节点的键（`text`，用于 `CLIPTextEncode`） | `prompt`，用于文本编码器节点 |
+| **模型** | `unet_name`，用于 Load Diffusion Model 节点 | `unet_name`，用于 Load Diffusion Model 节点 |
+| **图片** | | `image`，用于 Load Image 节点 |
+
+![在聊天中使用 ComfyUI 编辑图片](/images/image-generation-and-editing/comfyui-edit-image-in-chat.png)
+
+## 排查 ComfyUI 错误 {#fix-comfyui-errors}
+
+| 错误 | 原因 | 解决方法 |
+| --- | --- | --- |
+| `Value not in list: ckpt_name: 'xyz.safetensors'` | 节点 ID 正确，但节点类型无法加载所发送的模型，例如将扩散模型发给检查点加载器。 | 在生成和编辑工作流中分别检查模型一行指向的节点，并在 **模型 ID**中使用与节点匹配的模型名称。 |
+| `Missing input <key>` | 工作流需要某项尚未设置的输入，例如 `cfg` 或 `sampler_name`。 | 在工作流中为该输入保存一个值，或将该键映射到正确的节点 ID。 |
+
+如果 ComfyUI 卡住，请查看日志，并与导出的 JSON 核对键和节点 ID。
+
+## 使用 SwarmUI {#use-swarmui}
+
+SwarmUI 以 ComfyUI 为后端。设置 SwarmUI 以允许局域网访问，然后添加 ComfyUI 连接，填写 URL `http://<your_swarmui_address>:7801/ComfyBackendDirect`。其余步骤与上文相同。

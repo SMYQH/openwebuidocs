@@ -12,14 +12,6 @@ Open WebUI 可以轻松连接 **OpenAI** 和 **Azure OpenAI**。本指南介绍�
 
 ---
 
-## 重要：我们支持的是协议，而不是厂商私有实现 {#important-protocols-not-providers}
-
-Open WebUI 是一个**以协议为中心**的平台。虽然我们为 OpenAI 模型提供了一流支持，但本质上主要还是通过 **OpenAI 聊天补全 API 协议**来实现。
-
-我们专注于数十家提供商共用的通用标准，并支持 **[Open Responses](https://www.openresponses.org/)** 等新兴标准。详细说明见**[有关协议支持的常见问题](/faq#q-why-doesnt-open-webui-natively-support-provider-xs-proprietary-api)**。
-
----
-
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -35,14 +27,13 @@ import TabItem from '@theme/TabItem';
 当 Open WebUI 已经运行后：
 
 1. 在管理员区域打开**设置 > 连接**。
-2. 找到**管理 OpenAI API 连接**列表。
-3. 点击旁边的**添加连接**。
+2. 点击 **+**，选择 **OpenAI 兼容（Chat Completions）**。
 
 <Tabs>
   <TabItem value="standard" label="OpenAI" default>
 
   *   **Connection Type**：External
-  *   **URL**：`https://api.openai.com/v1`
+  *   **URL**: `https://api.openai.com/v1`
   *   **API Key**：你的密钥（以 `sk-...` 开头）
 
   </TabItem>
@@ -54,7 +45,7 @@ import TabItem from '@theme/TabItem';
   2. **URL**：你的 Azure 端点（例如 `https://my-resource.openai.azure.com`）。
   3. **API Version**：例如 `2024-02-15-preview`。
   4. **API Key**：你的 Azure API Key。
-  5. **Model IDs (Deployments)**：你**必须**在此填写具体的 Deployment Name（例如 `my-gpt4-deployment`）。
+  5.  **模型 ID**：此处**必须**添加具体的部署名称（例如 `my-gpt4-deployment`）。
 
   </TabItem>
 </Tabs>
@@ -62,11 +53,12 @@ import TabItem from '@theme/TabItem';
 ### 高级配置 {#advanced-configuration}
 
 *   **Model IDs**（位于 **Advanced** 下）：
-    *   *默认（留空）*：自动检测提供商中的全部可用模型。
+    *   *默认（留空）*：自动识别提供商列出的模型。对于 `api.openai.com`，会排除 DALL-E、TTS、Whisper、嵌入、babbage 和 davinci 等模型。
     *   *填写后*：将替换拉取到的列表。Open WebUI 不再为该连接调用提供商的 `/models`，而是只列出你输入的 ID，因此提供商报告的名称、大小和加载状态都不再有。可以用它隐藏较旧或昂贵的模型，或者为提供商并未列出的模型命名。
-    *   *每个 ID 单独添加*：输入内容的前后空格会被去除；无法添加重复 ID，界面会提示 **Model ID is already added**。如果连接中已保存的列表含有重复 ID，重新打开连接时每个 ID 只会保留一项，保存时会写回去重后的列表。
+    *   *每个 ID 添加一次*：输入内容前后的空格会被移除。重复添加已有 ID 时，会显示 **Model ID is already added** 并拒绝添加。
+
 *   **Prefix ID**：
-    *   如果你连接了多个提供商，而它们存在同名模型（例如两个提供商都提供 `qwen3.6`），可在这里加上前缀（如 `groq`）以作区分。Open WebUI 会用点号把前缀和模型 ID 连接起来，模型显示为 `groq.qwen3.6`，并在请求发往上游之前再次去掉前缀。写成 `groq/` 的前缀会得到 `groq/.qwen3.6`。不加前缀时，Open WebUI 每个 ID 只保留一个模型：当两个连接返回相同 ID 时，它只列出列表中位置靠前的那个连接所提供的副本，并在不给出警告的情况下丢弃另一个。
+    *   如果你连接的多个提供商有同名模型（例如两个提供商都提供 `qwen3.6`），请在此添加前缀（如 `groq`）加以区分。Open WebUI 用点号连接前缀和模型 ID，显示为 `groq.qwen3.6`，在向上游发送请求前再移除前缀。没有前缀时，Open WebUI 为每个 ID 保留一个模型。如果两个连接返回相同的 ID，只列出位置更靠前的连接返回的模型，并丢弃另一个。
 
 *   **Provider**：
     *   告诉 Open WebUI 该 URL 对应的服务器类型，以启用 Azure 路由、本地模型管理或 Anthropic 请求透传等功能。使用 OpenAI 时请保留 **Default**。参见[提供商设置](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible#the-provider-setting)。
@@ -84,7 +76,7 @@ import TabItem from '@theme/TabItem';
 AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST=15
 ```
 
-如果你保存了一个不可达 URL，导致界面卡住，请参见 [模型列表加载问题](/troubleshooting/connection-error#model-list-loading-issues-slow-ui--unreachable-endpoints) 故障排查页面。
+如果你保存了一个不可达 URL，导致界面卡住，请参见 [模型列表加载问题](/troubleshooting/models-unreachable#model-list-loading-issues-slow-ui--unreachable-endpoints) 故障排查页面。
 
 :::
 

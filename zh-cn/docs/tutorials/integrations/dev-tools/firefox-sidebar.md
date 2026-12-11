@@ -7,15 +7,9 @@ title: "Firefox 侧栏"
 
 # 在 Mozilla Firefox 中将 Open WebUI 集成为本地 AI 浏览器助手 {#integrating-open-webui-as-a-local-ai-chatbot-browser-assistant-in-mozilla-firefox}
 
-:::warning
-
-本教程由社区贡献，不属于 Open WebUI 团队官方支持范围。内容仅用于演示如何根据你的特定场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-
-:::
-
 ## 前置条件 {#prerequisites}
 
-在 Firefox 中把 Open WebUI 集成为 AI 聊天机器人助手前，请先确认：
+在将 Open WebUI 集成到 Mozilla Firefox 作为浏览器 AI 聊天助手之前，请确认已具备以下条件：
 
 - 已准备 Open WebUI 实例 URL（本地地址或域名均可）
 - 已安装 Firefox 浏览器
@@ -52,60 +46,7 @@ title: "Firefox 侧栏"
 
 ## Open WebUI URL 参数 {#url-parameters-for-open-webui}
 
-你可以使用以下 URL 参数来自定义 Open WebUI：
-
-### 模型与模型选择 {#models-and-model-selection}
-
-- `models`：为会话指定多个模型（逗号分隔），例如 `/?models=model1,model2`
-- `model`：为会话指定单个模型，例如 `/?model=model1`
-
-### YouTube 转录 {#youtube-transcription}
-
-- `youtube`：提供 YouTube 视频 ID，确认链接后即在聊天中转录该视频（例如 `/?youtube=VIDEO_ID`）
-
-### 网页搜索 {#web-search}
-
-- `web-search`：将此参数设为 `true` 以启用网页搜索（例如 `/?web-search=true`）
-
-### 工具选择 {#tool-selection}
-
-- `tools` 或 `tool-ids`：指定要在聊天中启用的工具 ID 列表（逗号分隔），例如 `/?tools=tool1,tool2` 或 `/?tool-ids=tool1,tool2`
-
-### 通话叠加层 {#call-overlay}
-
-- `call` 或 `voice`：将此参数设为 `true` 即可启动语音模式（确认麦克风授权提示后，例如 `/?call=true`）
-
-### 初始查询 {#initial-query-prompt}
-
-- `q`：把提示词预先填入消息输入框，不会自动发送（例如 `/?q=Hello%20there`）
-
-### 临时聊天会话 {#temporary-chat-sessions}
-
-- `temporary-chat`：将此参数设为 `true` 可标记为临时会话（例如 `/?temporary-chat=true`）
-  - 有关浏览器提取哪些内容以及哪些内容会发往后端，请参见[临时对话中的文档附件](/features/chat-conversations/rag/document-extraction#document-attachments-in-temporary-chats)。
-
-更多 URL 参数及用法请参阅[参数文档](/features/chat-conversations/chat-features/url-params)。
-
-## 其他 about:config 设置 {#additional-aboutconfig-settings}
-
-以下 `about:config` 项可进一步自定义：
-
-- `browser.ml.chat.shortcuts`：启用 AI Chatbot 侧栏自定义快捷键
-- `browser.ml.chat.shortcuts.custom`：启用 AI Chatbot 侧栏自定义按键
-- `browser.ml.chat.shortcuts.longPress`：设置快捷键长按延迟
-- `browser.ml.chat.sidebar`：启用 AI Chatbot 侧栏
-- `browser.ml.checkForMemory`：加载模型前检查可用内存
-- `browser.ml.defaultModelMemoryUsage`：设置模型默认内存占用
-- `browser.ml.enable`：启用 Firefox 机器学习功能
-- `browser.ml.logLevel`：设置机器学习功能日志级别
-- `browser.ml.maximumMemoryPressure`：设置内存压力上限
-- `browser.ml.minimumPhysicalMemory`：设置最低物理内存要求
-- `browser.ml.modelCacheMaxSize`：设置模型缓存最大容量
-- `browser.ml.modelCacheTimeout`：设置模型缓存超时时间
-- `browser.ml.modelHubRootUrl`：设置模型仓库根 URL
-- `browser.ml.modelHubUrlTemplate`：设置模型仓库 URL 模板
-- `browser.ml.queueWaitInterval`：设置队列等待间隔
-- `browser.ml.queueWaitTimeout`：设置队列等待超时
+Open WebUI 读取 URL 参数（如 `model`、`tools` 和 `q`）来设置聊天。完整列表见[URL 参数](/features/chat/url-parameters)页面。[临时聊天中的文档附件](/features/knowledge/document-extraction#document-attachments-in-temporary-chats)一节说明了使用 `temporary-chat` 时，浏览器会提取什么内容以及发送什么内容到后端。
 
 ## 打开 AI Chatbot 侧栏 {#accessing-the-ai-chatbot-sidebar}
 

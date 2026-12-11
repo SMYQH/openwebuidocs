@@ -1,0 +1,140 @@
+---
+title: "工具"
+sidebar_position: 2
+---
+
+# 工具 {#tools}
+
+Tool 是一个 Python 文件，其中包含 `Tools` 类。每个公开方法都成为模型可调用的函数。方法的文档字符串和类型提示会告诉模型如何使用它。在**工作区 > 工具**中创建。
+
+## 编写自定义工具集 {#writing-a-custom-toolkit}
+
+```python
+"""
+title: String Inverse
+description: Reverses a string
+version: 1.0.0
+"""
+
+from pydantic import BaseModel, Field
+
+
+class Tools:
+    class Valves(BaseModel):
+        api_key: str = Field("", description="Your API key")
+
+    def __init__(self):
+        self.valves = self.Valves()
+
+    async def reverse_string(self, string: str) -> str:
+        """
+        Reverses the input string.
+        :param string: The string to reverse
+        """
+        if not self.valves.api_key:
+            return "Set the API key in the tool's Valves first."
+        return string[::-1]
+
+    def _helper(self):
+        # Leading underscore: not exposed to the model
+        ...
+```
+
+工具类的加载方式决定了以下四条规则：
+
+- **每个公开的可调用对象都是一个工具。**辅助方法的名称应以 `_` 开头。
+- **方法使用 `async def`。**普通 `def` 在大多数情况下会被自动改写。参见[异步规则](/reference/plugins#async-rules)。
+- **在 `__init__` 中设置 `self.valves = self.Valves()`。**只有实例已有 `valves` 属性，才会加载已保存的 Valves。缺少这行代码时，无论管理员保存了什么，工具都使用类的默认值。有关 Valves、UserValves 及其输入类型，请参阅[参数与 Valves](/reference/plugins/arguments-and-valves#valves)。
+- **四种导入前缀会被改写。**加载器通过简单的子字符串替换将 `from utils`、`from apps`、`from main` 和 `from config` 改成 `from open_webui.…`，因此 `from configparser import ConfigParser` 会出错。请使用 `import configparser`。参见[加载器会为代码提供什么？](/reference/plugins#what-the-loader-gives-you)
+
+在编辑器中点击工具名称旁的图片，上传 PNG、JPEG、WebP 或 GIF。图片会显示在聊天工具菜单里的工具旁。
+
+## 模型如何了解工具的用途？ {#how-does-the-model-learn-what-my-tool-does}
+
+模型读取文档字符串。第一个 `:param` 之前的文本作为工具的描述，每个 `:param name:` 作为对应参数在 JSON 结构定义中的描述。
+
+```python
+async def search_docs(self, query: str, limit: int = 5) -> str:
+    """
+    Searches the internal documentation.
+
+    :param query: The phrase to search for.
+        Supports the AND and OR operators.
+
+        Wrap an exact phrase in double quotes.
+    :param limit: How many results to return.
+    :return: The matching passages.
+    """
+```
+
+`:param` 的描述可延续到后续行，直到遇到下一个字段。缩进会被移除，空行会被丢弃。`:return:` 之后的文本不会发送给模型。加载器仅读取 reST 的 `:param name:` 格式。Google 风格的 `Args:` 块不会生成参数描述，而是成为工具描述的一部分。
+
+## 类型提示有什么用途？ {#what-do-the-type-hints-do}
+
+类型提示用于生成供模型填写的 JSON 结构定义。类型可以嵌套（`list[tuple[str, int]]`）。没有提示的参数按字符串处理。`Optional[X]` 简化为 `X`，默认值为 `None` 时会去掉默认值。以 `__` 开头的参数及其 `:param` 行会从结构定义中移除，因此模型看不到[保留参数](/reference/plugins/arguments-and-valves)。
+
+## 工具可以返回什么？ {#what-can-a-tool-return}
+
+| 返回值 | 模型收到的内容 |
+| :--- | :--- |
+| `str` | 该字符串 |
+| `dict` | 以 JSON 格式返回该字典 |
+| `list` | `{"results": [...]}`，格式为 JSON |
+| 以 `data:image/` 开头的字符串 | `<name>: Image file read successfully.`，并附带图像 |
+| `HTMLResponse`，含 `Content-Disposition: inline` | 提示嵌入内容已显示，同时用户看到[富交互界面嵌入内容](/reference/plugins/events-and-ui#rich-ui-embeds) |
+| 其他值 | `str(value)` |
+
+遇到错误时返回模型可以处理的字符串（`"No results for that query"`），不要抛出异常。
+
+## 应针对哪种调用模式编写工具？ {#native-mode}
+
+默认使用原生函数调用。未配置**函数调用**的模型使用原生模式。`__metadata__["params"]["function_calling"]` 默认为 `"native"`，除非模型或请求选择了 `"legacy"`。可以在**设置 > 模型**中逐个设置模型，然后选择**高级参数 > 函数调用**。用户可以在**控制 > 高级参数**中覆盖当前聊天的模式。参见[工具调用模式](/features/tools/#tool-calling-modes-default-vs-native)。
+
+在原生模式下，服务器根据模型的流式输出构建回复，并持续发送完整的内容快照。这些快照会覆盖工具通过事件写入消息内容的任何内容。因此：
+
+- `message` / `chat:message:delta` 和 `replace` / `chat:message` 事件会被覆盖。其他事件类型正常工作。
+- 通过返回值提供工具输出，模型会在回答中使用它。用 `status` 事件显示进度。
+- 设置 `self.citation` 不起作用。原生模式不会将 Python 工具的结果用作来源。若要添加来源，请发出 `source` 事件。
+- 模块级的 `file_handler = True`（在工具运行后从请求中移除附件）只在旧版模式下读取。
+
+需要按模式分支时，请显式检查是否为旧版模式：
+
+```python
+def is_legacy(__metadata__) -> bool:
+    return (__metadata__ or {}).get("params", {}).get("function_calling") == "legacy"
+```
+
+## 以用户身份调用 API {#oauth-token}
+
+`__oauth_token__` 保存已登录用户的 OAuth 令牌（`access_token`，通常还有 `id_token`）。令牌过期后会刷新。值为 `None` 表示用户未通过 OAuth 登录。请参阅[身份验证与访问控制](/features/authentication-access/)以配置 OAuth。
+
+```python
+import httpx
+
+
+class Tools:
+    async def get_profile(self, __oauth_token__: dict | None = None) -> str:
+        """
+        Fetches the user's profile from the company API.
+        """
+        if not __oauth_token__ or "access_token" not in __oauth_token__:
+            return "The user is not signed in through OAuth."
+        async with httpx.AsyncClient() as client:
+            r = await client.get(
+                "https://api.example.com/v1/profile",
+                headers={"Authorization": f"Bearer {__oauth_token__['access_token']}"},
+            )
+        return r.text if r.is_success else f"API error {r.status_code}"
+```
+
+## 为工具沙箱编写工具 {#writing-tools-for-the-tool-sandbox}
+
+管理员启用[工具沙箱](/features/tools/#tool-sandbox)后，每个工作区工具都在独立的工作进程中运行。服务器只读取源代码，不执行它。因此工具须遵循工作进程的限制。Functions 不受影响。
+
+- **导入。**仅支持部分标准库，例如 `json`、`re`、`math`、`datetime` 和 `asyncio`。没有 `urllib`、`uuid`、`statistics` 等模块，`httpx` 等包无法使用，保存时拒绝 `requirements:`。
+- **网络。**`await http_request(method, url, params=None, headers=None, json=None, data=None)` 返回 `status`、`headers`、正文 `text` 和解析后的 `json`（或 `None`）。此函数遵守网页抓取规则，包括 [`WEB_FETCH_FILTER_LIST`](/reference/env-configuration#web_fetch_filter_list) 和 [`ENABLE_LOCAL_WEB_FETCH`](/reference/env-configuration#enable_local_web_fetch)，并拒绝大于**最大上传大小**的响应。此限制位于**设置 > 文档**。
+- **Valves。**默认值必须是简单字面量，或者是使用字面量参数的 `Field(...)`。
+- **参数。**与 JSON 兼容的保留参数（如 `__user__` 和 `__metadata__`）以普通数据形式传入。`__event_emitter__` 和 `__event_call__` 可以使用。`__request__` 不会传入。
+- **输出。**`print` 写入服务器日志。
+
+工具违反这些规则时，保存或加载会失败，错误消息会说明需要修改什么。工具加载失败后如果被关闭，即使关闭沙箱，也必须手动重新启用工具。

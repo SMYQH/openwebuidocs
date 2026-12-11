@@ -4,7 +4,7 @@ description: "让你的 AI 在你自己的电脑上干活，用手机查看结�
 sidebar_position: 3
 ---
 
-# Open WebUI Tether {#open-webui-tether}
+# Open WebUI Tether
 
 **即使你不在电脑前，也能让 AI 在你的电脑上工作。**
 
@@ -26,26 +26,26 @@ Tether 是向外连接的，所以你不需要入站端口，也不需要路由�
 
 遇到不认识的报错、看不懂的图表，或其他难以从头描述的屏幕内容，都可以直接提问。
 
-在 macOS 上按 **Cmd+Shift+I**，在 Windows 和 Linux 上按 **Ctrl+Shift+I**，在当前应用之上打开 **Spotlight**。截取一块屏幕区域或附上剪贴板图片，提出你的问题，然后发给 Open WebUI。截图请使用支持图像的模型；快捷键可在 **Tether Settings > General** 中自定义。
+按下 **Cmd+Shift+I**（macOS）或 **Ctrl+Shift+I**（Windows 和 Linux），在当前应用上方打开**Spotlight**。截取屏幕区域或附上剪贴板中的图像，输入问题并发送至 Open WebUI。如需分析截图，请使用支持图像的模型。可在 **Tether 设置 > 常规**中自定义快捷键。
 
 ## 给它一个可以工作的文件夹 {#give-it-a-folder-to-work-in}
 
-Tether 可选的**工作区沙箱**让你从一个明确的文件集合开始。操作系统层面的限制会把 Open Terminal 及其命令限定在选定的工作区、临时存储和必要的程序文件内。沙箱中的命令默认关闭网络访问；任务需要时再打开。
+Tether 的可选**工作空间沙箱**允许你指定任务可用的文件范围。操作系统将 Open Terminal 及其命令的访问范围限制在所选工作空间、临时存储和所需的程序文件内。沙箱中的命令默认无法访问网络，可在任务需要时启用。
 
-沙箱原生运行在 **macOS 和受支持的 Windows 设备**上，不需要 Docker 或虚拟机，在 **Linux 上不可用**。在 **Tether Settings > Open Terminal > Sandbox** 下选择 **Restrict file access**，选定文件夹，然后点击 **Apply and restart**。Tether 会在启动前检查这些限制；等到出现 **Sandbox active** 再继续。
+沙箱在**macOS 和受支持的 Windows 设备**上原生运行，无需 Docker 或虚拟机。**不支持 Linux**。在 **Tether 设置 > Open Terminal > 沙箱**中选择**限制文件访问**，选择文件夹，再点击**应用并重启**。Tether 会在启动之前检查限制是否生效。请等待**沙箱已启用**状态。
 
 <details>
-<summary>沙箱范围</summary>
+<summary>Sandbox scope</summary>
 
 工作区内的文件仍然可以被修改或删除。该 Tether 安装中的所有 WebUI 连接共享同一个选定文件夹。沙箱生效期间，浏览器控制、桌面控制和直接 HTTP 访问都会被禁用。
 
-本地 MCP 命令、单独连接的终端，以及 **Host shell (unrestricted)** 都在这个沙箱之外。仅设置文件浏览器的起始目录并不能限制访问。各平台和进程生命周期的细节见[沙箱指南](https://github.com/open-webui/tether/blob/main/docs/sandbox.md)。
+本地 MCP 命令、单独连接的终端和**主机 Shell（不受限制）**都在沙箱之外。该沙箱只限制 Open Terminal 的访问范围。平台支持和进程生命周期的详情见[沙箱指南](https://github.com/open-webui/tether/blob/main/docs/sandbox.md)。
 
 </details>
 
 ## 接入你自己的模型和工具 {#bring-your-own-models-and-tools}
 
-在 Open WebUI 中使用你在 Ollama 或 LM Studio 里运行的模型。把已安装的 MCP 服务器的工具带进聊天，或通过 OpenAPI 连接内部服务。在 **Tether Settings > Integrations** 中添加它们；Tether 通过已有的连接从你的电脑访问它们。本地 MCP 命令不需要单独的 HTTP 桥接。参见 [MCP 配置](https://github.com/open-webui/tether/blob/main/docs/mcp.md)。
+可将运行在 Ollama 或 LM Studio 上的模型接入 Open WebUI。将已安装的 MCP 服务器提供的工具带入聊天，或通过 OpenAPI 连接内部服务。在 **Tether 设置 > 集成**中添加这些连接。Tether 利用现有连接从你的计算机访问它们。本地 MCP 命令无需独立的 HTTP 桥接。参见[MCP 设置指南](https://github.com/open-webui/tether/blob/main/docs/mcp.md)。
 
 对于浏览器相关的工作，Open Terminal 可以使用独立的 Chrome 配置文件，或者在你开启远程调试并同意后使用你正在运行的 Chrome 会话。桌面控制在受支持的系统上可用。两者都要求关闭工作区沙箱。
 
@@ -73,14 +73,16 @@ Tether 可选的**工作区沙箱**让你从一个明确的文件集合开始。
 ## 环境要求与帮助 {#requirements}
 
 <details>
-<summary>连接要求与故障排查</summary>
+<summary>Connection requirements and troubleshooting</summary>
 
 请使用相互兼容的 Tether、Open WebUI 和 Open Terminal 版本。实例需要 [`ENABLE_WEBSOCKET_SUPPORT`](/reference/env-configuration#enable_websocket_support)；若要访问终端，还需要 [`ENABLE_TOOL_SERVERS`](/reference/env-configuration#enable_tool_servers)。当 [`UVICORN_WORKERS`](/reference/env-configuration#uvicorn_workers) 大于 1 时，还需要 [Redis](/reference/env-configuration#redis_url)。
 
-如果你的电脑没有出现，检查 Tether 和 Open Terminal 是否都在运行并已连接，以及两台设备是否使用同一个实例和账户。如果模型没有使用它，检查模型的 [Terminal 能力](/features/workspace/models#capabilities-and-bindings)和[原生工具调用模式](/features/open-terminal/setup/connecting#8-enable-native-function-calling)。
+如果找不到你的计算机，请检查 Tether 和 Open Terminal 是否都在运行并保持连接，以及两个设备是否使用同一实例和账号。如果模型未使用这台计算机，请检查其[机器功能](/features/models#capabilities-and-bindings)和[原生工具调用模式](/features/open-terminal/setup/connecting#8-enable-native-function-calling)。
 
 如果缺少模型或工具，在 Tether 中启用对应的连接，并确认这些服务从那台电脑可以访问。MCP 需要中继支持匹配，并在 Open WebUI 中启用外部工具。
 
+计算机上的工具最多可返回 16 MiB 数据。图像等结果超出限制时，调用会因 `Response too large to buffer` 失败，模型会收到该错误。
+
 </details>
 
-[GitHub](https://github.com/open-webui/tether) · [客户端协议参考](/reference/tether-client-protocol) · [反馈问题](https://github.com/open-webui/tether/issues)
+[GitHub](https://github.com/open-webui/tether) · [客户端协议参考](/reference/api/users#native-clients) · [反馈问题](https://github.com/open-webui/tether/issues)

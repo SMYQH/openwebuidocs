@@ -30,10 +30,10 @@ title: "部署 Open WebUI"
 
 Kubernetes 指南同时涵盖持久化的单副本安装，以及使用共享 PostgreSQL、Redis 与对象存储的生产配置。
 
-AWS、Azure 与 Google Cloud 指南分别覆盖各平台的网络、密钥、数据库初始化与更新流程。它们使用外部数据库和对象存储，因此替换应用实例不会丢失持久化数据。
+AWS、Azure 和 Google Cloud 指南分别介绍各平台的网络、机密、数据库初始化和更新步骤。它们都使用外部数据库和对象存储，因此替换应用时数据仍会保留。
 
 ## 为生产环境做准备 {#plan-for-production}
 
-在向用户开放之前，请配置认证、持久化、备份与监控。请参考[加固指南](/getting-started/advanced-topics/hardening)、[扩缩容指南](/getting-started/advanced-topics/scaling)和[监控参考](/reference/monitoring)中的相关配置。
+向用户开放部署前，请配置身份验证、持久化、备份和监控。相关配置参见[安全加固指南](/getting-started/advanced-topics/hardening)、[扩展指南](/getting-started/advanced-topics/scaling)和[监控参考](/getting-started/advanced-topics/monitoring)。
 
 模型推理与 Open WebUI 应用分开配置。请使用[连接模型提供方](/getting-started/quick-start/connect-a-provider)接入已有的模型服务器或托管 API。

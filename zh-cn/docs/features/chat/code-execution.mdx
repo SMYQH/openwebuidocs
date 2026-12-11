@@ -1,0 +1,207 @@
+---
+sidebar_position: 2
+title: "代码执行与产物"
+---
+
+# 代码执行与产物 {#code-execution--artifacts}
+
+若要让模型在聊天中运行 Python，请在消息框中打开 **+** 菜单，并开启 **代码解释器**。模型随后可编写并运行代码，依据输出继续工作，包括处理图表和文件。此开关仅在管理员已启用代码解释器、所有选中的模型都有 **代码解释器** 功能、你拥有 **代码解释器** [权限](/features/authentication-access/rbac/permissions)，且未选中 [Open Terminal](/features/open-terminal) 机器时显示。要在使用某个模型的新聊天中始终开启此功能，请在该模型的 [默认功能](/features/models#capabilities-and-bindings) 中启用。
+
+回复中的 Python 代码块也带有 **运行** 按钮，你可以自行执行代码。参见 [手动运行代码块](#run-a-code-block)。
+
+## 代码在哪里运行？ {#engines}
+
+| 引擎 | 运行位置 | 软件包 | 隔离 | 管理员配置 |
+| :--- | :--- | :--- | :--- | :--- |
+| **Pyodide**（默认） | 通过 WebAssembly 在浏览器中运行，无需占用服务器资源 | 仅支持 [下方列出的软件包](#libraries) | 每位用户使用独立的浏览器沙箱 | 无需配置，默认使用此引擎 |
+| **Jupyter**（旧版） | 你运行的 Jupyter 服务器 | 服务器上已安装的软件包 | 所有用户共享同一环境 | 将引擎设为 **jupyter（旧版）**，并在管理区的 **设置 > 代码执行** 中填写连接信息 |
+| **Open Terminal** | 在 [Open Terminal](/features/open-terminal) 机器上运行，可部署在 Docker 中或直接部署在主机上 | 支持任意语言和软件包，以及完整的 shell | 使用容器隔离，或通过 [终端](/features/open-terminal/terminals) 为每位用户、每个聊天或每个模型提供独立实例 | 在管理区 **机器** 区块中添加连接，路径为 **设置 > 集成** |
+
+**设置 > 代码执行** 是设置对话框中的一个管理标签页，位于折叠的 **旧版** 一行，而该行位于 **能力** 分组末尾。它有两个区块，各有独立的开关和引擎。
+
+- **代码执行** 由 **启用代码执行**（[`ENABLE_CODE_EXECUTION`](/reference/env-configuration#enable_code_execution)，默认开启）控制，负责处理代码块上的 **运行** 按钮。其引擎设置为 **代码执行引擎**（[`CODE_EXECUTION_ENGINE`](/reference/env-configuration#code_execution_engine)）。
+- **代码解释器** 由 **启用代码解释器**（[`ENABLE_CODE_INTERPRETER`](/reference/env-configuration#enable_code_interpreter)，默认开启）控制，用于运行模型自行执行的代码。其引擎设置为 **代码解释器引擎**（[`CODE_INTERPRETER_ENGINE`](/reference/env-configuration#code_interpreter_engine)）。该区块还包含 **代码解释器提示词模板**（[`CODE_INTERPRETER_PROMPT_TEMPLATE`](/reference/env-configuration#code_interpreter_prompt_template)），填写后会替代内置指令。
+
+![代码执行设置](/images/admin/admin-code-execution.png)
+
+两处引擎设置默认都使用 `pyodide`。可选引擎为 **pyodide** 和 **jupyter（旧版）**。
+
+**Open Terminal** 是模型可以直接使用的机器。使用时，在聊天中选择该机器即可。选中机器会关闭 **代码解释器**，两者无法同时使用。需要 Pyodide 未提供的软件包、原生运行速度、shell 命令，或需要在关闭浏览器后保留文件时，请使用 Open Terminal。团队可用 [终端](/features/open-terminal/terminals) 为每位用户、每个聊天或每个模型提供独立实例，需要 [企业许可证](/enterprise)。
+
+### 连接 Jupyter 服务器（旧版） {#jupyter}
+
+启用任一区块并将其引擎设为 **jupyter（旧版）** 后，界面会显示 Jupyter 配置字段。每个区块分别设置 **Jupyter URL**、**Jupyter 认证**、凭据和 **代码执行超时**（默认 60 秒）。配置仅在所在区块生效。如果要让 **运行** 按钮和模型的代码都在 Jupyter 上运行，请分别配置。另请参阅 [Jupyter Notebook 集成](/tutorials/integrations/dev-tools/jupyter) 教程。
+
+**Jupyter Auth** 提供 **None**、**Token** 和 **Password** 三种选项，下方的字段会随之变化：
+
+| **Jupyter Auth** | 字段 | Open WebUI 发给 Jupyter 服务器的内容 |
+| --- | --- | --- |
+| **None** | 无 | 不发送凭据 |
+| **Token** | **Jupyter Token** | 令牌作为 `token` 查询参数附加在内核 API 调用和内核 WebSocket URL 上 |
+| **Password** | **Jupyter Password** | 先用 `GET login` 读取 `_xsrf` cookie，再提交带密码的 `POST login` 表单；随后内核 API 调用和 WebSocket 会带上会话 cookie 和 `X-XSRFToken` 请求头 |
+
+系统只会发送所选模式的凭据。选择 **密码** 认证时，之前保存的令牌不会使用。每次运行都会启动一个新的 Jupyter 内核，结束时将其删除，因此变量和导入的模块只在当次运行中有效。[`ENABLE_ORJSON`](/reference/env-configuration#enable_orjson)（默认开启）能更快地将运行输出显示在聊天中，在代码输出大量文本或生成图像时尤其明显。
+
+:::warning Jupyter 为所有用户共享的旧版引擎
+保留 Jupyter 是为了兼容现有部署。新部署可在浏览器中用 Pyodide 运行 Python，或通过 Open Terminal 使用实际机器。Open WebUI 只连接一个 Jupyter 实例，且没有用户级隔离。所有用户共享同一个 Python 运行时和文件系统。配置不当时，代码可能访问系统资源或其他用户的数据。请仅在单用户、开发环境或用户相互信任的部署中使用 Jupyter。多用户实例请使用 Open Terminal。
+:::
+
+## 模型如何运行代码 {#code-interpreter}
+
+在默认的 **原生** 函数调用模式下，代码解释器是内置 `execute_code` 工具，模型会直接调用 `execute_code(code)`。使用需满足以下条件。
+
+1. 实例已启用代码解释器。
+2. 模型的 **代码解释器** 已开启。此项位于模型编辑器的 **功能** 分组。
+3. 模型使用原生模式。只有在高级参数中切换过 **旧版** 模式时，才需要改回原生模式。参见 [原生与旧版工具调用](/features/tools#tool-calling-modes-default-vs-native)。
+
+在旧版函数调用模式下，模型会根据提示将代码放入 `<code_interpreter>` 标签中。系统只在旧版模式下处理这些标签。原生模式需要通过工具调用来传递代码，因此模型在回复中直接写出的同类标签块只会显示为文本。原生模式可用于当前模型，至少需要 GPT-5.6 Luna、Gemini 3.5 Flash-Lite、MiniMax M3，或在本地运行的 Muse Glimmer 30B。参见 [内置工具](/features/tools/built-in-tools#code-interpreter)。
+
+使用 Pyodide 引擎时，Open WebUI 会将 Pyodide 环境和 `/mnt/uploads/` 目录的指令追加到代码解释器提示词中，自定义提示词模板无需再写这些说明。Jupyter 使用自己的文件系统，因此不会附加这些指令。
+
+[`CODE_INTERPRETER_BLOCKED_MODULES`](/reference/env-configuration#code_interpreter_blocked_modules) 接收以逗号分隔的模块名称列表，代码解释器会拒绝导入所列模块。默认留空。它只拦截直接的顶层导入，适合作为辅助过滤器。具体限制见配置参考。
+
+## 手动运行代码块 {#run-a-code-block}
+
+**运行** 按钮会显示在回复中的 Python 代码块上。只要开启 **启用代码执行**，所有用户均可使用此按钮，无需额外权限。点击后，输出会显示在代码块下方，打印的内容位于 **STDOUT/STDERR** 下。如果最后一行是表达式，例如 `square(7)`，其值也会显示在 **RESULT** 下。
+
+运行位置由 **代码执行引擎** 决定。Pyodide 在用户的浏览器中运行，`jupyter` 则在 Jupyter 服务器上运行。当前会话已有 Pyodide worker 时（例如模型已调用过代码解释器，或已打开它的 **文件** 标签页），代码块会与代码解释器共用该 worker。变量、已导入的模块和 `/mnt/uploads/` 中的文件可跨次运行沿用。若当前没有 worker，代码块会使用自己的 worker。Pyodide 运行超过 60 秒时会停止并显示 `Execution Time Limit Exceeded`。
+
+## 在浏览器中运行 Python（Pyodide） {#python}
+
+### 可以使用哪些库？ {#libraries}
+
+Pyodide 根据代码中的 import 语句按需加载以下软件包，并提供 Python 标准库（如 json、csv、math、datetime、os 和 io）。
+
+| 包 | 用途 |
+|---------|----------|
+| micropip | 包安装器（内部使用） |
+| requests | HTTP 请求 |
+| beautifulsoup4 | HTML/XML 解析 |
+| numpy | 数值计算 |
+| pandas | 数据分析与处理 |
+| matplotlib | 图表与绘图 |
+| seaborn | 统计数据可视化 |
+| scikit-learn | 机器学习 |
+| scipy | 科学计算 |
+| regex | 高级正则表达式 |
+| sympy | 符号数学 |
+| tiktoken | LLM token 计数 |
+| pytz | 时区处理 |
+| openpyxl | Excel 文件（`pandas.read_excel` 与 `to_excel` 也会加载它） |
+| python-pptx | PowerPoint 文件 |
+| python-docx | Word 文件 |
+
+运行时无法安装其他软件包，导入其他包会报错。需要 C 扩展、系统调用或原生二进制文件的软件包无法在 Pyodide 中使用，例如 torch、tensorflow、opencv 或 psycopg2。Pyodide 也比原生 Python 慢得多，大型数据集或占用大量 CPU 的工作可能达到浏览器的内存上限。Pyodide 适合文件分析、计算、文本处理和绘图。告知模型它将在 Pyodide 环境中运行，有助于模型编写可运行的代码。
+
+### 下载和上传文件 {#files}
+
+Pyodide 在 `/mnt/uploads/` 提供虚拟文件系统，通过 [IDBFS](https://emscripten.org/docs/api_reference/Filesystem-API.html#filesystem-api-idbfs) 使用浏览器的 IndexedDB 存储。
+
+- **消息附件。** 带服务器文件 ID 的附件会在代码运行前放入 `/mnt/uploads/`，供模型和代码直接读取。临时聊天中的内嵌图像没有服务器文件 ID，因此会被跳过。如果要向 Python 提供图像字节，请通过 **文件** 标签页上传。
+- **代码写入的文件。** 写入 `/mnt/uploads/` 的文件会留在该目录，供本次会话的后续运行使用。只有启用 [`ENABLE_PYODIDE_FILE_PERSISTENCE`](/reference/env-configuration#enable_pyodide_file_persistence) 后才会在页面重载时保留，默认关闭。关闭时，Pyodide 在沙箱内的不透明源 iframe 中运行，文件系统不会跨重载保留。
+- **文件标签页。** 启用代码解释器后，可在聊天的 **文件** [标签页](/features/chat/#tabs-side-panel) 中浏览、预览、上传、下载和删除 Pyodide 文件系统中的文件。可让模型把输出保存到 `/mnt/uploads/`，再从这里下载。`display_file` 工具接受服务器文件 ID 或内容 URL，无法打开 Pyodide 路径或模型生成的 `sandbox:` 链接。
+
+```python
+import os
+import pandas as pd
+
+print(os.listdir('/mnt/uploads'))            # list uploaded files
+df = pd.read_csv('/mnt/uploads/data.csv')    # read an upload
+df.to_csv('/mnt/uploads/result.csv', index=False)  # write output for the Files tab
+```
+
+`/mnt/uploads/` 目录、相关提示词和 **文件** 标签页仅适用于 Pyodide。使用 Jupyter 引擎时，文件保存在 Jupyter 自己的文件系统中。
+
+### 在聊天中显示图表 {#charts}
+
+要在聊天中显示 matplotlib 图表，代码应将图表作为 Base64 数据 URL 打印。
+
+```python
+import matplotlib.pyplot as plt
+import io
+import base64
+
+plt.figure(figsize=(10, 6))
+plt.bar(['A', 'B', 'C'], [4, 7, 5])
+plt.title('Sample Chart')
+
+buf = io.BytesIO()
+plt.savefig(buf, format='png', dpi=150, bbox_inches='tight')
+buf.seek(0)
+print(f"data:image/png;base64,{base64.b64encode(buf.read()).decode('utf-8')}")
+plt.close()
+```
+
+Open WebUI 会检测输出中包含 `data:image/png;base64,...` 的那一行，将图像上传为文件，再用文件 URL 替换 Base64 字符串，例如 `/api/v1/files/{id}/content`。模型可从代码输出读取该 URL 并以 `![Chart](/api/v1/files/abc123/content)` 嵌入回复，从而在消息内显示图像。如果模型掌握这种用法，只需提示“绘制一张季度销售额柱状图，Q1 为 150、Q2 为 230、Q3 为 180、Q4 为 310”。否则可要求模型“输出 Base64 数据 URL”。
+
+| 问题 | 原因 | 解决方法 |
+|-------|-------|----------|
+| 回复中显示原始 Base64 文本 | 模型在回复中重复了 Base64 文本，未使用转换后的 URL | 要求模型只在代码中打印 Base64，并使用输出中的 URL |
+| 图像无法显示 | 代码使用了 `plt.show()`，但没有输出 Base64 | 使用上方示例的方式 |
+| “Analyzing...” 加载指示器一直转动 | 执行超时或出错 | 检查后端日志 |
+
+## 使用产物 {#artifacts}
+
+回复中的单页 HTML 网站、SVG 图像、完整网页（同时包含 HTML、JavaScript 和 CSS，其中 HTML 必不可少）、ThreeJS、D3.js 或其他 JavaScript 可视化，都可由 Open WebUI 作为产物显示，在聊天旁的 **产物** 标签页中实时预览。只有这些格式才会渲染为产物。
+
+从 **产物** 入口打开该标签页，入口位于 **+** 菜单，菜单位于 [标签栏](/features/chat/#tabs-side-panel) 中。当聊天包含可渲染的产物，并且账户可见产物控件时，菜单才会显示此入口。**自动检测产物** 位于 **设置 > 偏好设置 > 产物**，默认开启。生成新产物时，该标签页会自动打开。移动端和紧凑预览模式下不会自动打开。关闭该选项后，仍可从标签栏菜单手动打开。
+
+让模型修改内容后，更新会显示在产物标签页。每次修改都会生成新版本，可用左上角的版本选择器切换。局部修改时，请说明要改的位置并引用附近的文本，例如“把图表的柱子从蓝色改成红色”。较大改动可让模型重写，例如“把这个单页 HTML 网站重写成着陆页”。
+
+预览上方的工具栏可复制或下载所选版本。HTML 预览可通过工具栏最右端的 **全屏打开** 查看，SVG 预览提供平移和缩放控件。以 Rich UI 嵌入方式呈现的工具输出有自己的查看器，无产物工具栏。
+
+### 预览允许哪些操作？ {#what-a-preview-is-allowed-to-do}
+
+产物预览会在带沙箱的 `srcdoc` iframe 中渲染。**设置 > 偏好设置** 中的四个选项控制此沙箱。
+
+| 设置项 | 默认值 | 允许什么 |
+| :--- | :--- | :--- |
+| **允许 iframe 沙箱运行脚本** | 开启 | JavaScript 在预览内运行。大多数产物需要此选项。关闭后，预览中的交互将失效。 |
+| **允许 iframe 沙箱提交表单** | 开启 | 预览内的表单可以被提交。 |
+| **允许 iframe 沙箱下载文件** | 开启 | 预览可以发起文件下载。 |
+| **允许 iframe 沙箱同源** | 关闭 | 预览会被视为与你的 Open WebUI 同源。 |
+
+关闭前三项，可在禁止预览执行操作的情况下渲染不受信任的内容。除非确实需要，否则请关闭 **允许同源**。开启后，预览中的脚本与应用同源，可以访问你的会话。下文列出一种确实需要同源设置的错误。
+
+如需限制生成的 HTML 可以访问哪些资源（出站网络请求、脚本或样式），请设置 [`IFRAME_CSP`](/reference/env-configuration#iframe_csp)。它是一项独立于主应用程序 `CONTENT_SECURITY_POLICY` 的内容安全策略。沙箱已提供基础隔离，因此该项默认留空。它适用于界面上的所有 `srcdoc` iframe，包括产物、代码和 HTML 预览、文件预览、引用弹窗、MCP 应用和可视化。设置后，Open WebUI 会在 iframe 文档开头插入 `<meta http-equiv="Content-Security-Policy">` 标签。第一项策略优先，因此它会覆盖生成的 HTML 自行声明的 CSP。可以从下面的配置开始。
+
+```bash
+IFRAME_CSP=default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src 'none'
+```
+
+此配置允许大多数产物需要的内联脚本和样式，同时阻止 `fetch`、`XMLHttpRequest` 和 `WebSocket`，防止产物在后台发出网络请求。策略过严可能导致预览空白，可从较宽松的设置开始，再逐步收紧。`IFRAME_CSP` 在启动时读取，更改后需要重启。详细的安全配置步骤见 [安全加固](/getting-started/advanced-topics/hardening#iframe-content-security-policy)。
+
+### 为什么没有显示预览？ {#artifacts-preview-not-working-uncaught-securityerror}
+
+- **预览未出现，浏览器控制台显示 `Artifacts.svelte:40 Uncaught SecurityError`。** 某些部署中的跨源 iframe 限制会导致此问题。请在 **允许 iframe 沙箱同源** 处启用该选项，路径为 **设置 > 偏好设置**，然后保存。
+- **设置 `IFRAME_CSP` 后预览变成空白。** 该策略阻止了 HTML 所需的资源。请在浏览器控制台查找 CSP 违规消息，放宽对相应资源类型或来源的限制。常见原因包括内联 `script` 或 `style`、`eval`，或某个图像、字体或 `connect` 来源。若要排除 CSP 的影响，请取消设置 `IFRAME_CSP` 并重启，届时仅使用沙箱隔离。
+
+## 用 Mermaid 绘制图表 {#mermaid}
+
+向模型提出“使用 Mermaid”绘制流程图、决策树、饼图或其他图表。模型将 Mermaid 代码放入标记为 `mermaid` 的围栏代码块时，聊天界面会将其渲染为图表。
+
+```mermaid
+graph TD;
+  A-->B;
+  B-->C{Decision};
+  C--Yes-->D;
+  C--No-->E;
+  D-->F;
+  E-->F;
+```
+
+你可以缩放渲染后的图表。右上角的复制按钮可复制 Mermaid 源码。
+
+含有语法错误的代码块无法渲染。界面会显示 `Failed to render diagram`、错误信息和原始代码。流程图节点标签含括号是常见原因。在方括号内用双引号括住标签即可，例如将 `A[Retry (manual)]` 改为 `A["Retry (manual)"]`。如果你能编辑回复，请修正代码块并保存消息。在提示词或系统提示词中提供 [MermaidJS 文档](https://mermaid.js.org/intro/)，有助于较小的模型写出正确的语法。
+
+## 绘制交互式图表和示意内容（可视化） {#visualizations}
+
+开启 **可视化** 后，模型可以在聊天中绘制交互式图表、示意图、计算器和说明。例如粘贴表格并要求绘制图表，或要求生成流程图、时间线、可修改字段的小型计算器，或带滑块的说明。模型通过 HTML、SVG 和 JavaScript 编写小段代码，并调用 `render_visualization` 内置工具，聊天会在简短标题下显示结果。图表可以使用 Chart.js。可视化比文本更适合说明内容时，有权使用此工具的模型会调用它。
+
+可视化默认关闭。可在模型编辑器的 **内置工具 > 可视化** 中按模型开启。要编辑基础模型，请从管理区的 **设置 > 模型** 进入。要编辑自己的模型，请从 **工作区 > 模型** 进入。此工具需要 [原生函数调用](/features/tools#tool-calling-modes-default-vs-native) 和模型的 **内置工具** 能力。
+
+管理员可以编辑 **可视化提示词**，修改模型何时绘图及如何绘图的指令。此字段位于 **工具** 区块，该区块位于管理区的 **设置 > 功能**。也可设置 [`VISUALIZATION_PROMPT_TEMPLATE`](/reference/env-configuration#visualization_prompt_template)。留空时使用默认值。
+
+可视化在隔离的框架中渲染。[`IFRAME_CSP`](/reference/env-configuration#iframe_csp) 对它及其他所有 `srcdoc` iframe 均适用。只有启用 **允许 iframe 沙箱运行脚本** 时，脚本才会运行。参见 [预览允许哪些操作](#what-a-preview-is-allowed-to-do)。可视化请求向聊天发送消息时，必须先经你确认。
+
+如果没有渲染结果，请检查当前聊天所用模型是否已启用 **可视化**，以及模型是否用原生函数调用并已启用 **内置工具**。只有模型调用 `render_visualization` 时才会绘图。模型在回复中以纯文本写入的 SVG 或 HTML 仍会显示为文本。

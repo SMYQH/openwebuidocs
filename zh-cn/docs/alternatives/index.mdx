@@ -10,7 +10,7 @@ import ThemedImage from '@theme/ThemedImage';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
 <Head>
-<script type="application/ld+json">{JSON.stringify({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Open WebUI 免费吗？", "acceptedAnswer": {"@type": "Answer", "text": "免费。社区版对无限用户免费。也提供企业计划。"}}, {"@type": "Question", "name": "我能自托管 Open WebUI 吗？", "acceptedAnswer": {"@type": "Answer", "text": "能。Open WebUI 可以通过 Docker、Kubernetes、pip 或桌面应用在您自己的基础设施上运行。"}}, {"@type": "Question", "name": "Open WebUI 支持哪些模型？", "acceptedAnswer": {"@type": "Answer", "text": "Open WebUI 连接任何与 OpenAI 兼容的 API，加上原生 Ollama 集成。这包括 OpenAI、Anthropic、Google、Azure、AWS Bedrock、llama.cpp、LM Studio 和数百个其他提供商。"}}]})}</script>
+<script type="application/ld+json">{JSON.stringify({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Open WebUI 免费吗？","acceptedAnswer":{"@type":"Answer","text":"免费。Open WebUI 对任意数量的用户免费开放。当最终用户人数在滚动 30 天期间超过 50 名时，须保留 Open WebUI 品牌标识。另有企业套餐可供选择。"}},{"@type":"Question","name":"我能自托管 Open WebUI 吗？","acceptedAnswer":{"@type":"Answer","text":"能。Open WebUI 可以通过 Docker、Kubernetes、pip 或桌面应用在您自己的基础设施上运行。"}},{"@type":"Question","name":"Open WebUI 支持哪些模型？","acceptedAnswer":{"@type":"Answer","text":"Open WebUI 连接任何与 OpenAI 兼容的 API，加上原生 Ollama 集成。这包括 OpenAI、Anthropic、Google、Azure、AWS Bedrock、llama.cpp、LM Studio 和数百个其他提供商。"}}]})}</script>
 </Head>
 
 # Open WebUI 替代方案 {#alternatives-to-open-webui}
@@ -24,9 +24,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
   style={{ width: '100%', margin: '0.25rem 0 1.75rem' }}
 />
 
-AI 领域有很多出色的项目，我们乐见其成。工具越多，就有越多人能以适合自己的方式使用 AI。
-
-我们常被问到“还有什么选择？”，所以整理了这份清单。如果 Open WebUI 不太适合你的场景，我们也乐于推荐这些工具。我们用过其中一些，与一些项目并肩开发，也欣赏另一些项目做得出色的地方。清单上的工具都可以免费上手。
+如果 Open WebUI 无法满足你的具体需求，我们也乐于推荐以下工具。我们实际使用过其中一些，曾与其中一些项目并肩开发，或认可它们在某方面的表现。以下工具均可免费试用。
 
 ## 如何选择 {#how-to-choose}
 
@@ -35,7 +33,7 @@ AI 领域有很多出色的项目，我们乐见其成。工具越多，就有�
 - **需要文档问答？** [AnythingLLM](/alternatives/anythingllm) 使私有 RAG 变得简单
 - **多供应商聊天？** [LibreChat](/alternatives/librechat) 在这方面做得很好
 - **构建 AI 工作流？** [Dify](/alternatives/dify) 有可视化工作流设计器
-- **想要开箱即用的 AI？** [ChatGPT](/alternatives/chatgpt)、[Claude](/alternatives/claude) 和 [Gemini](/alternatives/gemini) 都是世界领先的 AI 产品：拥有前沿模型和成熟界面，迭代快，几乎无需配置。它们的模型也可以通过 API 在 Open WebUI 中使用。
+- **想要开箱即用的 AI？** [ChatGPT](/alternatives/chatgpt)、[Claude](/alternatives/claude)和[Gemini](/alternatives/gemini)都是全球领先的 AI 产品。它们提供前沿模型和成熟的界面，更新快，几乎无需配置。也可以在 Open WebUI 中通过 API 使用它们的模型。
 
 ---
 
@@ -53,7 +51,7 @@ AI 领域有很多出色的项目，我们乐见其成。工具越多，就有�
 | **LibreChat** | 拥有活跃社区的自托管多供应商聊天界面 | 开源 (MIT) | | [了解更多 →](/alternatives/librechat) |
 | **Msty** | 用于跨本地与云模型工作的精致桌面中心 | 专有 (免费层) | | [了解更多 →](/alternatives/msty) |
 | **Onyx** | 拥有丰富连接器目录的企业级搜索与知识接入 | 源代码可用（核心采用 MIT，ee/ 目录采用企业许可证） | | [了解更多 →](/alternatives/onyx) |
-| **Dify** | 面向 LLM 应用交付团队的强大可视化工作流构建器 | 源可用 (修改 Apache 2.0) | 通过 API | [了解更多 →](/alternatives/dify) |
+| **Dify** | 面向 LLM 应用交付团队的强大可视化工作流构建器 | 源代码可用（修改版 Apache 2.0 许可证） | 通过 API | [了解更多 →](/alternatives/dify) |
 | **ChatGPT / OpenAI** | 让现代 AI 走进日常生活的产品与团队 | 商用 (免费层) | 通过 OpenAI API | [了解更多 →](/alternatives/chatgpt) |
 | **Claude / Anthropic** | 出色的写作、长上下文推理与开发者工具 | 商用 (免费层) | 通过 Anthropic API | [了解更多 →](/alternatives/claude) |
 | **Gemini / Google** | 深度整合 Google 生态系统的强大多模态 AI | 商用 (免费层) | 通过 Google AI API | [了解更多 →](/alternatives/gemini) |
@@ -62,14 +60,14 @@ AI 领域有很多出色的项目，我们乐见其成。工具越多，就有�
 
 Open WebUI 本身包含基于 [多种许可证](/license) 的代码。最新组件遵循 Open WebUI 许可证，其中包含品牌标识保留要求；而此前的贡献仍保留各自原有的许可证条款。
 
-清单上的每个项目都在努力让更多人用上 AI。这也推动了包括 Open WebUI 在内的所有项目进步。我们希望成为你的首选，但更希望你有合适的选择。
+这份列表上的每个项目都致力于让 AI 更易获得。这促使我们不断改进，Open WebUI 也一样。我们希望成为你的首选，也希望你有充分的选择，找到真正适合自己的工具。
 
 ---
 
 ## 常见问题 {#frequently-asked-questions}
 
 **Open WebUI 免费吗？**
-免费。社区版对无限用户免费。也提供企业计划。
+可以。Open WebUI 对任意数量的用户免费开放。当最终用户人数超过 50 名时（按滚动 30 天计算），须保留 Open WebUI 品牌标识。另有企业套餐可供选择。
 
 **我能自托管 Open WebUI 吗？**
 能。Open WebUI 可以通过 Docker、Kubernetes、pip 或桌面应用在您自己的基础设施上运行。您的数据保留在您的硬件上。

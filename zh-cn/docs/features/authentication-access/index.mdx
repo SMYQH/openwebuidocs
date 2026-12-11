@@ -1,13 +1,12 @@
 ---
 sidebar_position: 0
-title: "认证与访问控制"
+title: "用户与访问权限"
 ---
 
 import ThemedImage from '@theme/ThemedImage';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
-# 🔐 认证与访问控制 {#authentication--access}
-
+# 用户与访问权限 {#users--access}
 <ThemedImage
   alt="认证：两柱之间加一道横杆的门"
   sources={{
@@ -36,7 +35,7 @@ Open WebUI 从一开始就支持多用户。无论你运行的是个人实例，
 
 ---
 
-![管理面板中的认证设置](/images/admin/admin-authentication.png)
+![身份验证设置](/images/admin/admin-authentication.png)
 
 ## 整体架构 {#how-it-fits-together}
 
@@ -51,11 +50,10 @@ flowchart LR
     APIKeys["API Keys"] -->|Bearer Token| RBAC
 ```
 
-1. **用户通过 SSO、OIDC、LDAP 或本地凭据进行认证**。
+1. **用户验证身份**时，可以通过 SSO、OIDC、LDAP或本地凭据登录。
 2. **SCIM 从身份提供商自动预配**用户和用户组。
 3. **RBAC 根据角色（管理员、用户）和用户组成员资格确定访问权限**。
-4. **权限是累加的**：每个用户组成员资格都会增加能力，而不会减少。
-5. **API 密钥**继承创建者的全部权限，用于程序化访问。
+4. **API 密钥**继承创建者的全部权限，供程序访问。
 
 :::tip 以 SSO 为中心的用户体验
 在仅 SSO 的环境中，你可以通过 `ENABLE_PASSWORD_AUTH=false` 禁用本地密码认证，并通过 `ENABLE_PASSWORD_CHANGE_FORM=false` 隐藏账户页面中的密码更新控件。
@@ -71,10 +69,10 @@ Open WebUI 开箱即用，支持本地邮箱/密码认证。不需要外部身�
 
 ### 组织部署：接入 SSO 和 SCIM {#organization-layer-in-sso-and-scim}
 
-1. **[设置 SSO](./auth/sso)**：配置你的身份提供商以实现单点登录
-2. **[配置 RBAC](./rbac)**：创建用户组、分配权限并设置访问控制列表
-3. **[启用 SCIM](./auth/scim)** *（可选）*：通过 IdP 自动管理用户生命周期
-4. **[生成 API 密钥](./api-keys)** *（可选）*：为自动化任务提供程序化访问
+1. **[设置 SSO](/features/authentication-access/auth/sso)**：配置身份提供商以实现单点登录。
+2. **[配置 RBAC](/features/authentication-access/rbac)**：创建群组、分配权限并设置访问控制列表。
+3. **[启用 SCIM](/features/authentication-access/auth/scim)** *（可选）*：通过身份提供商自动管理用户生命周期。
+4. **[生成 API 密钥](/features/authentication-access/api-keys)** *（可选）*：为自动化任务提供程序访问权限。
 
 ---
 
@@ -92,4 +90,4 @@ Open WebUI 的安全模型是**累加**的。用户从其角色的默认权限�
 
 有两种主要角色。**管理员**拥有完整的系统访问权限。**用户**的能力由默认权限加上用户组成员资格定义。第三种角色**待审批**，将新注册用户放入队列等待管理员批准。
 
-[**角色 →**](./rbac/roles) · [**权限 →**](./rbac/permissions) · [**用户组 →**](./rbac/groups)
+[**角色 →**](/features/authentication-access/rbac/roles) · [**权限 →**](/features/authentication-access/rbac/permissions) · [**群组 →**](/features/authentication-access/rbac/groups)

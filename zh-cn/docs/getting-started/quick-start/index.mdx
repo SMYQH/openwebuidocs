@@ -111,7 +111,7 @@ Open WebUI 支持 **macOS、Linux**（x86_64 和 ARM64，包括 Raspberry Pi 与
         <PythonUpdating />
       </TabItem>
 
-      <TabItem value="venv" label="venv 虚拟环境">
+      <TabItem value="venv" label="Venv">
         <div className='mt-5'>
           <Venv />
         </div>
@@ -163,13 +163,13 @@ Open WebUI 支持 **macOS、Linux**（x86_64 和 ARM64，包括 Raspberry Pi 与
 
 Docker： [http://localhost:3000](http://localhost:3000)。Python 与桌面应用： [http://localhost:8080](http://localhost:8080)。首次启动大约需要一分钟。
 
-页面加载不出来？运行 `docker logs -f open-webui`（使用 Compose 时为 `docker compose logs -f`），并等待出现 `Application startup complete`。如果始终没有出现，请参阅[启动与 Docker 故障排查](/troubleshooting/startup)。端口被占用：修改 `-p 3000:8080` 中左边的数字，或在使用 Python 时运行 `open-webui serve --port 9999`。
+界面无法加载？运行 `docker logs -f open-webui`（使用 Compose 时运行 `docker compose logs -f`），等待出现 `Application startup complete`。如果始终未出现，请参阅[启动与 Docker 故障](/troubleshooting/wont-start)。如果端口已被占用，请修改 `-p 3000:8080` 左侧的数字。如果使用 Python 安装，可运行 `open-webui serve --port 9999`。
 
 ## 创建管理员账户 {#create-the-admin-account}
 
-第一个界面显示 **开始使用 Open WebUI**，并提供 **创建管理员账户**。这个首个账户就是管理员：它管理用户以及所有实例级设置。所有内容（包括这次登录）都保存在你自己的数据卷中。
+首个界面显示 **开始使用 Open WebUI**，并提供 **创建管理员账户**选项。首个账户是管理员，负责管理用户和所有实例级设置。所有数据均保存在你自己的卷中，包括该登录账户。
 
-管理员账户创建之后，注册会自动关闭。若要让他人加入，请在头像 > **设置 > 认证**（管理员区域）下开启 **允许新注册**；新账户会以 **待批准** 状态等待，你在管理面板中批准它们。请记下管理员密码：一旦丢失就无法进入实例设置，参见[重置管理员密码](/troubleshooting/password-reset)。
+创建管理员账户后，注册会自动关闭。要允许其他人加入，请点击头像，进入 **设置 > 认证**（管理员区域），开启 **新用户注册**。新账户会处于**待审核**状态，直到你在 **设置 > 用户**中批准。请妥善保管管理员密码，丢失密码将无法访问实例设置。参阅[重置管理员密码](/troubleshooting/sign-in#reset-the-admin-password)。
 
 :::note 两个设置区域
 你头像下的 **设置** 只属于你自己（主题、语言）。其中的 **管理** 部分则作用于整个实例。[理解设置](/getting-started/quick-start/settings)解释了这一划分。
@@ -179,14 +179,16 @@ Docker： [http://localhost:3000](http://localhost:3000)。Python 与桌面应�
 
 Open WebUI 本身不带任何模型。请前往你的头像 > **设置 > 连接**（管理员区域）。
 
-**Ollama 就在这台机器上？** 通过 Docker 启动时它会被自动识别为 `http://host.docker.internal:11434`（这正是第 1 步中 `--add-host` 的作用），通过 Python 启动时则为 `http://localhost:11434`，并显示在 **管理 Ollama API 连接** 之下。作为管理员，你可以在新聊天的模型选择器中输入模型名称并确认拉取，从而下载模型。Ollama 在另一台机器上：使用 `-e OLLAMA_BASE_URL=http://server:11434`，或在连接设置中填写该 URL。
+**Ollama 在本机上运行？** Docker 安装会自动发现 `http://host.docker.internal:11434` 处的服务（这就是 `docker run` 命令中 `--add-host` 的用途），Python 安装则会使用 `http://localhost:11434`。两者都会在连接列表中显示。以管理员身份在新对话的模型选择器中输入模型名，并确认拉取，即可下载模型。如果 Ollama 在另一台机器上运行，请使用 `-e OLLAMA_BASE_URL=http://server:11434`，或直接在连接中设置 URL。
 
-**持有来自 OpenAI、Anthropic 或任意兼容 OpenAI 的提供商的 API key？** 点击 **管理 OpenAI API 连接** 旁边的 **+**，填入提供商 URL（OpenAI：`https://api.openai.com/v1`）和你的 key，然后点击 **保存**。模型列表会自动填充。
+**已有 OpenAI、Anthropic 或其他 OpenAI 兼容提供商的 API 密钥？** 点击 **+**，选择 **OpenAI 兼容（Chat Completions）**，输入提供商 URL（OpenAI 的 URL 是 `https://api.openai.com/v1`）和密钥，再点击 **保存**。模型会自动列出。
+
+在 **+** 菜单中选择 **搜索提供商**，即可选择提供商并预填 URL。离线模式下无法使用此选项。
 
 各提供商的指南：[Ollama](/getting-started/quick-start/connect-a-provider/starting-with-ollama) · [OpenAI](/getting-started/quick-start/connect-a-provider/starting-with-openai) · [Anthropic](/getting-started/quick-start/connect-a-provider/starting-with-anthropic) · [兼容 OpenAI 的 API 与本地服务器](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible) · [全部提供商](/getting-started/quick-start/connect-a-provider)
 
 :::tip 模型列表为空？
-当 Open WebUI 运行在 Docker 中时，宿主机上的 Ollama 必须监听 `0.0.0.0`：[无法连接到 Ollama 服务器](/troubleshooting/connection-error#connection-to-ollama-server)。对于 API 提供商，请检查 URL 和 key；有些提供商不发布模型列表，需要在连接的 **Model IDs** 下填入模型 ID：[兼容 OpenAI 的提供商](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible)。
+Open WebUI 在 Docker 内运行时，主机上的 Ollama 必须监听 `0.0.0.0`。参阅[连接到 Ollama 服务器](/troubleshooting/models-unreachable#connection-to-ollama-server)。对于 API 提供商，请检查 URL 和密钥。有些提供商不发布模型列表，请在连接的 **模型 ID** 中输入模型 ID。参阅 [OpenAI 兼容提供商](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible)。
 :::
 
 ## 发送你的第一条消息 {#send-your-first-message}
@@ -195,7 +197,7 @@ Open WebUI 本身不带任何模型。请前往你的头像 > **设置 > 连接*
 
 ![一个带有模型选择器和提示词建议的新对话](/images/features/chat/new-chat-placeholder.png)
 
-选择器中没有模型：回到第 4 步。回复一直为空，或对话卡在反向代理后面：[WebSocket 排查](/troubleshooting/connection-error#websocket-troubleshooting)。
+如果模型选择器中没有模型，请返回[连接模型提供商](#connect-a-model-provider)。如果回复一直为空，或使用反向代理时对话卡住，请参阅 [WebSocket 故障排查](/troubleshooting/broken-page-or-replies#websocket-troubleshooting)。
 
 安装到此为止。下面的一切都是可选的。
 
@@ -205,9 +207,9 @@ Open WebUI 本身不带任何模型。请前往你的头像 > **设置 > 连接*
 
 | | |
 |---|---|
-| [插件](/getting-started/essentials#plugins) | 来自社区目录的工具与 Functions；你缺少的功能通常都在其中。 |
+| [插件](/getting-started/essentials#plugins) | 在 openwebui.com 发布的工具和函数。你缺少的功能通常已有相应插件。 |
 | [工具调用](/getting-started/essentials#tool-calling-native-vs-legacy) | 原生模式让模型自行决定何时搜索、读取文件或保存记忆。 |
-| [任务模型](/getting-started/essentials#task-models) | 标题、标签和自动补全由独立的模型运行；请把它们指向一个较小的模型。 |
+| [系统模型](/getting-started/essentials#system-models) | 标题、标签和自动补全可使用独立模型，选择一个小模型即可。 |
 | [上下文管理](/getting-started/essentials#context-management) | 为什么长对话会撞墙，以及上下文压缩如何处理它。 |
 | [基础 RAG](/getting-started/essentials#basic-rag) | 在对话中或以知识库的形式，与你自己的文档对话。 |
 | [网页搜索](/getting-started/essentials#web-search) | 选择一个搜索提供商，当问题需要时由模型发起搜索。 |
@@ -215,10 +217,10 @@ Open WebUI 本身不带任何模型。请前往你的头像 > **设置 > 连接*
 
 **让它持续运行**
 
-- **更新：** 先拉取新镜像，再用第 1 步的命令重新创建容器，保持同一个 `WEBUI_SECRET_KEY`；你的数据在数据卷中。[更新](/getting-started/updating)
+- **更新：** 拉取新镜像，用同一个 `docker run` 命令和同一个 `WEBUI_SECRET_KEY` 重建容器。数据仍保存在卷中。[更新](/getting-started/updating)
 - **每次更新前备份数据卷：**[备份与恢复](/getting-started/updating#backup--restore)
 - **共享此实例**，供同一网络或团队中的其他人使用：[共享 Open WebUI](/getting-started/sharing)。在暴露到你的机器之外之前，请先阅读[加固指南](/getting-started/advanced-topics/hardening)。
 - **作为应用安装**到你的手机或桌面：[将 Open WebUI 作为应用](/getting-started/open-webui-as-app)
-- **外发请求：** 标准安装会自行发起这些请求。对 GitHub 的版本检查，可通过 `ENABLE_VERSION_UPDATE_CHECK=false` 关闭。对默认 OpenAI 连接的模型列表请求，删除该连接或设置 `ENABLE_OPENAI_API=false` 即可消除。每次启动时对 Hugging Face 上本地嵌入模型的更新检查，可通过 `RAG_EMBEDDING_MODEL_AUTO_UPDATE=false` 关闭。
+- **出站请求：** 默认安装会自行向 `update.openwebui.com` 检查版本，可用 `ENABLE_VERSION_UPDATE_CHECK=false` 关闭。仅在管理员打开 **搜索提供商**或 **搜索连接器**时，才会向 `catalog.openwebui.com` 获取提供商和连接器列表。默认 OpenAI 连接会发送模型列表请求，删除该连接或设置 `ENABLE_OPENAI_API=false` 即可停止。每次启动还会在 Hugging Face 上检查本地嵌入模型的更新，可用 `RAG_EMBEDDING_MODEL_AUTO_UPDATE=false` 关闭。
 
 想要一个拥有终端、文件和网页访问权限的自主 Agent？请参阅[连接 Agent](/getting-started/quick-start/connect-an-agent)。Bug：[GitHub Issues](https://github.com/open-webui/open-webui/issues)。

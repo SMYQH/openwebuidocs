@@ -54,7 +54,7 @@ podman kube play ./play.yaml
 
 ## 使用 GPU 支持 {#using-gpu-support}
 
-使用 `:cuda` 镜像，Open WebUI 自带的本地模型（嵌入模型、重排序模型和 Whisper 语音转文字）会转移到 GPU 上运行；Ollama 的模型不受影响。若需 Nvidia GPU 支持，请将容器镜像替换为 `ghcr.io/open-webui/open-webui:cuda`，并在 Pod 资源限制中声明所需设备（GPU）：
+`:cuda` 镜像会将 Open WebUI 自带的本地模型（嵌入、重排序和 Whisper 语音转文字模型）移到 GPU 上运行，Ollama 的模型不受影响。要使用 NVIDIA GPU，请将容器镜像替换为 `ghcr.io/open-webui/open-webui:cuda`，并按下面的方式在 Pod 的资源限制中指定所需的设备（GPU）：
 
 ```yaml
       [...]

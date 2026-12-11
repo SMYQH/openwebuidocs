@@ -7,8 +7,8 @@ title: "数据库分析"
 
 直接连接你的 PostgreSQL、MySQL 或 SQLite 数据库，让 AI 探索数据库结构、运行查询并产出洞察——无需自己编写 SQL。
 
-> **你：** $Database Analyst <br/>
-> 连接到 `db.example.com` 的 PostgreSQL 数据库，分析 `orders` 表。本季度我们销售最好的产品是什么？有什么趋势需要特别关注？
+> **你：** $Database Analyst<br/>
+> 连接我的 PostgreSQL 数据库，地址是 `db.example.com`，并分析 `orders` 表。本季度哪些产品最畅销？有哪些趋势值得关注？
 
 ## AI 的工作流程 {#what-the-ai-does}
 
@@ -20,12 +20,8 @@ title: "数据库分析"
 6. 生成图表（收入趋势、畅销产品、按地区细分的数据）
 7. 将所有内容保存为报告
 
-{/* TODO: Screenshot: Chat showing the AI connecting to a PostgreSQL database, listing tables, and then running a query. Results show a formatted table with product names, quantities sold, and revenue. */}
-
-{/* TODO: Screenshot: Charts generated from the database query: a bar chart of top 10 products by revenue, a line chart showing monthly order trends, and a pie chart of sales by region. */}
-
 :::tip 妥善保管凭据
-启动 Open Terminal 时，通过环境变量传入数据库凭据，或将凭据保存在容器中的 `.env` 文件里。不要将密码直接粘贴到聊天中，否则密码会保存在聊天记录里。示例：
+启动 Open Terminal 时通过环境变量传入数据库凭据，或存到容器中的 `.env` 文件里。切勿直接将密码粘贴到聊天中，因为密码会保存在聊天历史里。例如：
 
 ```bash
 docker run -d --name open-terminal \

@@ -7,7 +7,7 @@ title: "OpenClaw"
 
 **将 OpenClaw 自主 Agent 框架连接到 Open WebUI。**
 
-[OpenClaw](https://openclaw.ai) 是一个开源、自托管的自主 AI Agent 框架。它为你的 AI 提供“手脚”——可以执行 shell 命令、读写文件、浏览网页，并连接 Telegram、Slack、WhatsApp 等消息平台。
+[OpenClaw](https://openclaw.ai) 是开源、自托管的自主 AI 智能体框架，可以让 AI 执行 Shell 命令、读写文件、浏览网页，并连接 Telegram、Slack 和 WhatsApp 等消息平台。
 
 OpenClaw 提供**兼容 OpenAI 的 API 端点**，可以用 Open WebUI 作为聊天前端。接入方式有两种：
 
@@ -58,7 +58,7 @@ openclaw onboard
 
 出于安全考虑，这个兼容 OpenAI 的端点默认是**关闭**的。请在 OpenClaw 配置文件中开启它：
 
-```json title="~/.openclaw/openclaw.json (partial)"
+```json title="~/.openclaw/openclaw.json（节选）"
 {
   "gateway": {
     "http": {
@@ -89,8 +89,8 @@ openclaw gateway status
 ### 第 4 步：在 Open WebUI 中添加连接 {#step-4-add-the-connection-in-open-webui}
 
 1. 在浏览器中打开 Open WebUI。
-2. 在管理员区域打开**设置 > 连接**，找到**管理 OpenAI API 连接**列表。
-3. 点击**添加连接**。
+2. 进入 **设置 > 连接**（管理员区域），点击 **+**。
+3. 选择 **OpenAI 兼容（Chat Completions）**。
 4. 填写以下内容：
 
 | 设置项 | 值 |
@@ -129,7 +129,7 @@ OpenClaw 使用 model 字段将请求路由到不同 Agent：
 
 :::warning 社区插件
 
-Channels 插件是**社区贡献集成**，并非由 Open WebUI 或 OpenClaw 官方团队维护。请自行评估使用风险，并到其[插件仓库](https://github.com/skyzi000/openclaw-open-webui-channels)获取支持。
+频道插件是**独立维护的集成**，由 Open WebUI 和 OpenClaw 团队之外的开发者维护。请自行决定是否使用，技术支持请参阅[插件仓库](https://github.com/skyzi000/openclaw-open-webui-channels)。
 
 :::
 
@@ -138,12 +138,12 @@ Channels 插件是**社区贡献集成**，并非由 Open WebUI 或 OpenClaw 官
 ### 第 1 步：在 Open WebUI 中创建机器人账户 {#step-1-create-a-bot-account-in-open-webui}
 
 1. 以**管理员**身份登录 Open WebUI。
-2. 进入**管理面板 > 用户**。
+2. 进入 **设置 > 用户**。
 3. 为机器人创建一个新账户（例如 `openclaw-bot@yourdomain.com`）。
 4. 将该机器人用户加入你希望它监听的频道。
 
 :::note
-请确认你的 Open WebUI 实例已启用 **Channels**（管理员区域的**设置 > 常规**）。
+确认你的 Open WebUI 实例已在 **设置 > 功能**（管理员区域）中启用 **频道**。
 :::
 
 ### 第 2 步：安装插件 {#step-2-install-the-plugin}
@@ -214,7 +214,7 @@ docker run --add-host=host.docker.internal:host-gateway ...
 ### Channels 机器人没有响应 {#channels-bot-not-responding}
 
 - 确认机器人用户已加入目标频道
-- 确认已在管理员区域的**设置 > 常规**中启用 Channels
+- 检查 **设置 > 功能**（管理员区域）中是否已启用频道
 - 确认 OpenClaw 插件配置（`~/.openclaw/openclaw.json`）中的机器人凭据正确
 
 ---

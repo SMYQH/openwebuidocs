@@ -1,0 +1,101 @@
+---
+title: "OpenAPI 工具服务器"
+sidebar_position: 3
+---
+
+# 🌟 OpenAPI 工具服务器 {#openapi-tool-servers}
+
+任何发布 OpenAPI 规范的 HTTP 服务都可以作为工具服务器。Open WebUI 会读取规范，并将每个操作作为一个工具提供给模型。
+
+## 连接 OpenAPI 服务器 {#connect-an-openapi-server}
+
+**为所有用户设置（管理员）：**
+
+1. 打开 **设置 > 集成**（管理员区域）。
+2. 在**工具**区域中，点击**连接器**旁的 **+**，选择**OpenAPI**。
+3. 输入服务器的 **URL**（如 `http://localhost:8000`），并选择**身份验证**模式。
+4. 在**高级**下，**OpenAPI 规范**默认读取 `openapi.json`，路径相对于 URL。你可以修改路径，也可以切换到 **JSON** 并粘贴规范。
+5. 点击**验证连接**，再点击**保存**。使用对话框中的**访问权限**可将服务器限于指定用户或群组。
+
+![设置 > 集成中已添加连接器](/images/openapi-servers/open-webui/settings.png)
+
+**仅供自己使用：**在 [Tether](/ecosystem/tether#bring-your-own-models-and-tools) 应用中添加服务器。它会从你自己的计算机通过 Tether 访问，仅对你可见，显示在**你的设备**下，路径为**+ > 工具**。
+
+管理员添加的服务器默认隐藏，用户需要在聊天中的**+ > 工具**中自行启用。若希望某个模型的新聊天均默认启用某个服务器，请将它加入模型的**工具**一行，路径为**工作区 > 模型**。用户仍可在聊天中关闭它。
+
+**连接器**区域显示为灰色的条件是 [`ENABLE_TOOL_SERVERS`](/reference/env-configuration#enable_tool_servers) 为 `False`。
+
+### 应该输入哪个 URL？ {#1-tool-servers-added-by-an-admin}
+
+服务器由 Open WebUI 后端调用，因此 CORS 不适用，且后端必须能访问 URL。`localhost` 指后端所在的计算机。
+
+- **Open WebUI 在 Docker 中运行，服务器在宿主机上：** 使用 `http://host.docker.internal:<port>` 或宿主机 IP。对容器内的程序，`localhost` 指容器自身。
+- **服务器在同一 Docker 网络的另一个容器中：** 使用其服务名和容器内的监听端口，例如 `http://time-server:8000`。参见 Docker 的[Compose 网络](https://docs.docker.com/compose/how-tos/networking/)文档。
+- **服务器在另一台机器上：** 让服务器监听 `0.0.0.0`，在防火墙开放对应端口，跨网络访问时使用 HTTPS。
+- **同一[mcpo](/features/tools/mcp#stdio-and-sse-servers-mcpo) 后有多个服务器：** 每个服务器有自己的路径，因此要分别添加 `http://localhost:8000/time` 和 `http://localhost:8000/memory` 等连接。仅使用根 URL 无效。
+
+只连接对所有可访问用户都安全的端点。
+
+### 身份验证 {#authenticate}
+
+| **身份验证** | 发送内容 |
+| :--- | :--- |
+| **无** | 不发送凭据。 |
+| **Bearer** | 发送你填写的**密钥**，所有用户共用。用于 API 密钥，包括 mcpo 的 `--api-key`。 |
+| **会话** | 发送用户自己的 Open WebUI 会话令牌，适合向 Open WebUI 验证身份的服务器。 |
+| **OAuth** | 发送用户登录 Open WebUI 时取得的 SSO 访问令牌。会话失效后，此类服务器会在**+ > 工具**下显示为需要登录。选择它会打开 SSO 登录页。 |
+
+用户分别以 OAuth 2.1 登录工具服务器本身的功能，仅在[MCP 连接](/features/tools/mcp#authentication-modes)上可用。
+
+连接的**请求头**设置位于**高级**下，会向每次请求添加一个 JSON 请求头对象，支持 `{{USER_ID}}` 和 `{{CHAT_ID}}` 等占位符。参见[MCP 工具收到的数据](/features/tools/mcp#what-an-mcp-tool-receives)，其中的规则同样适用于 OpenAPI 工具。**函数名筛选列表**按 `operationId` 限制提供的操作，规则[与 MCP 相同](/features/tools/mcp#function-name-filter-list)。
+
+**转发 Cookie**（位于**高级**下，默认关闭）会将浏览器中 Open WebUI 域名的 Cookie 发送给服务器，包括会话 Cookie。只可对你控制且通过 Cookie 验证身份的服务器启用，通常是你网络内使用同一登录系统的服务器。切勿对第三方端点启用。
+
+## 检查连接 {#check-the-connection}
+
+为聊天选择工具后，如果**显示输入选择**在**设置 > 偏好**中开启，消息输入框的 **+** 按钮旁会显示工具标识。
+
+![工具服务器指示器](/images/openapi-servers/open-webui/message-input.png)
+
+点击标识可查看聊天选中的工具及其来源服务器、各服务器是否已连接或显示**需要验证**，并可点击**重新连接**再次登录。系统还会实时加载 MCP 服务器的工具名称和描述。
+
+![已展开某工具服务器的可用工具对话框](/images/openapi-servers/open-webui/info-modal.png)
+
+## 构建模型可用的服务器 {#build-a-server-the-model-can-use}
+
+任何能通过 HTTP(S) 提供有效 OpenAPI 规范的框架均可使用，例如 FastAPI、搭配 Flask-RESTX 的 Flask、搭配 Swagger 的 Express、Spring Boot，以及搭配 Swag 或 Echo 的 Go。[openapi-servers 仓库](https://github.com/open-webui/openapi-servers)提供可作参考的 FastAPI 服务器，包括文件系统、记忆、时间、git 等：
+
+```bash
+git clone https://github.com/open-webui/openapi-servers
+cd openapi-servers/servers/time
+pip install -r requirements.txt
+uvicorn main:app --host 0.0.0.0 --reload
+```
+
+服务器会在 `http://localhost:8000` 响应，交互式文档位于 `http://localhost:8000/docs`。在仓库根目录运行 `docker compose up` 会在 8081、8082 和 8083 端口启动文件系统、记忆和时间服务器。[oikb](/ecosystem/knowledge-base-sync/daemon#let-the-model-trigger-syncs) 同步守护进程是可直接使用的官方示例。
+
+Open WebUI 对规范有以下要求：
+
+- **每个操作都要有 `operationId`。** 它将成为工具名称。没有此字段的操作会被省略，不会产生错误或日志。服务商会拒绝过长的名称，因此超出 64 个字符的名称会缩短为前 55 个字符加下划线，再加上 8 个字符的哈希。
+- **清晰的描述和参数 Schema。** 模型据此选择工具并填写实参。未在操作中声明的实参会被丢弃。
+- **自行配置身份验证。** 给服务器配置 API 密钥、OAuth 2.0、JWT 或基础身份验证，在 `securitySchemes` 中声明。生产环境通过 HTTPS 提供服务。
+
+一台服务器可提供多个相关操作，也可为每个工具单独运行服务器。响应作为完整结果一次返回，不支持流式传输。启用对应功能时，服务器可通过[事件端点](/reference/plugins/events-and-ui#external-tool-events)向聊天发送状态更新和通知。具体开关是 [`ENABLE_FORWARD_USER_INFO_HEADERS`](/reference/env-configuration#enable_forward_user_info_headers)，可转发 `X-OpenWebUI-Chat-Id` 和 `X-OpenWebUI-Message-Id`（默认关闭）。需要等待用户的交互事件（如确认和输入提示）仅适用于[Python 工具](/reference/plugins/tools)。
+
+## 故障排查 {#troubleshooting}
+
+### 添加 URL 后连接立即失败 {#the-connection-fails-right-after-adding-the-url}
+
+大多数本地服务器没有 TLS，应使用 `http://`，避免使用 `https://`。检查端口是否与服务器监听端口一致（uvicorn 和 Open Terminal 均默认为 `8000`）。尝试打开服务器的 `/docs` 页面，请在运行 Open WebUI 后端的机器上操作。如果失败，表示后端无法访问服务器，参见[应该输入哪个 URL？](#1-tool-servers-added-by-an-admin)。
+
+### 部分端点未出现在工具列表中 {#some-endpoints-are-missing-from-the-tool-list}
+
+该操作没有 `operationId`，或已被连接的**函数名筛选列表**排除。为每个应供模型调用的操作添加唯一的 `operationId`。
+
+### 服务器曾中断，工具随之消失 {#a-server-was-down-and-its-tools-disappeared}
+
+如果所有已启用的服务器都无法访问，无需重启。下次请求会重试所有服务器，服务器恢复响应后，工具就会重新出现。如果只有部分服务器中断，请重启或在管理区的**设置 > 集成**中保存设置来恢复。
+
+### 工具已启用，但模型没有正确使用它们 {#tools-are-enabled-but-the-model-does-not-use-them-correctly}
+
+如果模型未调用工具就作答、编造结果、发送无效实参或中途停止，可能是模型能力不足。Open WebUI 提供工具并执行调用，模型决定如何使用工具。请开启新聊天，只启用该工具并发送简单请求（例如向时间服务器查询现在几点），保持配置不变，换用能力更强的模型重新测试。完整排查清单（包括原生与旧版调用的区别）见[为什么工具没有被调用？](/features/tools/#why-isnt-my-tool-being-called)。

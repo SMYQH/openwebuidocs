@@ -115,7 +115,7 @@ LOG_FORMAT=json
 
 仅在您的日志平台获批用于聊天内容时，使用 `REQUEST` 或 `REQUEST_RESPONSE` 审计日志记录。
 
-审计日志默认关闭（`AUDIT_LOG_LEVEL=NONE`）。默认情况下，`/api/v1/chats/*`、`/api/v1/folders/*` 和 `/api/chat/*`（包括 `/api/chat/completions`）路由在任何级别都被排除，除非修改 `AUDIT_EXCLUDED_PATHS` 或设置 `AUDIT_INCLUDED_PATHS`；但 `/openai/chat/completions` 和 `/ollama/api/chat` 代理路由不在排除范围内。请求体默认截断为 2048 字节（`MAX_BODY_LOG_SIZE`），文件输出默认写入数据卷内的 `DATA_DIR/audit.log`，除非设置了 `AUDIT_LOGS_FILE_PATH`。
+审计日志默认关闭（`AUDIT_LOG_LEVEL=NONE`）。默认情况下，`/api/v1/chats/*`、`/api/v1/folders/*` 和 `/api/chat/*`（包括 `/api/chat/completions`）路由在任何级别都被排除，除非修改 `AUDIT_EXCLUDED_PATHS` 或设置 `AUDIT_INCLUDED_PATHS`；但 `/openai/chat/completions` 和 `/ollama/api/chat` 代理路由不在排除范围内。审计记录中的正文默认截断为 2048 字节（`MAX_BODY_LOG_SIZE`），文件输出默认写入数据卷内的 `DATA_DIR/audit.log`，除非设置了 `AUDIT_LOGS_FILE_PATH`。
 
 ## 谁可以阅读聊天数据？ {#who-can-read-chat-data}
 
@@ -185,9 +185,9 @@ Open WebUI 把聊天标题以明文存储，把聊天内容以明文 JSON 存储
 ## 相关文档 {#related-documentation}
 
 - [加固 Open WebUI](/getting-started/advanced-topics/hardening)
-- [HTTPS 参考](/reference/https)
+- [HTTPS 参考](/getting-started/advanced-topics/https)
 - [认证与访问](/features/authentication-access)
 - [RBAC 权限](/features/authentication-access/rbac/permissions)
-- [临时聊天 URL 参数](/features/chat-conversations/chat-features/url-params#8-temporary-chat-sessions)
+- [临时聊天 URL 参数](/features/chat/#temporary-chat)
 - [企业安全](/enterprise/security)
 - [主权 AI 平台](/enterprise/sovereign-ai)

@@ -1,0 +1,138 @@
+---
+title: "语音和音频"
+sidebar_position: 1
+---
+
+import ThemedImage from '@theme/ThemedImage';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+# 语音和音频 {#voice--audio}
+
+<ThemedImage
+  alt="音频：一个扬声器箱体，其驱动单元已标注"
+  sources={{
+    light: useBaseUrl('/images/banners/chat-conversations-audio-light.svg'),
+    dark: useBaseUrl('/images/banners/chat-conversations-audio-dark.svg'),
+  }}
+  style={{ width: '100%', margin: '0.25rem 0 1.75rem' }}
+/>
+
+可以用语音输入消息、朗读回复，也可以与模型免手动操作通话。这三项操作均可在聊天中完成。管理员可在 **设置 > 音频**（管理员区域）中选择语音转文字和文字转语音引擎。
+
+## 通过语音输入消息 {#dictate-a-message}
+
+1. 点击消息框中的麦克风（**语音输入**），并在浏览器提示时授予麦克风访问权限。
+2. 开始说话。实时波形表示正在录音。
+3. 点击对勾（**确认录音**）将转写文字放入消息框，也可点击 **取消**丢弃录音。
+
+开启 **语音转写完成后自动发送**（位于 **设置 > 音频**下）后，转写完成时会立即发送消息。
+
+![正在录音的消息框，显示实时波形、取消按钮和确认按钮](/images/tutorials/stt/stt-in-progress.png)
+
+浏览器仅在 HTTPS 或 `localhost` 下允许访问麦克风。如果点击按钮没有反应，参阅 [麦克风访问问题](/troubleshooting/feature-not-working#microphone-access-issues)。**语音输入**按钮仅对管理员及具有 **允许语音转文字**权限的用户显示。
+
+## 朗读回复 {#have-a-reply-read-aloud}
+
+点击一条回复下方的 **朗读**，再次点击可停止。要自动朗读每条回复，请开启 **自动播放回复**（位于 **设置 > 音频**）。两种方式均需要 **允许文字转语音**权限。
+
+## 免手动操作通话 {#talk-hands-free}
+
+[语音模式](/features/voice/voice-mode)可让你通过语音进行对话。你说话，模型用语音回答，也可以共享摄像头或屏幕。
+
+## 个人音频设置 {#your-audio-settings}
+
+打开 **设置 > 音频**，即 **音频**选项，位于 **个人**下。管理员和至少拥有 **允许语音转文字**、**允许文字转语音**或 **允许通话**其中一项权限的用户可看到此标签页，参阅 [聊天权限](/features/authentication-access/rbac/permissions#3-chat-permissions)。
+
+| 设置 | 作用 |
+| :--- | :--- |
+| **语音转文字引擎** | **默认**将录音发送给管理员选择的引擎。**Web API** 使用浏览器自带的语音识别功能，录音不会传到服务器。当管理员已选择 **Web API** 时，此设置会隐藏。 |
+| **语言** | 你所说的语言，使用 ISO 639-1 代码，例如 `en`。留空时自动检测语言。管理员引擎为 **Web API** 时，此项隐藏。如果管理员设置了 `WHISPER_LANGUAGE`，则优先使用管理员设置。Azure 引擎忽略此项。 |
+| **语音转写完成后自动发送** | 语音输入转写结束后立即发送消息。 |
+| **文字转语音引擎** | **默认**使用管理员选择的引擎。**Kokoro.js（浏览器）**在浏览器中生成语音。浏览器可使用 GPU 时优先使用，否则使用 CPU。 |
+| **Kokoro.js 数据类型** | 选择 **Kokoro.js（浏览器）**时显示。设置浏览器下载和运行的 Kokoro 模型（`onnx-community/Kokoro-82M-v1.0-ONNX`）的精度。可选 `fp32`（全精度）、`fp16`、`q8` 或 `q4`。选择前不会加载模型，**音色**部分会一直显示 **Loading Kokoro.js...**。选择精度后，消息会显示进度百分比。保持设置页面打开，等到音色列表出现后点击 **保存**。如果没有保存过精度选项，**朗读**和语音通话会使用 `fp32`。 |
+| **自动播放回复** | 切换后立即保存。回复完成时，Open WebUI 会触发该消息的 **朗读**按钮，因此播放使用相同的引擎和音色。语音通话则由通话功能朗读回复。 |
+| **语音播放速度** | 回复的朗读速度，例如 `1.25`。 |
+| **设置音色** | 选择个人音色。列表由当前用于朗读的引擎提供，来源可以是 Kokoro.js、浏览器或管理员选择的引擎。参阅 [使用哪个音色](#voice-priority)。 |
+| **允许非本地音色** | 管理员引擎为 **Web API**，且你的引擎为 **默认**时显示。此项默认关闭，**设置音色**只列出浏览器报告为本地的音色。开启后也会列出其他音色，然后点击 **保存**。 |
+
+## 为所有用户配置语音（管理员） {#admin-setup}
+
+打开 **设置 > 音频**（管理员区域），即 **音频**选项，位于 **能力**下。窄屏会隐藏分组标签，可直接打开 `/?settings=admin:audio`。页面分为三个部分：
+
+- **语音通话**：设置 **通话模式**，供 [语音模式](/features/voice/voice-mode)使用。可选 **标准** 或 **实时**。实时模式的配置见 [实时语音](/features/voice/realtime-voice)。
+- **语音转文字**：设置 **语音转文字引擎**，用于语音输入和标准语音通话。
+- **文字转语音**：设置 **文字转语音引擎**，以及它的 **TTS 音色**、**TTS 模型**和 **回复分段**。
+
+填写所选引擎的各字段，然后点击 **保存**。选择引擎时也会自动保存。
+
+:::info 已保存的设置优先于环境变量
+每个 `AUDIO_*` 环境变量只能提供初始值。管理员保存 **音频**设置后，页面上的所有字段都会保存，空字段也不例外。此后，当 [`ENABLE_PERSISTENT_CONFIG`](/reference/env-configuration#enable_persistent_config) 为 `true`（默认）时，以已保存的值为准。更改环境变量后请检查此页面。
+:::
+
+### 选用哪个语音转文字引擎？ {#which-stt-engine}
+
+| 引擎 | `AUDIO_STT_ENGINE` | 转写位置 | 适用场景 |
+| :--- | :--- | :--- | :--- |
+| [Whisper（本地）](/features/voice/speech-to-text#whisper-local) | 空（默认） | Open WebUI 服务器 | 需要免费、私密的转写，且有足够的 CPU 或 GPU 资源。精简版镜像不支持。 |
+| [OpenAI](/features/voice/speech-to-text#openai) | `openai` | OpenAI | 需要准确的托管转写服务，无需自己运行模型。 |
+| [兼容 OpenAI 的服务器](/features/voice/speech-to-text#self-hosted) | `openai` | 自有服务器，例如 LocalAI | 需要在 Open WebUI 容器外运行自托管模型。 |
+| [Azure AI Speech](/features/voice/speech-to-text#azure) | `azure` | Azure | 组织已使用 Azure。 |
+| [MistralAI](/features/voice/speech-to-text#mistral) | `mistral` | Mistral（Voxtral） | 已使用 Mistral 的 API。 |
+| [Deepgram](/features/voice/speech-to-text#deepgram) | `deepgram` | Deepgram | 已使用 Deepgram。 |
+| [Web API](/features/voice/speech-to-text#web-api) | `web` | 各用户的浏览器 | 需要完全避免服务器端转写。选择此项后无法使用标准语音通话。 |
+
+### 选用哪个文字转语音引擎？ {#which-tts-engine}
+
+| 引擎 | `AUDIO_TTS_ENGINE` | 语音生成位置 | 适用场景 |
+| :--- | :--- | :--- | :--- |
+| [Web API](/features/voice/text-to-speech#web-api) | 空（默认） | 各用户的浏览器 | 希望直接使用语音功能，无需配置。音色因浏览器和系统而异。 |
+| [OpenAI Realtime](/features/voice/text-to-speech#openai-realtime) | `openai-realtime` | OpenAI 的实时语音模型 | 希望使用 OpenAI 音色。选择这套 OpenAI 接入方式后，即使 OpenAI 停用 Speech API 的模型（2027-01-06），仍可继续使用。 |
+| [OpenAI](/features/voice/text-to-speech#openai) | `openai` | 任意提供 OpenAI 格式 `/audio/speech` 端点的服务器 | 使用 [自托管 TTS 服务器](/features/voice/self-hosted-tts)，或使用 [OpenRouter](/features/voice/text-to-speech#openrouter) 等提供商。 |
+| [ElevenLabs](/features/voice/text-to-speech#elevenlabs) | `elevenlabs` | ElevenLabs | 希望使用 ElevenLabs 音色，包括自己的音色。 |
+| [Azure AI Speech](/features/voice/text-to-speech#azure) | `azure` | Azure | 希望使用 Azure 的多语言神经语音。 |
+| [MistralAI](/features/voice/text-to-speech#mistral) | `mistral` | Mistral | 已使用 Mistral 的 API。 |
+| [Transformers（本地）](/features/voice/text-to-speech#transformers) | `transformers` | Open WebUI 服务器（SpeechT5） | 需要在服务器上完全离线地生成语音。精简版镜像不支持。 |
+
+无论管理员设置了哪个引擎，用户都可以为自己选择 **Kokoro.js（浏览器）**。
+
+### 谁可以使用音频功能 {#who-can-use-audio}
+
+**设置 > 群组**（管理员区域）中，每个群组的 **权限**内有三项权限，用于控制非管理员用户的音频功能，默认均开启。
+
+| 权限 | 允许的操作 | 环境变量 |
+| :--- | :--- | :--- |
+| **允许语音转文字** | 语音输入，以及标准通话所需的服务器端转写 | [`USER_PERMISSIONS_CHAT_STT`](/reference/env-configuration#user_permissions_chat_stt) |
+| **允许文字转语音** | **朗读**和 **自动播放回复** | [`USER_PERMISSIONS_CHAT_TTS`](/reference/env-configuration#user_permissions_chat_tts) |
+| **允许通话** | [语音模式](/features/voice/voice-mode)中的两种通话模式 | [`USER_PERMISSIONS_CHAT_CALL`](/reference/env-configuration#user_permissions_chat_call) |
+
+## 如何朗读回复 {#how-replies-are-spoken}
+
+以下规则适用于所有文字转语音引擎。
+
+### 使用哪个音色 {#voice-priority}
+
+1. 模型自己的 **TTS 音色**优先。可在 **音色**一行设置，入口是 [**工作区 > 模型**](/features/models)中的模型编辑页面。可为每个助手指定固定音色，例如为“英式管家”模型选用 `fable`，为活泼的助手选用 `nova`。
+2. 如果模型未指定，则使用用户在 **设置音色**中选择的值，此项位于 **设置 > 音频**下。前提是管理员的 **TTS 音色**与用户选择时相同。管理员更改默认值后，用户会听到新的默认音色，直到重新选择。
+3. 再没有匹配项时，使用管理员设置的 **TTS 音色**。
+
+音色名称必须存在于负责朗读的引擎中。OpenAI 音色名称（如 `alloy`）无法直接用于 Azure 或 ElevenLabs。实时通话使用模型的 **实时音色**或管理员设置的实时 **音色**。参阅 [实时语音](/features/voice/realtime-voice)。
+
+### 回复分段 {#response-splitting}
+
+**回复分段**在管理员区域的 **文字转语音**部分设置，决定一次向引擎发送多少文本。
+
+| 选项 | 用途 |
+| :--- | :--- |
+| **标点**（默认） | 在 `.`、`!` 和 `?` 后以及换行处切分。短于四个单词或 50 个字符的片段会并入下一段。语音播放启动快，节奏自然。 |
+| **段落** | 在每处换行处分段，保留代码块的完整性。请求次数更少，每次发送的文本更长。Chatterbox 等自托管服务使用此设置时听起来更自然。 |
+| **无** | 将整条回复作为一段发送。回复较长时，需要等待一段时间才会开始播放。 |
+
+同一设置也决定标准语音通话一次朗读的文本量。对应变量为 [`AUDIO_TTS_SPLIT_ON`](/reference/env-configuration#audio_tts_split_on)（`punctuation`、`paragraphs` 或 `none`）。
+
+### 哪些内容会被朗读 {#text-cleanup}
+
+在向引擎发送每段文本前，Open WebUI 会删除代码块、表格行、表情符号、推理内容、工具调用详情，以及 `[^1]` 等脚注标记。它会删除 Markdown 语法符号，例如 `**`、`_`、`#`、列表标记和 `>`，但保留这些符号标记的文本。链接保留显示文本，省去 URL。`[1]` 等引用标记会保留，编号因而能被朗读。
+
+一种情况会跳过清理和分段：管理员引擎是 **Web API**，且用户未选用 **Kokoro.js（浏览器）**时，**朗读**会将完整的原始回复交给浏览器的语音功能。语音通话使用任何引擎时都会清理和分段。
+
+服务器端引擎合成的语音会缓存在 `DATA_DIR/cache/audio/speech`。下次使用相同的引擎设置朗读同一段文字时，会直接播放缓存音频。

@@ -24,13 +24,7 @@ Pull Request 同样是针对 `dev` 提出的。针对 `main` 提出的 PR 必须
 本指南介绍如何搭建本地开发环境，让前端（SvelteKit）和后端（Python/FastAPI）并行运行。你需要两个终端会话，各负责一端。
 
 :::tip 不需要完整开发环境？
-改为运行 `:dev` 预发布镜像即可。它是同一份代码，随着改动落地每晚重新构建，你不需要自己构建任何东西：
-
-```bash
-docker run -d -p 3001:8080 --add-host=host.docker.internal:host-gateway -v open-webui-dev:/app/backend/data -e WEBUI_SECRET_KEY=your-secret-key --name open-webui-dev --restart always ghcr.io/open-webui/open-webui:dev
-```
-
-测试它并反馈你发现的问题，是成本最低的帮忙方式，也正是让发布变好的关键。详情参见[使用 dev 分支](/getting-started/quick-start#using-the-dev-branch)，并注意它使用独立的卷。
+也可直接运行 `:dev` 预发行镜像，无需构建。命令和独立存储卷的用法见[使用 Dev 分支](/getting-started/quick-start#using-the-dev-branch)。
 :::
 
 ---
@@ -44,7 +38,7 @@ docker run -d -p 3001:8080 --add-host=host.docker.internal:host-gateway -v open-
 | **Git** | 任意较新版本 |
 
 :::info Python 版本兼容性
-Open WebUI 支持 **Python 3.11 与 3.12**。**暂不支持 3.13** —— 我们的部分依赖还需要发布兼容 3.13 的版本，在此之前，在 3.13 上安装会失败或在运行时出错。
+Open WebUI 支持 **Python 3.11 和 3.12**。**暂不支持 3.13。** 部分依赖还需发布兼容 3.13 的版本，在此之前，在 3.13 上安装会失败或在运行时出错。
 
 - **生产环境**请使用 [Docker 镜像](/getting-started/quick-start) 或 **最新的 Python 3.12**。Docker 镜像在 Debian 13 上运行 Python 3.12。
 - **3.11 也可用于**开发及通过 pip 安装。
@@ -64,7 +58,7 @@ cd open-webui
 git checkout dev
 ```
 
-`git checkout dev` 是关键的一步。不切换分支，构建的就是最近一次发布的版本，而不是当前开发代码。
+`git checkout dev` 是关键的一步。跳过它就会构建上一个发行版。
 
 ---
 
@@ -79,7 +73,7 @@ npm run build
 npm run dev
 ```
 
-`npm run build` 会先编译前端并尽早发现构建期错误；它以 12 GB 的 Node.js 堆上限运行 Vite。随后 `npm run dev` 会在 [http://localhost:5173](http://localhost:5173) 启动开发服务器。在后端启动之前，它会显示 "Backend Required" 页面；后端就绪后点击 **Check Again**。
+`npm run build` 会编译前端，尽早发现构建期错误。接着，`npm run dev` 会在 [http://localhost:5173](http://localhost:5173) 启动开发服务器。后端尚未运行时，页面会显示 “Backend Required”。后端就绪后点击**再次检查**。
 
 :::tip
 如果 `npm install` 因兼容性警告失败，可尝试运行 `npm install --force`。
@@ -114,7 +108,7 @@ pip install -r requirements.txt -U
 sh dev.sh
 ```
 
-`dev.sh` 不会生成密钥，因此请先把 `WEBUI_SECRET_KEY` 设置为一个足够长的随机值（在 shell 中导出，或写在根目录的 `.env` 中）；没有它后端会在启动时退出。后端会在 [http://localhost:8080](http://localhost:8080) 启动，API 文档可在 [http://localhost:8080/docs](http://localhost:8080/docs) 查看。`/docs` 页面只在 `ENV=dev` 时提供，这是从源码运行时的默认值；Docker 镜像会设置 `ENV=prod`，不提供该页面。
+先将 `WEBUI_SECRET_KEY` 设为足够长的随机值，在 shell 中导出，或写在仓库根目录的 `.env` 中。缺少该值时，后端会在启动时退出。后端会在 [http://localhost:8080](http://localhost:8080) 启动，API 文档位于 [http://localhost:8080/docs](http://localhost:8080/docs)。只有 `ENV=dev` 时才提供 `/docs` 页面，这是从源码运行时的默认值。Docker 镜像设置 `ENV=prod`，会关闭该页面。
 
 刷新前端页面 [http://localhost:5173](http://localhost:5173)，你应该就能看到完整应用了。
 
@@ -133,13 +127,13 @@ export CORS_ALLOW_ORIGIN="http://localhost:5173;http://localhost:8080;http://192
 
 3. 重启后端，然后访问 `http://192.168.1.42:5173`
 
-`npm run dev` 运行的是 `vite dev --host`，因此开发服务器本来就监听所有接口，并把 `/api`、`/ollama`、`/openai`、`/oauth` 和 `/ws` 代理到后端。仍然需要 CORS 条目，因为 Socket.IO 会把浏览器的 `Origin` 头与 `CORS_ALLOW_ORIGIN` 比对。如果后端运行在另一台机器上，用 `WEBUI_BACKEND_URL=http://<host>:8080 npm run dev` 把代理指向它。
+仍然需要 CORS 条目，因为 Socket.IO 会比对浏览器的 `Origin` 标头和 `CORS_ALLOW_ORIGIN`。如果后端运行在另一台机器上，用 `WEBUI_BACKEND_URL=http://<host>:8080 npm run dev` 将代理指向它。
 
 ---
 
 ## 故障排查 {#troubleshooting}
 
-### “FATAL ERROR: Reached Heap Limit” {#fatal-error-reached-heap-limit}
+### "FATAL ERROR: Reached Heap Limit" {#fatal-error-reached-heap-limit}
 
 Node.js 内存不足了。`npm run build` 本身已设置了 12 GB 的堆上限。对于 `npm run dev` 和其他前端命令，请在运行前先增大堆内存：
 
@@ -162,11 +156,11 @@ lsof -i :5173
 Get-Process -Id (Get-NetTCPConnection -LocalPort 5173).OwningProcess
 ```
 
-结束对应进程，或换用其他端口启动：后端用 `PORT=9000 sh dev.sh`（随后用 `WEBUI_BACKEND_URL=http://localhost:9000 npm run dev` 启动前端），前端用 `npm run dev:5050`（先在 `backend/dev.sh` 中把 `http://localhost:5050` 加入 `CORS_ALLOW_ORIGIN`）。
+结束对应进程，或换用其他端口启动。后端运行 `PORT=9000 sh dev.sh`，然后以 `WEBUI_BACKEND_URL=http://localhost:9000 npm run dev` 启动前端。前端运行 `npm run dev:5050`，并先将 `http://localhost:5050` 添加到 `backend/dev.sh` 内的 `CORS_ALLOW_ORIGIN`。
 
 ### 图标未加载 {#icons-not-loading}
 
-静态资源来自 Vite 开发服务器，API 请求也通过同一源上的代理发出，因此 `CORS_ALLOW_ORIGIN` 不会影响它们。请改为查看开发服务器的终端输出和浏览器的 Network 标签页，找出失败的那个请求。
+静态资源由 Vite 开发服务器提供，API 请求通过同源代理发出。查看开发服务器终端和浏览器的网络选项卡，找出失败的请求。
 
 ### 热重载不工作 {#hot-reload-not-working}
 

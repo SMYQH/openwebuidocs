@@ -15,6 +15,6 @@ Open Terminal 的 `:agents` 镜像包含 `codex`。对于宿主机安装或其�
 
 ## 在 Open WebUI 中选择 Codex {#select-codex-in-open-webui}
 
-在一个新的已保存聊天中，先选择你的 **Terminal**，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `codex/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
+在一个新的已保存聊天中，先选择你的机器，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `codex/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
 
-Open Terminal 通过标准输入和输出启动 Codex app server。让 Codex 运行 `pwd` 并读取 README。如果看到 `bwrap` 命名空间错误，说明 CLI 已启动，但它的 Linux 沙箱无法在该容器中运行命令。[排查终端运行时问题](/getting-started/quick-start/connect-an-agent#why-is-my-agent-missing-from-the-model-picker)
+Open Terminal 通过标准输入和输出启动 Codex app server。让 Codex 运行 `pwd` 并读取 README。如果看到 `bwrap` 命名空间错误，说明 CLI 已启动，但它的 Linux 沙箱无法在该容器中运行命令。请参阅[故障排查表](/getting-started/quick-start/connect-an-agent#why-is-my-agent-missing-from-the-model-picker)。

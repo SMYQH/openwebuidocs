@@ -5,13 +5,13 @@ title: "自动化任务"
 
 # 自动化任务 {#automate-tasks}
 
-Open Terminal 不仅仅用于代码。AI 可以管理文件、整理文件夹、批量处理数据、处理备份以及自动化重复性工作，全部通过对话完成。
+Open Terminal 用途远不止编写代码。AI 可以管理文件、整理文件夹、批量处理数据、执行备份和自动完成重复任务，所有操作都可在对话中发起。
 
 ---
 
 ## "重命名并整理这些文件" {#rename-and-organize-these-files}
 
-> **你：** 我在 /photos 文件夹中有 200 张照片，名称类似于 IMG_4521.jpg。将它们重命名为包含日期，并按月份整理到文件夹中。
+> **你：** 有 200 张照片放在 /photos 文件夹里，文件名类似 IMG_4521.jpg。请把日期加到文件名中，并按月份分到不同的文件夹。
 
 AI 读取文件日期，重命名所有文件，并创建按月份分类的文件夹：
 
@@ -43,7 +43,7 @@ AI 检查文件大小和内容以找到完全相同的重复文件，然后询�
 
 AI 使用图像工具（Docker 中已预装）进行批量转换和调整大小：
 
-![AI 正在用产品照片构建联系表并以内联方式展示](/images/open-terminal-ai-batch-convert.png)
+![AI 将产品照片排成缩略图网格，并在消息内显示](/images/open-terminal-ai-batch-convert.png)
 
 ---
 
@@ -74,7 +74,7 @@ Docker 镜像预装了常用的工具：
 | 从互联网下载文件 | curl, wget |
 | 处理 JSON 数据 | jq |
 | 压缩/解压文件 | zip, tar, gzip, 7z |
-| 处理图片 | ffmpeg, ImageMagick（如果已安装） |
+| 处理图像 | ffmpeg、ImageMagick |
 | 操作数据库 | sqlite3 |
 | 在服务器间传输文件 | rsync, scp |
 
@@ -82,7 +82,6 @@ Docker 镜像预装了常用的工具：
 
 ## 更多尝试 {#more-things-to-try}
 
-- **[从聊天运行代码 →](./code-execution)**：AI 编写、运行和调试代码
-- **[分析文档和数据 →](./file-analysis)**：电子表格、PDF、Word 文档、邮件
-- **[构建和预览网站 →](./web-development)**：创建和迭代网页
-
+- **[在聊天中运行代码 →](./code-execution.md)**：AI 编写、运行和调试代码
+- **[分析文档与数据 →](./file-analysis.md)**：电子表格、PDFs、Word 文档及邮件
+- **[构建和预览网站 →](./web-development.md)**：创建网页并逐步改进

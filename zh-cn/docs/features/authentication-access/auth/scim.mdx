@@ -17,7 +17,7 @@ SCIM 是一个允许自动化用户预配的开放标准。启用后，您的身
 
 ## 配置 {#configuration}
 
-SCIM 完全通过环境变量进行配置。SCIM 设置没有 UI 配置选项。
+SCIM 通过环境变量配置。
 
 ### 环境变量 {#environment-variables}
 
@@ -25,7 +25,7 @@ SCIM 完全通过环境变量进行配置。SCIM 设置没有 UI 配置选项。
 
 - **`SCIM_ENABLED`**：设置为 `true` 以启用 SCIM 支持（默认：`false`）
 - **`SCIM_TOKEN`**：用于 SCIM 身份认证的 Bearer token（启用 SCIM 时必填）
-- **`SCIM_AUTH_PROVIDER`**：要与 SCIM `externalId` 值关联的 OAuth 提供商名称（例如 `microsoft`、`oidc`）。`externalId` 存储和账户关联所必需。
+- **`SCIM_AUTH_PROVIDER`**：OAuth 提供商的名称，用于关联 SCIM `externalId` 值（例如 `microsoft`、`oidc`）。存储 `externalId` 和关联账户时必填。
 
 :::warning
 
@@ -58,7 +58,7 @@ export SCIM_AUTH_PROVIDER="microsoft"
 
 - **SCIM 基础 URL**：`<your-openwebui-url>/api/v1/scim/v2/`
 - **身份认证**：Bearer Token
-- **Token**：`Bearer <your-scim-token>`
+- **令牌**：`Bearer <your-scim-token>`
 
 ### 主流身份提供商配置示例 {#example-for-popular-identity-providers}
 
@@ -76,7 +76,7 @@ Open WebUI 的 SCIM 实现支持以下操作：
 - **创建用户**（`POST /Users`）：创建新用户账户
 - **获取用户**（`GET /Users/{id}`）：检索用户信息
 - **更新用户**（`PUT /Users/{id}`、`PATCH /Users/{id}`）：更新用户属性
-- **删除用户**（`DELETE /Users/{id}`）：删除该用户账户及其聊天和登录记录。对于 SCIM 可见的管理员账户，该请求会返回 `403`（`The requested action has been restricted as a security measure.`），账户会保留，因此清理用户的同步不会误删管理员。本地创建的管理员则返回 `404`，详见下文。移除管理员请前往 **Admin Panel > Users**。
+- **删除用户**（`DELETE /Users/{id}`）：删除用户账户及其聊天和登录记录。尝试删除 SCIM 可见的管理员账户时，返回 `403`（`The requested action has been restricted as a security measure.`），因此自动清理用户的同步操作会保留管理员账户。对于本地创建的管理员账户，会返回 `404`，详见下文。要移除管理员，请前往**设置 > 用户**。
 - **列出用户**（`GET /Users`）：列出由外部预配的用户（支持过滤）
 
 #### PATCH 操作 {#patch-operations}
@@ -85,17 +85,18 @@ Open WebUI 的 SCIM 实现支持以下操作：
 
 Open WebUI 实际处理的 path 包括 `userName`、`displayName`、`name.formatted`、`emails[primary eq true].value`、`active` 和 `externalId`。
 
-如果请求要求的内容超出上述范围，会返回一个 SCIM 错误并且不产生任何更改，因为所有操作都会在写入之前完成校验：值类型错误返回 `invalidValue`，未列出的属性返回 `invalidPath`，删除 `externalId` 以外的内容返回 `mutability`，没有 path 的 `remove` 返回 `noTarget`。
+如果请求超出上述支持范围，会返回 SCIM 错误，且不会产生任何更改，因为写入前会先验证所有操作。值类型错误返回 `invalidValue`，属性未列出时返回 `invalidPath`。错误 `mutability` 表示尝试移除 `externalId` 以外的属性，错误 `noTarget` 则表示 `remove` 缺少路径。
 
 :::info 只有外部预配的账户才会通过 SCIM 可见
-每个用户操作都限定在通过身份提供商进入的账户上，即由 SCIM 自身创建或通过 OAuth、OIDC 登录创建的账户。本地创建的账户（例如第一位管理员或手动添加的用户）不会出现在列表中，也无法通过 id 寻址，因此针对它的读取、更新或删除都会返回 `404`。
+所有用户操作仅适用于通过身份提供商加入的账户，即由 SCIM 自身创建的账户，或通过 OAuth 或 OIDC 登录创建的账户。对本地账户（例如首位管理员或手动添加的用户）进行读取、更新或删除操作时，会返回 `404`。列表也不会显示这类账户。
 
 这样可以把身份提供商的视野限制在它自己拥有的账户上。本地账户日后若通过该提供商登录，便会在那时变为可见，因为登录过程会在账户上记录该提供商。
 :::
 
+
 :::info 取消预配会终止在线会话
 
-`active` 标志会映射到 Open WebUI 的角色：`active: false` 把角色设为 `pending`，`active: true` 把它改回 `user`。由于这属于角色变更，SCIM 更新一落库，Open WebUI 就会立即断开该账户的在线 WebSocket 连接；此后 `pending` 账户在 API 和 WebSocket 握手两端都会被拒绝。通过 SCIM 删除用户同样会终止其在线连接。管理员账户无论 `active` 取值如何都保留原有角色，因此同步不会把它降级。参见[角色变更何时生效](/features/authentication-access/rbac/roles#when-a-role-change-takes-effect)。
+`active` 标志映射到 Open WebUI 角色。`active: false` 将角色设置为 `pending`，`active: true` 则将角色恢复为 `user`。由于角色发生变化，Open WebUI 会立即终止该账户当前的 WebSocket 连接（在收到 SCIM 更新时）。此后，角色为 `pending` 的账户发出 API 请求或进行 WebSocket 握手时均会被拒绝。通过 SCIM 删除用户也会以同样方式终止其当前连接。管理员账户的角色不受 `active` 的值影响，因此同步无法降低其角色权限。参见[角色更改何时生效](/features/authentication-access/rbac/roles#when-a-role-change-takes-effect)。
 
 :::
 
@@ -106,7 +107,7 @@ Open WebUI 实际处理的 path 包括 `userName`、`displayName`、`name.format
 - **删除用户组**（`DELETE /Groups/{id}`）：移除用户组。其子用户组会上移到其父用户组，其访问授权会被删除
 - **列出用户组**（`GET /Groups`）：列出所有用户组（支持过滤）
 
-通过 SCIM 创建的用户组默认位于顶层。在管理员面板中设置的父用户组会在 SCIM 更新过程中保持不变，成员会按《[嵌套用户组](/features/authentication-access/rbac/groups#nested-groups)》中的描述从中继承访问权限。
+通过 SCIM 创建的群组起初位于顶层。在**设置 > 群组**中设置的父群组会在 SCIM 更新时保留，成员会从父群组继承访问权限，详见[嵌套群组](/features/authentication-access/rbac/groups#nested-groups)。
 
 ### 支持的属性 {#supported-attributes}
 
@@ -125,25 +126,13 @@ Open WebUI 实际处理的 path 包括 `userName`、`displayName`、`name.format
 
 ## 过滤支持 {#filtering-support}
 
-SCIM API 支持对用户和用户组进行过滤：
+可使用 `userName eq` 和 `externalId eq` 筛选用户，使用 `displayName eq` 筛选群组。其他筛选条件都将返回未筛选的列表。
 
 ```
 GET /api/v1/scim/v2/Users?filter=userName eq "user@example.com"
 GET /api/v1/scim/v2/Users?filter=externalId eq "abc-123"
 GET /api/v1/scim/v2/Groups?filter=displayName eq "Engineering"
 ```
-
-支持的过滤运算符：
-- `eq`：等于
-- `ne`：不等于
-- `co`：包含
-- `sw`：以...开头
-- `ew`：以...结尾
-- `pr`：存在（有值）
-- `gt`：大于
-- `ge`：大于或等于
-- `lt`：小于
-- `le`：小于或等于
 
 ## externalId 与账户关联 {#externalid-and-account-linking}
 
@@ -164,7 +153,7 @@ GET /api/v1/scim/v2/Groups?filter=displayName eq "Engineering"
 
 :::warning
 
-如果在启用 SCIM 的情况下未设置 `SCIM_AUTH_PROVIDER`，任何需要 `externalId` 的操作（创建、查找或更新）都将返回 `500` 错误。启动时也会记录警告提醒您。
+如果未设置 `SCIM_AUTH_PROVIDER` 但启用了 SCIM，任何需要 `externalId` 的操作（创建、查找或更新）都会返回 `500` 错误。启动时也会记录警告。
 
 :::
 
@@ -185,8 +174,9 @@ GET /api/v1/scim/v2/Groups?filter=displayName eq "Engineering"
    - 确保 `userName` 字段包含有效的邮箱地址
    - 检查邮箱或 `externalId` 是否已被使用
 
-4. **externalId 操作返回 500 错误**
+4. **500 错误：externalId 操作**
    - 验证 `SCIM_AUTH_PROVIDER` 是否设置为正确的 OAuth 提供商名称
+
 
 ### 测试 SCIM 端点 {#testing-scim-endpoints}
 
@@ -229,13 +219,7 @@ curl -X POST \
 1. **使用 HTTPS**：在生产环境中始终使用 HTTPS 来保护 Bearer token
 2. **安全 Token 存储**：安全地存储 SCIM token 并定期轮换
 3. **IP 白名单**：考虑将 SCIM API 访问限制到您身份提供商的 IP 地址
-4. **审计日志**：SCIM 操作会被记录以供安全审计
-
-## 局限性 {#limitations}
-
-- 目前不支持自定义 Schema 扩展
-- 未实现批量操作
-- 不支持用于资源版本控制的 ETag
+4. **审计日志**：启用审计日志（`AUDIT_LOG_LEVEL`，默认关闭）后，SCIM 请求会写入审计日志。
 
 ## 与 SSO 集成 {#integration-with-sso}
 
@@ -247,8 +231,8 @@ SCIM 与 SSO（单点登录）结合使用效果最佳。典型设置包括：
 
 :::info SCIM 用户的登录记录
 
-SCIM 创建的每个账号都会带有一条登录记录，其中的随机密码无人知晓，因此用户通过 SSO 登录。管理员也可以在 **Admin Panel > Users** 中编辑该用户，为其设置一个密码。当 SCIM 更改用户邮箱时，登录邮箱也会随之改变。
+SCIM 会为它创建的每个账户写入一条登录记录，并设置无人知晓的随机密码，因此用户通过 SSO 登录。管理员也可以在**设置 > 用户**中编辑用户，为其设置密码。当 SCIM 更改用户的电子邮件地址时，登录所用的邮箱也会同步更改。
 
 :::
 
-有关 SSO 配置，请参阅 [SSO 文档](/features/authentication-access/auth/sso/)。
+有关 SSO 的配置方式，参见 [SSO 文档](https://docs.openwebui.com/features/authentication-access/auth/sso/)。

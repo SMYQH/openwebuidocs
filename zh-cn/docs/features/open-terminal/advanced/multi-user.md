@@ -16,16 +16,16 @@ title: "多用户配置"
 | **包含于** | Open Terminal（免费） | [Terminals](https://github.com/open-webui/terminals)（企业版） |
 
 :::danger 多用户 Open WebUI 部署必读
-如果 Open WebUI 实例有**多个用户账户**，并且他们共享同一台机器，就**必须**采用以下两种方案之一。单个 Open Terminal 容器如果没有 `OPEN_TERMINAL_MULTI_USER=true`（或未通过 Terminals 为每个用户分配容器），则所有用户都在同一个 Shell、文件系统和网络命名空间内。因此，任一用户都能读取、修改或替换其他用户的文件，以共享用户身份运行命令，并绑定共享端口。多用户 Open WebUI 不支持这种配置。
+如果 Open WebUI 实例有**多个用户账户**，且这些用户共用一台机器，就**必须**采用下列两种方案之一。单个 Open Terminal 容器如果未启用 `OPEN_TERMINAL_MULTI_USER=true`，也未通过 Terminals 为各用户分配独立容器，所有用户就会共用同一个 Shell、文件系统和网络命名空间。这意味着任意用户都能读取、修改或替换其他用户的文件，以共享用户的身份运行命令，并绑定共享端口。在多用户环境中使用 Open WebUI 时，必须采用下列两种方案之一。
 
-**方式 1 隔离工作区。它不是用户之间的安全边界。** 所有人依然共享同一个内核、同一份进程列表、同一个网络命名空间和一套系统资源，而且在容器内配置每用户账户需要提升的权限，所以试图在容器内获得 root 的用户会成功。只在实例上的所有用户享有相同信任级别的场景中使用此模式。
+**方案 1 为彼此信任的用户分开工作区。** 所有人仍共用一个内核、一份进程列表、一个网络命名空间和一套系统资源。为各用户创建账户需要容器内的提升权限，因此有意获取容器内 root 权限的用户可以做到。只在实例中的所有用户都具备同等信任级别时使用此方案。
 
-对于存在**不受信任用户**的部署（允许公开注册、面向公众的门户，或用户之间不应访问彼此数据的部署），请采用 **方案 2（通过 Terminals 为每个用户分配容器）**，使用其 Kubernetes 后端及 NetworkPolicy，从而在用户之间建立隔离边界。在方案 1 上叠加 `MACHINE_PROXY_HEADERS` 会限制代理响应在用户浏览器中的行为，但共享容器本身不变。
+对于有**不受信任用户**的部署，例如开放注册、公开访问的门户，或用户无权访问彼此数据的环境，请使用**方案 2（通过 Terminals 为每个用户提供独立容器）**，选用 Kubernetes 后端并配置 NetworkPolicy。此方案可在用户之间建立隔离边界。还可将 `MACHINE_PROXY_HEADERS` 叠加到方案 1 上，以限制代理响应在用户浏览器中的行为。此设置只影响各代理响应在浏览器端的行为。
 :::
 
 ---
 
-## 方式 1：内置多用户模式 {#option-1-built-in-multi-user-mode}
+## 方案 1：内置多用户模式 {#option-1-built-in-multi-user-mode}
 
 最简单的方式。添加一个设置，每个人会自动获得独立的工作区。
 
@@ -44,7 +44,7 @@ docker run -d --name open-terminal -p 8000:8000 \
 当用户通过 Open WebUI 使用机器时，Open Terminal 会自动执行以下操作：
 
 1. 根据该用户的 Open WebUI 用户 ID 为其创建个人账户
-2. 在 `/home/{user-id}` 设置私有主目录
+2. 在 `/home` 下创建私有主目录，目录名取自用户 ID 的前八个字母和数字
 3. 在其自己的账户下运行所有命令
 4. 将每个用户的文件保留在自己的文件夹中
 
@@ -70,10 +70,10 @@ docker run -d --name open-terminal -p 8000:8000 \
 | 进程列表和命令行 | | 是 |
 | 系统状态和容器内的 root 权限 | | 是 |
 
-:::warning 适合小团队，不适合生产环境
+:::warning 适合相互信任的小型团队
 此模式给每个人提供独立的工作区，但所有人都运行在同一个容器内。资源压力（内存、CPU）是共享的。网络命名空间是共享的，所以一个用户绑定的端口（例如 `python -m http.server 8080`）可以从该容器上其他任何用户的 shell 访问。端口列表和端口代理的作用域限于拥有该端口的用户，因此端口不会出现在其他用户的文件导航器中，访问它需要从 shell 直接发起请求。进程列表是共享的，所以用户可以看到彼此运行的命令。容器内的 root 权限可以从任何账户访问到，因为首先配置这些账户本身就需要这些权限。
 
-将同一个实例上的所有用户视为具有相同的信任级别。需要在用户之间隔离时，请采用下面的 **方案 2（每个用户使用独立容器）**，并使用其 Kubernetes 后端。在此之上配置 [`MACHINE_PROXY_HEADERS`](/reference/env-configuration#machine_proxy_headers)，可在浏览器内用沙箱 CSP 限制代理响应，值得启用。此设置不会改变容器内的行为。
+将同一实例上的所有用户视为具有相同的信任级别。需要隔离用户时，请使用下文的**方案 2（按用户分配独立容器）**，并采用其 Kubernetes 后端。建议同时采用 [`MACHINE_PROXY_HEADERS`](/reference/env-configuration#machine_proxy_headers) 配置，以通过沙箱 CSP 限制代理响应。此设置仅影响代理响应在浏览器端的行为。
 :::
 
 ```mermaid
@@ -100,7 +100,7 @@ flowchart LR
 
 ---
 
-## 方式 2：使用 Terminals 实现每用户独立容器 {#option-2-per-user-containers-with-terminals}
+## 方案 2：使用 Terminals 实现每用户独立容器 {#option-2-per-user-containers-with-terminals}
 
 对于较大的部署或需要真正隔离的环境，[**Terminals**](../terminals/) 可为每位用户提供独立实例，其文件、进程和资源与其他用户隔离。
 
@@ -132,10 +132,10 @@ flowchart LR
 
 - **[Docker 后端](../terminals/#deployment)** — 运行在单个 Docker 宿主机上。适合中小型团队或没有 Kubernetes 的环境。
 - **Kubernetes**：编排器自行创建 Pod、卷和服务，无需 Operator 或 CRD。请设置 `TERMINALS_BACKEND=kubernetes`。
-- **[Kubernetes Operator](../terminals/#deployment)** — 使用基于 CRD 的 Operator 进行生产级部署，通过 Helm chart 与 Open WebUI 一起部署。
+- **[Kubernetes Operator](../terminals/#deployment)**：使用基于 CRD 的 Operator 进行生产级部署。通过 Open WebUI 的 Helm Chart 一同部署。
 
 :::info 需要企业许可证
-Terminals 需要 [Open WebUI 企业许可证](/enterprise)。许可证详情请参阅 [Terminals 仓库](https://github.com/open-webui/terminals)。
+Terminals 需要 [Open WebUI 企业许可证](https://docs.openwebui.com/enterprise)。许可证详情见 [Terminals 仓库](https://github.com/open-webui/terminals)。
 :::
 
 ## 相关链接 {#related}

@@ -5,9 +5,9 @@ title: "创建文档和文件"
 
 # 创建文档和文件 {#create-documents-and-files}
 
-Open Terminal 不仅读取文件，还能**创建** Word 文档、PDF、幻灯片、图表和脚本。AI 使用镜像中已有的常用 Python 库生成文件并保存到工作区，还可以把文件直接显示在聊天中，附上下载按钮。
+读取文件只是其中一项功能。Open Terminal 还可以**写入**文件，例如 Word 文档、PDF、演示文稿、图表或脚本。AI 使用镜像自带的常用 Python 库创建文件，将其保存到工作区，也可直接放进聊天中供你下载。
 
-为此不需要任何配置。没有插件，没有导出服务，也不用从代码块里复制粘贴。
+这项功能使用默认镜像，无需配置，也无需额外服务。
 
 ## 它能产出什么 {#what-it-can-produce}
 
@@ -19,7 +19,7 @@ Open Terminal 不仅读取文件，还能**创建** Word 文档、PDF、幻灯�
 | **图形** | SVG、PNG 图表、缩放与转换后的图片 |
 | **代码** | Python、shell 脚本、配置文件，以及其他一切基于文本的内容 |
 
-默认镜像内置了 `python-docx`、`python-pptx`、`fpdf`、`openpyxl`、`Pillow` 和 `matplotlib`，足以生成上述文件。缺少的库可以按需安装。
+默认镜像自带 `python-docx`、`python-pptx`、`weasyprint`、`pypdf`、`openpyxl` 和 `matplotlib`，覆盖上述所有用途。缺少的工具可随时安装。
 
 ---
 
@@ -57,7 +57,7 @@ AI 读取数据，生成包含标题、摘要段落和原生表格的 `.docx` �
 
 > **你：** 把各站点的输出画成一个柱状图，存成纯 SVG 文件，不引用任何外部资源。
 
-矢量输出是以文本形式写下的，因此 AI 之后可以像编辑其他任何文件那样编辑它。要求换个颜色或加一个标签，它会重写这些图形，而不是重新生成一张图片。
+矢量图以文本形式写入文件，AI 随后可像编辑其他文件一样编辑它。让 AI 换个颜色或添加标签，它会改写相应的图形。
 
 ![AI 生成 SVG 图表并在聊天中显示](/images/open-terminal-create-svg.png)
 
@@ -67,7 +67,7 @@ AI 读取数据，生成包含标题、摘要段落和原生表格的 `.docx` �
 
 > **你：** 给我写一个脚本，用原始 CSV 重新生成这份调研报告，这样下个季度我还能再跑一次。
 
-代码会保存为工作区中的文件，可直接运行或编辑，无需从聊天的代码块中复制。
+代码会保存为工作区中的文件，可立即运行和编辑。
 
 ![AI 正在将一个 Python 脚本写入工作区](/images/open-terminal-create-python.png)
 
@@ -79,7 +79,7 @@ AI 读取数据，生成包含标题、摘要段落和原生表格的 `.docx` �
 
 Markdown 会在预览中渲染，因此你可以在粘贴到任何地方之前先读一遍成稿。
 
-![AI 将调研结论整理成 Markdown 文档](/images/open-terminal-create-markdown.png)
+![AI 将调查结果写成 markdown](/images/open-terminal-create-markdown.png)
 
 ---
 

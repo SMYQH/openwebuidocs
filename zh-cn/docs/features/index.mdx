@@ -6,215 +6,76 @@ title: "⭐ 功能特性"
 import ThemedImage from '@theme/ThemedImage';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
-export const Banner = ({slug, alt}) => (
-  <ThemedImage
-    alt={alt}
-    sources={{ light: useBaseUrl(`/images/banners/${slug}-light.svg`), dark: useBaseUrl(`/images/banners/${slug}-dark.svg`) }}
-    style={{ width: '100%', margin: '0.25rem 0 1.25rem' }}
-  />
-);
+# 功能 {#features}
 
-# 使用 Open WebUI 能做什么 {#what-you-can-do-with-open-webui}
+<ThemedImage
+  alt="功能特性：高低不一的区块，其中一个被标记"
+  sources={{ light: useBaseUrl('/images/banners/features-light.svg'), dark: useBaseUrl('/images/banners/features-dark.svg') }}
+  style={{ width: '100%', margin: '0.25rem 0 1.25rem' }}
+/>
 
-**面向所有 AI 模型的统一界面。私有、可扩展，专为团队构建。**
+按需查找功能，打开对应页面。各节按使用场景组织，涵盖聊天、整理工作、在 **工作空间** 中构建资源、模型能力、团队协作和管理员设置。
 
-<Banner slug="features" alt="功能特性：高低不一的区块，其中一个被标记" />
+## 对话 {#conversations}
 
-Open WebUI 旨在取代团队日常繁杂的各种 AI 工具——用来写作的 ChatGPT、独立运行的图像生成应用、专用的文档搜索工具、以及塞满提示词却无人问津的电子表格。现在，所有内容都汇聚于此：对话、知识库、工具，以及驱动它们的各个模型。
-
----
-
-## 💬 聊天与对话 {#chat--conversations}
-
-<Banner slug="chat-conversations" alt="聊天与对话" />
-**与任何模型对话，中途无缝切换，并保持完整的上下文。**
-
-对话是 Open WebUI 的核心。在一个统一界面中与 Ollama、OpenAI、Anthropic 或任何兼容 OpenAI 接口的提供商进行聊天。附带文件、搜索网页、执行代码、让 AI 调用工具——这一切都无需离开聊天界面。
-
-| | |
+| 如果你想 | 请参阅 |
 | :--- | :--- |
-| 🔀 **多模型聊天** | 并排运行两个模型并比较它们的响应 |
-| 📎 **文件与图像上传** | 附加文档、图像和代码供 AI 分析 |
-| 🔍 **网页搜索** | AI 实时搜索网页并引用信息来源 |
-| 🐍 **代码执行** | 直接在浏览器中运行 Python，或通过 [Open Terminal](/features/open-terminal) 运行 |
-| 📝 **消息队列** | 在 AI 回复时继续输入——消息将自动排队发送 |
-| 🧠 **记忆** | AI 能够跨对话记住关于你的事实 |
-| 🗂️ **文件夹、标签、固定** | 按照你的工作方式组织对话 |
-| 🎤 **语音与音频** | 语音转文本、文本转语音、免提语音与视频通话、[实时语音通话](/features/chat-conversations/chat-features/voice-mode#realtime-calls) |
-| 🖼️ **图像生成** | 使用 GPT-Image、Gemini、ComfyUI 等生成和编辑图像 |
-| **视频生成** | 用 OpenAI、LiteLLM、OpenRouter 或 ComfyUI 的视频模型从提示词创建短视频 |
-| ⏱️ **自动化** | 安排提示词在设定的循环时间自动运行 |
-| ✅ **任务管理** | 模型可维护结构化任务列表以处理多步骤工作流 |
+| 与模型对话、并排比较模型、将消息加入队列、不保存聊天 | [聊天](/features/chat/) |
+| 执行代码，并在回复中获取图表、示意图和产物 | [代码执行与产物](/features/chat/code-execution) |
+| 分享聊天或发表评论 | [分享与评论](/features/chat/sharing) |
+| 在聊天中处理文件、导入或导出聊天 | [文件与导出](/features/chat/files-import-export) |
+| 让模型使用子代理、待办事项和计时器 | [代理工具](/features/chat/agent-tools) |
+| 读取或写入聊天导出文件 | [聊天导出格式](/features/chat/chat-export-format) |
+| 通过链接打开预先配置好的聊天 | [URL 参数](/features/chat/url-parameters) |
+| 让模型记住与你相关的信息 | [记忆](/features/memory/) |
+| 定时或通过 Webhook 运行提示词 | [自动化](/features/automations/) |
 
-[**探索聊天功能 →**](/features/chat-conversations/chat-features) · [**音频 →**](/features/chat-conversations/audio) · [**图像生成 →**](/features/chat-conversations/image-generation-and-editing)
+## 整理 {#organize}
 
----
-
-## 📚 知识库与 RAG {#knowledge--rag}
-
-<Banner slug="kbsync" alt="知识库与 RAG" />
-**让你的 AI 访问文档——并让它自己找到重点。**
-
-上传文件、构建知识库，让 AI 准确检索所需信息。在面对海量文档集合时选择向量搜索（RAG），或者在需要精确度时注入完整内容。借助原生的函数调用功能，模型能够自主在你的整个知识库中搜索、浏览并整合信息。
-
-| | |
+| 如果你想 | 请参阅 |
 | :--- | :--- |
-| 📄 **13 种向量数据库** | 官方维护 ChromaDB 和 PGVector，另有非核心集成：Qdrant、Milvus、Elasticsearch 等 |
-| 🔍 **混合搜索** | BM25 + 带有交叉编码器重排的向量搜索 |
-| 📑 **8 种提取引擎** | Tika、Docling、Azure、Mistral OCR、Datalab Marker、MinerU、PaddleOCR 以及自定义加载器 |
-| 🤖 **智能体检索** | 模型自主搜索并阅读你的文档 |
-| 📄 **始终使用全文** | 注入完整文档，无需切块或猜测 |
-| 🗂️ **[带预览的文件浏览器](/features/workspace/knowledge#browsing-and-previewing-files)** | 浏览知识库中的文件和文件夹，并直接预览 |
+| 将聊天归组，并共用模型、提示词和知识 | [文件夹](/features/folders/) |
+| 借助 AI 编写笔记，并在聊天中使用笔记 | [笔记](/features/notes/) |
+| 管理可供模型和提醒使用的日历 | [日历](/features/calendar/) |
 
-[**了解知识库 →**](/features/workspace/knowledge)
+## 工作空间 {#workspace}
 
-也可以通过 [oikb](/ecosystem/knowledge-base-sync) 让知识库与文件夹、Git 仓库、Wiki 或存储桶保持同步。
-
----
-
-## 🤖 模型与智能体 {#models--agents}
-
-<Banner slug="workspace" alt="模型与智能体" />
-**用自定义指令、工具和知识库包装任何模型，打造专属智能体。**
-
-创建一个始终遵循你的代码规范的“Python 导师”。一个带有公司模板的“会议总结助手”。一个内置代码检查规则的“代码审查员”。每个智能体都是一个配置包装器——只需选择任意基础模型，绑定知识库、工具和系统提示词即可。
-
-| | |
+| 如果你想 | 请参阅 |
 | :--- | :--- |
-| 🧩 **模型预设** | 将系统提示词、工具、知识库和参数打包为一体 |
-| 🏷️ **动态变量** | 自动注入 `{{USER_NAME}}`、`{{CURRENT_DATE}}` 等变量 |
-| 🔧 **绑定工具** | 为特定模型强制启用特定工具 |
-| 👥 **访问控制** | 限制特定用户或群组对模型的访问权限 |
-| 📊 **全局默认值** | 为所有模型设置基础能力和参数 |
-| 🎛️ **[模型控制](/features/workspace/models#model-controls)** | 让用户在聊天中直接选择已批准的参数预设，例如思考强度 |
-| 🕘 **[版本历史](/features/workspace/models#version-history)** | 每一次保存的配置都会保留，其中任何一个都可以随时重新启用 |
+| 使用基础模型、提示词、知识和工具构建自定义模型 | [模型](/features/models/) |
+| 设置系统提示词、温度或其他参数，并了解哪个值优先 | [系统提示词与参数](/features/models/system-prompts-and-parameters) |
+| 显示或隐藏模型的思考过程，或启用或关闭推理 | [推理模型](/features/models/reasoning-models) |
+| 自动将每条消息路由到合适的模型 | [路由模型](/features/models/router-models) |
+| 就文档提问、构建知识库 | [知识与文档](/features/knowledge/) |
+| 保存常用提示词，并用 `/` 调用 | [提示词](/features/prompts/) |
+| 为模型提供按需加载的可复用指令和文件 | [技能](/features/skills/) |
+| 为模型提供工具，连接 MCP 或 OpenAPI 服务器 | [工具与 MCP](/features/tools/) |
+| 了解各内置工具的用途和启用条件 | [内置工具](/features/tools/built-in-tools) |
+| 添加管道、过滤器和操作，改变 Open WebUI 的工作方式 | [函数](/features/functions/) |
 
-[**了解模型 →**](/features/workspace/models)
+## 能力 {#capabilities}
 
----
-
-## 📝 笔记 {#notes}
-
-<Banner slug="notes" alt="笔记" />
-**在 AI 的陪伴下写作、思考和完善。**
-
-这是一个专门为不属于单一对话的内容提供的专用工作区。使用富文本编辑器起草，让 AI 原地重写文本，或将笔记作为精确的上下文注入任何聊天中——无需分块，无需向量检索。
-
-| | |
+| 如果你想 | 请参阅 |
 | :--- | :--- |
-| ✍️ **富文本编辑器** | 支持 Markdown 和富文本，带有悬浮格式化工具栏 |
-| 🤖 **AI 增强** | 原地重写或改进所选文本 |
-| 📎 **上下文注入** | 将笔记附加到任何聊天中，提供全保真的上下文 |
-| 🔍 **智能体访问** | 模型可自主搜索、阅读并更新笔记 |
+| 让模型搜索网页并读取页面 | [Web 搜索](/features/web-search/) |
+| 用语音代替打字、收听回复、进行语音通话 | [语音与音频](/features/voice/) |
+| 生成和编辑图像、制作视频 | [图像与视频](/features/images/) |
+| 给模型一台真实的计算机来运行命令、写入文件和构建应用 | [Open Terminal](/features/open-terminal/) |
 
-[**了解笔记 →**](/features/notes)
+## 协作 {#collaboration}
 
----
-
-## 💬 频道 {#channels}
-
-<Banner slug="channels" alt="频道" />
-**你的团队和 AI 在此实时共同思考。**
-
-这是一个持久的共享空间，人类和 AI 模型可以在同一个对话中互动。呼叫 `@gpt-5.6` 起草计划，然后呼叫 `@claude` 进行点评——你的整个团队可以在同一时间线上看到这两者的回复。
-
-| | |
+| 如果你想 | 请参阅 |
 | :--- | :--- |
-| 🤖 **@模型 标签** | 随时按需将任何 AI 模型召唤到对话中 |
-| 🧵 **话题与互动** | 回复、固定和表情符号互动 |
-| 🔒 **访问控制** | 公共、私有、基于群组和直接消息频道 |
-| 🧠 **AI 频道感知** | 模型可自主跨频道搜索并综合信息 |
-| 🔌 **[应用](/features/channels/apps)** | 外部服务接入频道，响应 `@mentions` 并发布带按钮的消息 |
-
-[**了解频道 →**](/features/channels)
-
----
-
-## ⚡ Open Terminal {#open-terminal}
-
-<Banner slug="terminal" alt="Open Terminal" />
-**为你的 AI 提供一台真正的计算机去工作。**
-
-将一个真正的计算环境连接到 Open WebUI。AI 可以编写代码、执行代码、读取输出、修复错误并进行迭代——这一切都在聊天中完成。它可以处理文件、安装包、运行服务器并返回结果。
-
-| | |
-| :--- | :--- |
-| 🖥️ **代码执行** | 运行真实的命令并返回输出 |
-| 📁 **文件浏览器** | 在侧边栏中浏览、上传、下载和编辑文件 |
-| 🌐 **网站预览** | 在 Open WebUI 中实时预览 Web 项目 |
-| 🔒 **可选的隔离机制** | Docker 容器或裸机 |
-
-[**了解 Open Terminal →**](/features/open-terminal)
-
-
----
-
-## 🔌 扩展能力 {#extensibility}
-
-<Banner slug="extensibility" alt="扩展能力" />
-**通过 Python 工具、MCP 或 OpenAPI 服务器添加功能。**
-
-Open WebUI 是一个平台，而不是封闭的产品。你可以编写在聊天中运行的 Python 工具，通过 OpenAPI 或 MCP 连接外部服务，构建用于筛选、转换或路由每条消息的函数，或一键导入社区贡献的扩展。
-
-| | |
-| :--- | :--- |
-| 🐍 **工具与函数** | 在聊天中运行的 Python 脚本，支持内置代码编辑器和[版本历史](/features/extensibility/plugin/tools#version-history)；工具较多时可使用[工具搜索](/features/extensibility/plugin/tools#tool-search) |
-| 🔗 **MCP 支持** | 原生支持模型上下文协议 (Model Context Protocol) 服务器的流式 HTTP |
-| 🌐 **OpenAPI 服务器** | 自动发现并接入任何兼容 OpenAPI 端点的工具 |
-| 📝 **技能** | Markdown 指令集，教导模型如何处理特定任务，并支持配套文件和版本历史 |
-| ⚡ **提示词** | 带有类型化输入变量和版本控制的斜杠命令模板 |
-
-[**了解扩展能力 →**](/features/extensibility)
-
----
-
-## 🔐 认证与访问 {#authentication--access}
-
-<Banner slug="authentication-access" alt="认证与访问" />
-**控制谁能进入、他们能做什么，以及如何连接到你的身份系统。**
-
-Open WebUI 从第一天起就支持多用户。定义角色、创建用户组、设置每个模型的访问权限，并与你的身份提供商集成。从单人安装到数千席位的组织均可适用。
-
-| | |
-| :--- | :--- |
-| 👥 **RBAC** | 角色、组和针对特定资源的权限控制 |
-| 🔐 **SSO/OIDC/LDAP** | 与任何身份提供商联合认证 |
-| 📋 **SCIM 2.0** | 自动化的用户和群组预配 |
-| 🔑 **API 密钥** | 脚本、机器人和集成的编程式访问 |
-| 🔒 **[双因素登录 (MFA)](/features/authentication-access/mfa)** | 每次登录都要求输入身份验证器应用生成的验证码 |
-
-[**了解认证与访问 →**](/features/authentication-access)
-
----
+| 与团队成员聊天，并邀请模型参与对话 | [频道](/features/channels/) |
+| 在同一处向群组分享文件夹、模型与知识 | [团队](/features/teams/) |
 
 ## 🔧 管理 {#administration}
 
-<Banner slug="administration" alt="管理" />
-**监控使用情况、评估模型，并与你的用户进行沟通。**
-
-| | |
+| 如果你想 | 请参阅 |
 | :--- | :--- |
-| 📊 **分析** | 提供消息量、Token 消耗和费用跟踪的使用情况仪表板 |
-| **评测** | 使用路由模型进行 A/B 盲测，并提供基于 ELO 的排行榜 |
-| 📢 **公告横幅** | 可定制的全系统公告 |
-| 🖥️ **默认界面设置** | 为每个人的界面选项设定实例级初始值 |
-| 🔔 **Webhooks** | 用于注册、对话完成和外部集成的通知 |
-
-[**了解管理功能 →**](/features/administration)
-
----
-
-## 🏗️ 随处部署 {#deploy-anywhere}
-
-**无状态架构支持横向扩展，可部署在 Docker、Kubernetes 或裸机，也可使用 pip 安装。** 数据保存在共享数据库和存储中，由 Redis 协调各个实例。负载增长时，可在负载均衡器后增加应用副本。
-
-| | |
-| :--- | :--- |
-| 🐳 **Docker & Compose** | 支持 GPU 的单命令部署 |
-| ☸️ **Kubernetes & Helm** | 生产级编排方案 |
-| 📦 **pip 安装** | `pip install open-webui && open-webui serve` |
-| ☁️ **云存储** | 适用于无状态实例的 S3、GCS、Azure Blob |
-| 📊 **OpenTelemetry** | 链路追踪、指标和日志输出至你的可观测性堆栈 |
-| ⚖️ **横向扩展** | 无状态应用副本，共享数据库、存储和 Redis |
-
-[**快速开始 →**](/getting-started/quick-start) · [**扩展指南 →**](/getting-started/advanced-topics/scaling) · [**高级主题 →**](/getting-started/advanced-topics)
+| 通过角色、群组和权限来控制用户可用的功能 | [用户与访问权限](/features/authentication-access/) |
+| 使用 Google、Microsoft、OIDC、LDAP 或 SCIM 登录 | [SSO](/features/authentication-access/auth/sso) |
+| 为所有用户设置默认模型，选择系统任务模型 | [模型设置](/features/models/model-settings) |
+| 配置检索、嵌入和文档提取 | [文档设置](/features/knowledge/document-settings) |
+| 查看用量和 token 消耗，根据评分比较模型 | [分析与评估](/features/analytics/) |
+| 设置界面默认值、发布横幅、翻译名称、发送 Webhook | [实例设置](/features/administration/) |

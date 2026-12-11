@@ -11,10 +11,7 @@ keywords:
     "on-prem AI platform",
     "air-gapped AI platform",
     "AI data residency",
-    "enterprise AI governance",
-    "主权 AI 平台",
-    "自托管 AI 平台",
-    "私有 AI 平台"
+    "enterprise AI governance"
   ]
 ---
 
@@ -24,7 +21,7 @@ keywords:
 
 对于企业团队而言，困难很少在于单个复选框。而是围绕整个 AI 工作流的一系列运营边界：提示词、文件、知识库、模型调用、工具、日志、备份、用户生命周期和管理员访问权限。
 
-Open WebUI 通过为组织提供一个可在其自身基础设施内运行的自托管 AI 工作区和控制层来支持主权 AI 部署。它不是一个主权云提供商。它是团队用来在其自己的身份、部署和治理控制下提供经批准的模型、知识、工具和工作流的应用层。
+Open WebUI 为组织提供自托管 AI 工作空间和控制层，可在组织运营的基础设施内运行，以支持主权 AI 部署。团队以它作为应用层，依据自有的身份、部署和治理控制措施开放获批的模型、知识、工具和工作流。
 
 :::info 产品概述
 有关 Open WebUI 如何处理主权 AI 的产品级概述，请参见 [**openwebui.com 上的 Sovereign AI**](https://openwebui.com/sovereign-ai)。
@@ -57,7 +54,7 @@ Open WebUI 为团队提供运行在该环境中的受治理工作区：
 - **运维控制**，涵盖聊天历史、临时聊天、文件上传、知识库访问、工具、API 密钥、审计日志和管理。
 - **部署自主性**，支持虚拟机、容器、Kubernetes、私有云、本地部署、混合和离线环境。
 
-Open WebUI 本身并不能使环境具备主权。它为平台和安全团队提供了一个自托管层，在这个层中，AI 的使用可以按照他们选择的边界进行展示、限制、审查和运营。
+Open WebUI 为平台和安全团队提供自托管层，可按自己划定的边界开放、限制、审查和管理 AI 使用。
 
 ## 团队需要评估的内容 {#what-teams-need-to-evaluate}
 
@@ -66,10 +63,10 @@ Open WebUI 本身并不能使环境具备主权。它为平台和安全团队提
 | 关注点 | 需要决定什么 | 从何处开始 |
 | :--- | :--- | :--- |
 | 数据驻留 | 哪个区域、租户、存储账户、数据库、向量数据库、日志接收端和备份系统可以保存 AI 数据？ | [企业安全](/enterprise/security)、[聊天数据隐私与加密](/security/chat-data-privacy-and-encryption) |
-| 模型提供商暴露 | 哪些提示词和检索到的上下文可以发送给托管提供商，哪些必须保留在私有或本地推理中？ | [集成](/enterprise/integration)、[工作区模型](/features/workspace/models) |
+| 模型提供商暴露 | 哪些提示词和检索到的上下文可以发送给托管提供商，哪些必须保留在私有或本地推理中？ | [集成](/enterprise/integration)、[工作区模型](/features/models) |
 | 身份和生命周期 | 用户将通过 SSO、OIDC、LDAP 还是本地账户进行身份验证？如何配置和移除群组？ | [身份验证与访问](/features/authentication-access)、[SSO](/features/authentication-access/auth/sso)、[SCIM](/features/authentication-access/auth/scim) |
 | 权限 | 哪些群组可以使用文件上传、知识库、工具、网页搜索、API 密钥或特定模型？ | [RBAC](/features/authentication-access/rbac)、[RBAC 权限](/features/authentication-access/rbac/permissions) |
-| 知识和文件 | 哪些数据类别可以被上传、索引、保留、共享或删除？ | [知识库](/features/workspace/knowledge)、[聊天数据隐私与加密](/security/chat-data-privacy-and-encryption) |
+| 知识和文件 | 哪些数据类别可以被上传、索引、保留、共享或删除？ | [知识库](/features/knowledge/knowledge-bases)、[聊天数据隐私与加密](/security/chat-data-privacy-and-encryption) |
 | 工具和代码执行 | 谁被信任可以创建工具、函数或执行工作流？需要什么样的沙箱模型？ | [企业安全](/enterprise/security#code-execution--sandboxing)、[加固 Open WebUI](/getting-started/advanced-topics/hardening) |
 | 日志和审计 | 日志应仅包含元数据，还是请求和响应正文也应进入日志平台？ | [聊天数据隐私与加密](/security/chat-data-privacy-and-encryption)、[审计日志级别](/reference/env-configuration#audit_log_level) |
 | 操作员访问 | 谁可以访问主机、数据库、备份、应用程序密钥和管理设置？某些团队是否需要单独的实例？ | [聊天数据隐私与加密](/security/chat-data-privacy-and-encryption#who-can-read-chat-data)、[部署选项](/enterprise/deployment) |
@@ -99,7 +96,7 @@ Open WebUI 本身并不能使环境具备主权。它为平台和安全团队提
 
 ### 离线或气隙环境 {#offline-or-air-gapped-environments}
 
-在无法访问互联网或有意屏蔽互联网的环境中运行 Open WebUI。完全气隙部署需要提前准备：预加载模型、嵌入模型、语音模型、软件包、容器镜像和更新流程。
+在无法访问互联网或主动阻断互联网接入的环境中运行 Open WebUI。完全隔离的部署需要预先准备模型、嵌入组件、语音模型、软件包、容器镜像和更新流程。
 
 参见[离线模式](/tutorials/maintenance/offline-mode)和[加固 Open WebUI](/getting-started/advanced-topics/hardening)。
 
@@ -115,19 +112,6 @@ Open WebUI 本身并不能使环境具备主权。它为平台和安全团队提
 | 最小化聊天数据暴露 | 管理员可见性、导出、临时聊天、日志级别、备份和保留策略经过审慎配置。 | [聊天数据隐私与加密](/security/chat-data-privacy-and-encryption) |
 | 加固部署 | 网络配置、Cookie、CORS、请求头、密钥、身份验证和执行设置与你的威胁模型匹配。 | [加固 Open WebUI](/getting-started/advanced-topics/hardening) |
 | 规划运维 | 更新、备份恢复、日志审查、事件响应和操作员访问在推出前分配妥当。 | [企业安全](/enterprise/security) |
-
-## 实用入门指南 {#practical-starting-point}
-
-对于首次主权 AI 部署，请保持初始边界简单：
-
-1. 在你组织控制的基础设施中运行 Open WebUI。
-2. 使用 SSO 和基于群组的权限。
-3. 从私有或经批准的模型端点开始。
-4. 除非你的日志平台已获批准用于聊天内容，否则仅保留元数据日志。
-5. 在每个群组有明确用例之前，限制文件上传、知识库、工具和 API 密钥。
-6. 当不同团队需要不同的操作员、数据库、备份或模型提供商时，使用单独的 Open WebUI 实例。
-
-这样可以在不假定每个工作负载具有相同风险的情况下创建一个受治理的基线。从那里开始，平台团队可以按群组、模型、功能和数据类别逐步扩大访问范围。
 
 ---
 

@@ -24,7 +24,7 @@ Azure 容器应用让你无需运维 Kubernetes 即可运行本应用。本指�
 | 模型与文档解析 | 可访问的对话/嵌入 API，以及一个私有的 Tika 服务。 |
 | 浏览器访问 | 一个经过批准的 HTTPS 主机名，以及访问该应用的路径。 |
 
-如果所选端点使用 Redis Cluster，请设置 `REDIS_CLUSTER=true`（除非设置了 `WEBSOCKET_REDIS_CLUSTER`，WebSocket 也会遵循该设置）。请根据所选端点参考 [Redis 配置](/reference/env-configuration#redis_url)。容器应用的本地文件系统是临时的；请勿将其用于 SQLite 或持久化文件存储。
+如果所选端点使用 Redis Cluster，请设置 `REDIS_CLUSTER=true`（除非设置 `WEBSOCKET_REDIS_CLUSTER`，否则 WebSocket 会沿用此设置）。按所选端点执行 [Redis 配置](/reference/env-configuration#redis_url)。Container Apps 的本地文件系统是临时的，请勿用于 SQLite 或持久化文件存储。
 
 ## 2. 配置凭据与环境变量 {#2-configure-credentials-and-environment-values}
 
@@ -40,7 +40,7 @@ Azure 容器应用让你无需运维 Kubernetes 即可运行本应用。本指�
 | `WEBUI_ADMIN_EMAIL` 与 `WEBUI_ADMIN_PASSWORD` | 空数据库的初始管理员凭据。请将密码保存在密钥库中。 |
 | `LICENSE_KEY` | 可选，已签发的企业版许可证密钥。 |
 
-如果你使用账户密钥，请另外把 `AZURE_STORAGE_KEY` 存为密钥。不设置它时，Open WebUI 会用 `DefaultAzureCredential` 向 Blob 存储进行身份验证，因此只要 Container App 的托管标识在存储账户上拥有 Blob 数据角色，它就能正常工作；仅对 Key Vault 的托管标识访问并不会授予该角色。
+如果使用账户密钥，也要将 `AZURE_STORAGE_KEY` 保存为机密。留空时，Open WebUI 使用 `DefaultAzureCredential` 向 Blob Storage 验证身份，因此 Container App 的托管标识只要拥有存储账户上的 Blob 数据角色就可访问。Key Vault 的访问权限需要单独授予。
 
 在应用配置中把每个密钥映射到对应的环境变量。请替换下面的非机密取值：
 
@@ -75,7 +75,7 @@ AZURE_STORAGE_CONTAINER_NAME=openwebui
 | 并行度 | `1` |
 | 副本完成数 | `1` |
 | 副本重试上限 | `0` |
-| 副本超时 | 先从 1800 秒开始；更长的迁移请在运行前评估。 |
+| 副本超时 | 初始值设为 1800 秒。迁移预计更长时，请在运行前评估。 |
 | CPU / 内存 | 先从 1 vCPU / 2 GiB 开始。 |
 
 使用与服务相同的固定应用镜像。设置 `ENABLE_DB_MIGRATIONS=true`，并按如下方式覆盖容器命令：
@@ -85,7 +85,7 @@ AZURE_STORAGE_CONTAINER_NAME=openwebui
 | 可执行文件 / 入口点 | `python` |
 | 参数，拆分为两个独立值 | `-c` 与 `import open_webui.config` |
 
-导入该模块会在上述标志为 true 时执行数据库结构迁移，并在失败时以错误退出。它是内部入口点而非稳定的迁移 CLI，因此在升级版本时请对照[迁移代码](https://github.com/open-webui/open-webui/blob/v0.13.0/backend/open_webui/config.py)重新确认。它负责初始化数据库结构；此后应用的正常启动会继续初始化运行时设置与管理员账户。
+该标志为 true 时，导入此模块会运行数据库架构迁移，失败时退出并报错。这是可能发生变化的内部入口，因此更换版本时请重新核对[迁移代码](https://github.com/open-webui/open-webui/blob/v0.13.0/backend/open_webui/config.py)。它会初始化架构，随后常规应用启动过程会初始化运行时设置和管理员账户。
 
 迁移容器需要相同的数据库连接、签名密钥、网络访问权限与镜像拉取权限。每次只运行一个执行实例，关闭自动重试，并确保所有使用该数据库的应用实例都已停止。只有在它成功退出且日志中没有迁移错误时才能继续。
 
@@ -93,7 +93,7 @@ AZURE_STORAGE_CONTAINER_NAME=openwebui
 
 ## 4. 创建服务容器应用 {#4-create-the-serving-container-app}
 
-在同一环境中创建 `openwebui`，使用固定的镜像以及第 2 步中的环境变量/密钥映射。保持镜像默认命令；服务应用使用 `ENABLE_DB_MIGRATIONS=false`。
+在同一环境中创建 `openwebui`，使用固定的镜像及第 2 步中的环境变量和机密映射。保留镜像的常规命令。提供服务的应用使用 `ENABLE_DB_MIGRATIONS=false`。
 
 | 应用设置 | 初始值 |
 | :--- | :--- |
@@ -101,13 +101,13 @@ AZURE_STORAGE_CONTAINER_NAME=openwebui
 | 修订版本模式 | 单修订版本。 |
 | 扩缩容 | 最小 `1`，最大 `1`，直至验证通过。 |
 | 入口 | HTTP，目标端口 `8080`，传输方式 `auto`，仅允许 HTTPS。请选择与环境的访问策略一致的暴露方式。 |
-| 启动探针 | `8080` 上的 HTTP `/health`；请为实测启动时间留出余量。 |
+| 启动探针 | 探测 `8080` 上的 HTTP `/health`。为实测启动时间留出余量。 |
 | 就绪探针 | `8080` 上的 HTTP `/ready`。它在启动完成且数据库与 Redis 正常响应后返回结果。 |
 | 存活探针 | `8080` 上的 HTTP `/health`。 |
 
-请显式配置探针，不要依赖通用默认值。启动探针的初始预算可设为每 10 秒一次、共 60 次失败；探针超时设为 5 秒。实测启动时间与外部服务延迟后再调整。
+显式配置探针。启动探针可先允许 60 次失败，每 10 秒探测一次，单次超时为 5 秒。测量启动时间和外部服务延迟后再调整。
 
-容器应用的入口支持 WebSocket，而普通 HTTP 请求的超时为 240 秒。请通过真实入口测试长流式响应与文档处理。参见[入口行为](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview)。仅在关闭 WebSocket（`ENABLE_WEBSOCKET_SUPPORT=false`）时才需要粘性会话；参见[会话亲和性要求](https://learn.microsoft.com/en-us/azure/container-apps/sticky-sessions)。
+Container Apps 入口支持 WebSocket，普通 HTTP 请求的超时为 240 秒。请通过实际入口测试长时间流式输出和文档处理。参见[入口行为](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview)。仅在关闭 WebSocket（`ENABLE_WEBSOCKET_SUPPORT=false`）时需要粘性会话。参见[会话亲和性要求](https://learn.microsoft.com/en-us/azure/container-apps/sticky-sessions)。
 
 使用以下命令验证应用并跟踪日志：
 
@@ -117,7 +117,7 @@ az containerapp show --name openwebui --resource-group RESOURCE_GROUP \
 az containerapp logs show --name openwebui --resource-group RESOURCE_GROUP --follow
 ```
 
-打开经过批准的 HTTPS 主机名，并使用初始管理员凭据登录。验证通过后即可提高最大副本数。此基线保持最小副本数为 1，并按最大副本数预留数据库连接数。最小副本数可以提升可用性，但无法让后台任务在重启后依然持久执行。
+打开获准使用的 HTTPS 主机名，以初始管理员凭据登录。验证后，提高最大副本数。此基线配置至少保留一个副本，按最大副本数规划数据库连接。保留最低副本数可提高可用性。
 
 ## 添加用户前的验证 {#verify-before-adding-users}
 
@@ -127,20 +127,20 @@ az containerapp logs show --name openwebui --resource-group RESOURCE_GROUP --fol
 - 替换一个应用实例，确认同一账户、会话与已上传文件依然可用。
 - 在多实例场景下，通过真实入口测试重复请求与 WebSocket 重连，检查是否存在登录循环与状态不一致。
 
-初始管理员环境变量仅在数据库中没有用户时创建账户；之后再修改这些变量不会重置其密码。请在初始化完成后在应用内轮换初始密码。许多应用设置在首次启动后会持久化保存；在期待通过修改环境变量来替换已保存的设置之前，请先阅读[配置持久化](/reference/env-configuration#important-note-on-configvar-environment-variables)。
+初始管理员环境变量仅在数据库没有用户时创建账户。此后更改它们不会修改现有账户或密码。设置完毕后，在应用中轮换初始密码。许多应用设置会在首次启动后持久保存。依赖环境变量覆盖已保存的设置之前，请阅读[配置持久化](/reference/env-configuration)。
 
-对于企业部署，许可证状态需与服务健康状况分开验证。应用设置与许可证的网络要求参见[许可与品牌](./kubernetes#enterprise-licensing-and-branding)；请通过该平台的密钥机制注入密钥，而不是使用 Kubernetes Secrets。
+对于企业部署，请独立于服务健康状态验证许可状态。应用设置和许可网络要求见[许可和品牌定制](./kubernetes#enterprise-licensing-and-branding)。通过平台的机密机制注入密钥。
 
 ## 更新与恢复 {#updates-and-recovery}
 
-单修订版本模式并不是数据库迁移锁：Azure 通常会保留旧修订版本继续服务，直到替代版本就绪。参见[修订版本行为](https://learn.microsoft.com/en-us/azure/container-apps/revisions)。不要在普通的应用修订版本更新中启用启动时迁移。
+单修订版模式下，Azure 通常会保留旧修订版继续提供服务，直到替代版本就绪。参见[修订版行为](https://learn.microsoft.com/en-us/azure/container-apps/revisions)。在普通应用修订版更新中，请勿启用启动时迁移。
 
-1. 保存应用配置与活动修订版本列表。阻断新流量并暂停发布自动化。使用[修订版本管理](https://learn.microsoft.com/en-us/azure/container-apps/revisions-manage)停用**所有**应用修订版本，包括可通过标签访问到的修订版本，并确认其副本已终止。必要时切换到多修订版本模式以显式管理停用操作；新版本上线后再切回单修订版本模式。
+1. 保存应用配置及活跃修订版列表。阻断新流量并暂停发布自动化。通过[修订版管理](https://learn.microsoft.com/en-us/azure/container-apps/revisions-manage)停用**全部**应用修订版，包括仍可通过标签访问的修订版，并确认其副本全部终止。必要时，切换到多修订版模式，显式管理停用操作。启动新版本后，恢复使用单修订版模式。
 2. 协调完成 PostgreSQL 与 Blob 存储备份，并保留签名密钥。
 3. 把迁移作业更新到新镜像并运行一次手动执行。要求结果为 **Succeeded** 且迁移日志干净。
 4. 使用同一镜像部署一个新的服务修订版本，并关闭迁移。在恢复流量与正常扩缩容之前，先验证已有数据、流式响应与上传功能。
 
-在数据库结构迁移完成后，不要重新启用不兼容的旧修订版本。镜像回滚不会撤销数据库变更；必要时恢复兼容的数据库与存储状态。参见[备份与恢复](/getting-started/updating#backup--restore)。
+架构迁移后，请勿重新激活不兼容的旧修订版。回滚镜像不会撤销数据库更改。必要时恢复兼容的数据库和存储状态。参见[备份与恢复](/getting-started/updating#backup--restore)。
 
 ## 故障排查与移除 {#troubleshooting-and-removal}
 
@@ -152,4 +152,4 @@ az containerapp logs show --name openwebui --resource-group RESOURCE_GROUP --fol
 | 上传失败 | Blob 端点/容器、存储密钥或托管标识的 Blob 数据角色、账户网络规则，以及 Tika/嵌入端点。 |
 | 流式响应或请求超时 | 入口请求限制、亲和性设置，以及客户端重连行为。 |
 
-删除应用或迁移作业不会删除单独创建的 PostgreSQL、Blob 存储或 Key Vault 资源。在保留策略允许删除之前，请保留备份与凭据。
+删除应用或迁移作业时，单独预配的 PostgreSQL、Blob Storage 和 Key Vault 资源仍会保留。在保留策略允许删除前，请保留备份和凭据。

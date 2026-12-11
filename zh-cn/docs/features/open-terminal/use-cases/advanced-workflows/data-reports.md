@@ -7,8 +7,8 @@ title: "数据报告"
 
 上传杂乱的数据，AI 会清洗、分析、建立图表，并生成可下载的 PDF 报告。
 
-> **你：** $Data Report Generator <br/>
-> *（拖拽 `survey_responses.csv` 到文件浏览器）* <br/>
+> **你：** $Data Report Generator<br/>
+> *（拖拽 `survey_responses.csv` 到文件浏览器）*<br/>
 > 分析这份问卷数据，为我们的团队会议制作一份报告。
 
 ## AI 的工作流程 {#what-the-ai-does}
@@ -22,7 +22,7 @@ title: "数据报告"
 
 ![文件浏览器中显示清洗后的数据和生成的图表](/images/open-terminal-data-report-outputs.png)
 
-![在聊天中内联显示的生成图表](/images/open-terminal-data-report-chart.png)
+![生成的图表在聊天旁的侧边面板中打开](/images/open-terminal-data-report-chart.png)
 
 {/* TODO: Screenshot: A page inside the generated PDF showing a bar chart, key findings, and a summary table. */}
 

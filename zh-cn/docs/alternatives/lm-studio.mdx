@@ -9,11 +9,11 @@ keywords: ["Open WebUI vs LM Studio", "LM Studio alternative", "local AI interfa
 import Head from '@docusaurus/Head';
 
 <Head>
-<script type="application/ld+json">{JSON.stringify({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "我可以将 LM Studio 与 Open WebUI 一起使用吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以。启动 LM Studio 的本地 API 服务器，并在 Open WebUI 中添加 `http://localhost:1234/v1` 作为连接。"}}, {"@type": "Question", "name": "LM Studio 和 Open WebUI 如何一起工作？", "acceptedAnswer": {"@type": "Answer", "text": "LM Studio 在您的桌面上处理模型管理和本地推理。Open WebUI 可以添加基于 Web 的多用户访问、知识库和团队功能。许多人使用 LM Studio 作为后端，使用 Open WebUI 作为前端。"}}]})}</script>
+<script type="application/ld+json">{JSON.stringify({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"我可以将 LM Studio 与 Open WebUI 一起使用吗？","acceptedAnswer":{"@type":"Answer","text":"可以。启动 LM Studio 的本地 API 服务器，并在 Open WebUI 中添加连接。两个进程共用本机网络时可使用 `http://localhost:1234/v1`。"}}]})}</script>
 </Head>
 
 
-# Open WebUI 与 LM Studio {#open-webui--lm-studio}
+# Open WebUI & LM Studio
 
 *最后更新时间：2026 年 8 月*
 
@@ -41,8 +41,8 @@ import Head from '@docusaurus/Head';
 
 ## Open WebUI 的优势 {#what-open-webui-does-well}
 
-- **完整的 Agentic 平台**：模型可自行调用[内置工具](/features/extensibility/plugin/tools#built-in-system-tools-nativeagentic-mode)，并支持 [MCP](/features/extensibility/mcp) 服务器、[子智能体](/features/chat-conversations/chat-features/subagents)、[计时器](/features/chat-conversations/chat-features/timers) 和[自动化](/features/chat-conversations/chat-features/automations)，驱动 LM Studio 提供的模型
-- **几乎一切都可以定制**：从按模型的提示词、工具、知识库和参数，到可以改变管道任意环节行为的[过滤器、管道、动作和事件函数](/features/extensibility/plugin/functions)，再加上主题、横幅和按群组的权限
+- **完整的智能体平台**：模型可自行调用[内置工具](/features/tools/built-in-tools)，并支持 [MCP](/features/tools/mcp) 服务器、[子智能体](/features/chat/agent-tools#sub-agents)、[计时器](/features/chat/agent-tools#timers) 和[自动化](/features/automations/)，驱动 LM Studio 提供的模型
+- **几乎一切都可以定制**：从按模型的提示词、工具、知识库和参数，到可以改变管道任意环节行为的[过滤器、管道、动作和事件函数](/features/functions)，再加上主题、横幅和按群组的权限
 - **完整的 Web 平台**：包含多用户聊天、笔记、频道、自动化、Open Terminal 等
 - **任何提供商**：可以将 LM Studio 的本地模型与 OpenAI、Anthropic、Google 等一起使用
 - **深度 RAG 与知识**：13 个向量数据库、8 个提取引擎，以及带重排序的混合搜索
@@ -89,8 +89,6 @@ LM Studio 的 OpenAI 兼容 API 服务器可以很好地充当 Open WebUI 的后
 
 ---
 
-*LM Studio 使本地模型在桌面上可用。Open WebUI 添加了 Web 平台层。两者都使本地 AI 更有用。*
-
 **准备尝试 Open WebUI？** [开始使用 →](/getting-started)
 
 
@@ -101,9 +99,6 @@ LM Studio 的 OpenAI 兼容 API 服务器可以很好地充当 Open WebUI 的后
 
 **我可以将 LM Studio 与 Open WebUI 一起使用吗？**
 可以。启动 LM Studio 的本地 API 服务器，并在 Open WebUI 中添加连接。两个进程共用本机网络时可使用 `http://localhost:1234/v1`。
-
-**LM Studio 和 Open WebUI 如何一起工作？**
-LM Studio 在您的桌面上处理模型管理和本地推理。Open WebUI 可以添加基于 Web 的多用户访问、知识库和团队功能。许多人使用 LM Studio 作为后端，使用 Open WebUI 作为前端。
 
 **LM Studio 是免费的吗？**
 是的。LM Studio 个人和商业用途免费，尽管它是专有软件。

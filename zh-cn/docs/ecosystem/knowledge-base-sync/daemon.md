@@ -50,7 +50,7 @@ sources:
 
 **每个条目的键：** `name`、`source`、`kb-id`（两个必需的键是 `source` 和 `kb-id`）、`interval`、`concurrency`、`branch`、`path`、`filter`（`include` / `exclude` / `max-size`）、`notify`、`webhook` 以及各供应商的 webhook 密钥（`github_secret`、`gitlab_secret`、`slack_signing_secret`）。你还可以为每个条目单独设置 `url` 和 `token`，以便将不同的来源指向不同的服务器。
 
-**默认值**会深度合并到每个条目中，因此 `filter` 和 `notify` 等嵌套块会组合而非替换；条目上设置的任何键都会覆盖默认值。
+**默认值**会与各条目递归合并，因此 `filter` 和 `notify` 等嵌套区块也会合并。条目中设置的键优先于默认值。
 
 **环境变量插值：** 所有字符串值都支持 `${VAR}` 和 `${VAR:-default}`。这可以将密钥排除在文件之外，使其可提交：
 
@@ -87,7 +87,7 @@ interval: "0 */6 * * *"     # cron: every 6 hours
 
 ---
 
-## HTTP API {#http-api}
+## HTTP API
 
 | 端点 | 认证 | 描述 |
 |---|:---:|---|
@@ -99,11 +99,11 @@ interval: "0 */6 * * *"     # cron: every 6 hours
 | `POST /sync/{name-or-kb-id}` | 需要认证 | 触发立即同步。添加 `?dry_run=true` 仅预览。 |
 | `POST /webhooks/github` · `/gitlab` · `/slack` · `/confluence` | 签名 | 推送时实时同步（参见 [Webhook](#webhooks)）。 |
 
-触发的同步在后台运行并立即返回；轮询 `/health` 以了解进度。`dry_run=true` 触发器同步运行并返回新增/修改/删除的计数。
+触发的同步在后台运行，端点立即返回。轮询 `/health` 获取进度。使用 `dry_run=true` 触发时，同步会在前台完成，并返回新增、修改和删除的数量。
 
 ### 身份验证 {#authentication}
 
-设置 `OIKB_API_KEY` 以保护守护进程。健康检查、就绪探针、指标和仪表板端点保持公开（以便探针和采集器继续工作）；`/history` 和 `/sync` 则需要 bearer 令牌：
+设置 `OIKB_API_KEY` 以保护守护进程。健康检查、就绪检查、指标和仪表板端点仍可公开访问，探针和采集器可继续工作。此时 `/history` 和 `/sync` 需要 Bearer token：
 
 ```bash
 export OIKB_API_KEY=your-secret-key
@@ -121,7 +121,7 @@ curl -X POST http://localhost:8080/sync/wiki \
 
 ## Webhook 通知 {#webhooks}
 
-为条目启用 `webhook: true` 后，守护进程会在来源发生变化的瞬间进行同步，而无需等待下一次定时调度。推送负载通过仓库或空间匹配到正确的条目，因此一个守护进程可以为多个来源提供服务。
+为条目开启 `webhook: true` 后，数据源一变化，守护进程便立即同步，无需等到下一次定时运行。守护进程按仓库或空间将推送载荷匹配到对应条目，因此同一个守护进程可服务多个数据源。
 
 ```yaml
 sources:
@@ -143,7 +143,7 @@ sources:
 
 ### 同步锁定 {#sync-locking}
 
-每个知识库都有自己的锁。如果一个 webhook 在同一个知识库的定时同步仍在运行时触发，重复的同步将被跳过（并记录日志），而不是与第一个同步竞争。这是自动的，无需配置。
+每个知识库都有独立的锁。如果同一知识库的定时同步仍在进行，Webhook 触发的重复同步会被跳过并记入日志。该行为自动生效，无需配置。
 
 ---
 
@@ -204,7 +204,7 @@ oikb history --clear --days 7   # prune entries older than 7 days
 
 ## 让模型触发同步 {#let-the-model-trigger-syncs}
 
-守护进程也是一个 **[OpenAPI 工具服务器](/features/extensibility/mcp)**。将 Open WebUI 指向它，模型就可以在聊天过程中通过工具调用来触发同步、检查状态和读取同步历史记录：
+守护进程也是一个 **[OpenAPI 工具服务器](/features/tools/mcp)**。将 Open WebUI 指向它，模型就可以在聊天过程中通过工具调用来触发同步、检查状态和读取同步历史记录：
 
 > **你：** 手册知识库看起来过时了。重新同步一下，告诉我有什么变化。
 >
@@ -222,16 +222,16 @@ oikb history --clear --days 7   # prune entries older than 7 days
 
 连接方法：
 
-1. **首先确保安全。** 设置 `OIKB_API_KEY`，使 `/sync` 和 `/history` 仅允许通过身份验证的请求访问。
-2. 将守护进程的 URL（例如 `http://oikb:8080`）添加为工具服务器。在**设置 > 集成**（管理员区域）添加实例级连接，或在 [Tether](/ecosystem/tether#bring-your-own-models-and-tools) 的**设置 > 集成**添加个人连接。使用相同的 `OIKB_API_KEY` 作为连接的 API 密钥。
+1. **先限制访问。**设置 `OIKB_API_KEY`，让只有持有密钥的用户可以调用 `/sync` 和 `/history`。
+2. 将守护进程的 URL（例如 `http://oikb:8080`）添加为工具服务器。在**设置 → 集成**的管理区使用**连接器**添加实例级连接，或在 [Tether](/ecosystem/tether#bring-your-own-models-and-tools) 的**设置 > 集成**添加个人连接。将同一个 `OIKB_API_KEY` 用作连接的 API 密钥。
 
-这是一个标准的 OpenAPI 工具服务器连接，与 [OpenAPI / MCP 工具服务器](/features/extensibility/mcp)页面描述的机制相同；oikb 恰好是另一端的服务。
+这是标准的 OpenAPI 工具服务器连接，采用[OpenAPI / MCP 工具服务器](/features/tools/mcp)页面所述的同一机制。
 
 ---
 
 ## 部署 {#deployment}
 
-### Docker {#docker}
+### Docker
 
 ```bash
 docker run -d \
@@ -244,7 +244,7 @@ docker run -d \
   ghcr.io/open-webui/oikb:latest daemon
 ```
 
-### Docker Compose {#docker-compose}
+### Docker Compose
 
 将其与 Open WebUI 部署在同一个网络上，以便通过服务名称访问服务器：
 
@@ -276,7 +276,7 @@ services:
       timeout: 5s
 ```
 
-### Kubernetes {#kubernetes}
+### Kubernetes
 
 从 ConfigMap 挂载配置，从 Secret 拉取密钥，并将探针连接到健康端点：
 
@@ -326,17 +326,17 @@ spec:
 ```
 
 :::caution 运行单个副本
-定时调度器和每个知识库的锁存在于单个进程中，因此守护进程应以**一个副本**的形式运行。水平扩展会导致两个调度器同时同步同一个知识库。要覆盖更多来源，请在一个守护进程中添加条目，而不是运行多个配置副本。
+调度器和各知识库的锁都在同一进程中，因此守护进程应以**单副本**运行。横向扩展会让两个调度器同时同步同一个知识库。要接入更多数据源，可在同一个守护进程中添加条目。
 :::
 
-### GitHub Actions {#github-actions}
+### GitHub Actions
 
-对于基于推送的、构建时的一次性同步（而非长期运行的守护进程），将镜像作为一次性步骤运行。请参阅主页上的 [CI 中的一次性同步](/ecosystem/knowledge-base-sync#one-shot-sync-in-ci)。
+若要在构建时同步，可将该镜像作为一次性步骤运行。参见主页面中的[在 CI 中执行一次性同步](/ecosystem/knowledge-base-sync#one-shot-sync-in-ci)。
 
 ---
 
 ## 另请参阅 {#see-also}
 
 - **[知识库同步 (oikb)](/ecosystem/knowledge-base-sync)**：安装、来源、连接器、过滤和 CLI。
-- **[知识库](/features/workspace/knowledge)**：oikb 所保持同步的知识库功能。
-- **[OpenAPI / MCP 工具服务器](/features/extensibility/mcp)**：连接外部工具服务器到 Open WebUI。
+- **[知识库](/features/knowledge/knowledge-bases)**：oikb 所保持同步的知识库功能。
+- **[OpenAPI / MCP 工具服务器](/features/tools/mcp)**：连接外部工具服务器到 Open WebUI。

@@ -27,7 +27,7 @@
 :::tip 出现 “open-webui: command not found”？
 如果终端提示找不到命令：
 1. 请确认 Conda 环境已经**激活**（`conda activate open-webui`）。
-2. 如果你想把数据存到指定位置，可使用（Linux/Mac）：`DATA_DIR=./data open-webui serve`；或（Windows）：`$env:DATA_DIR=".\data"; open-webui serve`
+2. 若要将数据保存到指定位置，请在 Linux 或 macOS 上运行 `DATA_DIR=./data open-webui serve`，在 Windows 上运行 `$env:DATA_DIR=".\data"; open-webui serve`。
 :::
 
 ### 卸载 {#uninstall}
@@ -40,7 +40,7 @@
 2.  **删除数据（警告：会删除所有数据）：**
     如果没有设置 `DATA_DIR`，数据目录位于环境内部（`.../site-packages/open_webui/data`），移除环境时数据也会一并删除。如果设置了 `DATA_DIR`，则删除该变量所指向的目录：
     ```bash
-    rm -rf ~/.open-webui
+    rm -rf <the directory you set as DATA_DIR>
     ```
 
 ---

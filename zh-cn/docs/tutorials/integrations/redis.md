@@ -5,14 +5,6 @@ title: "Redis Websocket 支持"
 
 # 🔗 Redis Websocket 支持 {#redis-websocket-support}
 
-:::warning
-本教程由社区贡献，Open WebUI 团队不为本教程提供支持。它仅作为演示，说明如何根据你的具体场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-:::
-
-## 概述 {#overview}
-
-本文介绍如何为 Open WebUI 配置 Redis：所需的 Redis 服务器设置、Open WebUI 环境变量、Sentinel 与集群模式，以及故障排除。
-
 ## 何时需要 Redis？ {#when-is-redis-required}
 
 只要运行了多个 Open WebUI 进程（多个 Uvicorn worker 或多个实例），就需要 Redis；它也是让登出能够撤销令牌的关键。[第 2 步：添加 Redis](/getting-started/advanced-topics/scaling#step-2-add-redis) 说明了它协调哪些内容，以及单实例何时需要它。
@@ -55,7 +47,7 @@ Open WebUI 使用 Redis 进行：
 maxclients 10000
 
 # Close idle connections after 30 minutes (1800 seconds)
-# Affects only idle TCP connections to Redis, not sessions
+# Affects only idle TCP connections to Redis
 timeout 1800
 ```
 
@@ -71,7 +63,7 @@ services:
 
 **为何 `timeout 1800` 是安全的：**
 
-这个超时只影响空闲的 Redis TCP 连接，而不影响用户会话。当连接超时时：
+超时仅影响空闲的 Redis TCP 连接。连接超时时：
 - 用户的 JWT 令牌仍然有效
 - 其会话不受影响
 - 下一次请求只需重新打开 Redis 连接（增加约 1-5ms，几乎无感知）
@@ -83,7 +75,7 @@ services:
 redis-cli INFO clients | grep connected_clients
 ```
 
-配置正确的 `timeout` 后，该数字应自然波动（活跃时段上升，安静时段下降），而非无限增长。
+正确配置 `timeout` 后，此值应自然波动，在活跃时段上升，在空闲时段下降，不会无限增长。
 
 :::
 
@@ -93,40 +85,40 @@ redis-cli INFO clients | grep connected_clients
 
 **不要给 Open WebUI 的 Redis 配置 `allkeys-*` 驱逐策略。**
 
-Open WebUI 把 Redis 当作**有状态存储，而不是一次性缓存**。它的键分为两组：
+Open WebUI 使用 Redis 作为**有状态存储**。其键分为两组：
 
 - **带 TTL 的安全键**：令牌吊销条目（`{prefix}:auth:token:<jti>:revoked`，过期时间恰好与令牌一致）和分布式锁（设置时带过期时间）。
 - **持久化的运行键**：WebSocket 的 **会话**池和**用量**池（无过期时间的 Redis 哈希），以及缓存的工具服务器和机器列表。
 
 在 `allkeys-lru`、`allkeys-lfu` 或 `allkeys-random` 策略下，Redis 会在内存写满时驱逐**任意**键，包括上面两组。这可能会：
 
-- **悄无声息地让已登出的令牌重新生效**：如果吊销键在其 TTL 到期前被驱逐，那么登出时本已失效的令牌会重新可用（安全回退），以及
-- **通过驱逐持久化池破坏 websocket、会话跟踪和配置**。
+- **让已登出的令牌悄悄恢复有效**。吊销键在 TTL 到期前被驱逐时，本已因登出而失效的令牌会重新可用，导致安全性下降。
+- **破坏 WebSocket、会话跟踪和配置**。驱逐持久化池会造成这一后果。
 
-请使用 **`noeviction`**（安全的默认值）。内存耗尽时，Redis 会以错误拒绝新的写入——这是一个响亮的、可恢复的信号，而不是静默丢弃认证和会话状态：
+使用 **`noeviction`**（安全的默认值）。内存耗尽时，Redis 会拒绝新的写入并报错。错误可见且可恢复，身份验证和会话状态得以保留：
 
 ```conf
 maxmemory-policy noeviction
 ```
 
-Open WebUI 在 Redis 中使用的数据量很小，包括 WebSocket 池、吊销记录、锁、任务、速率限制、模型缓存、协作笔记文档，以及缓存的工具服务器和机器列表。不设置 `maxmemory` 时，Redis 会按需使用内存，且不会驱逐键。只有确实需要时才设置 `maxmemory` 上限。设置上限后应为内存用量配置告警，避免依赖驱逐机制。
+Open WebUI 使用的 Redis 数据集较小，其中包含 websocket 池、撤销记录、锁、任务、限流记录、模型缓存、协作笔记文档以及缓存的工具服务器和机器列表。若不设置 `maxmemory`，Redis 会按需使用内存，且不会逐出键。只在确有必要时设置 `maxmemory` 内存上限，并为使用量配置告警，以便在内存耗尽前处理。
 
-如果你确实必须在**带驱逐**的情况下限制内存，唯一可接受的策略是 `volatile-ttl` 或 `volatile-lru`：它们**只**驱逐带 TTL 的键（锁和吊销记录），绝不驱逐持久化池。请注意这仍可能提前丢弃吊销记录，因此相比启用驱逐，更推荐增加 RAM。
+如果确实需要在限制内存的同时**启用**逐出，唯一可接受的策略是 `volatile-ttl` 或 `volatile-lru`。它们**只**逐出带 TTL 的键（锁和撤销记录），从不逐出持久化的池。撤销记录仍可能被提前移除，因此优先增加 RAM。
 
 :::
 
-### 关键：持久化 {#persistence}
+### 持久化 {#persistence}
 
-示例命令使用 `--save 30 1`（在 30 秒后生成一次 RDB 快照，前提是至少有一个键发生了变化）。在**非正常**重启时，Redis 会丢失自上次快照以来的所有写入，包括令牌撤销和会话状态，因此崩溃可能导致已登出的令牌被复活，或活动会话被丢弃。
+示例命令使用 `--save 30 1`，即至少有一个键变化时在 30 秒后生成 RDB 快照。如果在**非正常关闭**后重启，只用快照会丢失自上次快照以来的所有写入，包括 token 撤销记录和会话状态。崩溃可能导致已退出登录的 token 恢复有效，并使活跃会话丢失。
 
-对于生产环境，还应启用追加文件（AOF），使丢失量控制在约一秒：
+示例命令还启用了仅追加文件，将数据丢失限制在约一秒。生产环境中请保持启用：
 
 ```conf
 appendonly yes
 appendfsync everysec
 ```
 
-`appendfsync everysec` 每秒将 AOF 刷新到磁盘，在最坏情况下约丢失一秒钟的数据，对于 Open WebUI 适度的 Redis 工作负载来说，I/O 开销很小且通常可忽略。RDB 和 AOF 可以共存；同时保留两者既能实现快速重启，又能提供秒级持久化。下一节的示例 `command` 已包含 `--appendonly yes` 和 `--maxmemory-policy noeviction`。
+`appendfsync everysec` 每秒将 AOF 刷新到磁盘，将最坏情况下的数据丢失限制在约一秒。对于 Open WebUI 轻量的 Redis 工作负载，I/O 开销较小，通常可以忽略。RDB 和 AOF 可以并用，两者都保留可实现快速重启和秒级持久化。下一节的 `command` 示例已包含 `--appendonly yes` 和 `--maxmemory-policy noeviction`。
 
 ## 设置 Redis {#setting-up-redis}
 
@@ -175,9 +167,7 @@ networks:
 
 此配置中未包含 `ports` 指令，因为大多数情况下不需要。Redis 服务仍可在 Docker 网络内被 Open WebUI 服务访问。但是，如果需要从 Docker 网络外部访问 Redis 实例（例如用于调试或监控），可以添加 `ports` 指令来暴露 Redis 端口（例如 `6379:6379`）。
 
-上述配置会创建一个名为 `redis` 的 Redis 容器，并挂载一个持久化数据的卷。`healthcheck` 指令确保容器在无法响应 `ping` 命令时重启。`--save 30 1` 命令选项会在至少 1 个键发生更改后 30 秒写入一次 RDB 快照，而 `--appendonly yes` 则启用仅追加日志，提供秒级持久化。
-
-**重要提示：** `--maxclients 10000 --timeout 1800` 标志用于防止连接耗尽，而 `--maxmemory-policy noeviction` 可防止 Redis 静默驱逐 Open WebUI 的会话和令牌撤销键。详情请参阅上方的[关键：Redis 服务器配置](#critical-redis-server-configuration)、[关键：内存驱逐策略](#critical-memory-eviction-policy)和[关键：持久化](#persistence)部分。
+上述配置创建 Redis 容器，命名为 `redis`，并挂载卷以持久化数据。`healthcheck` 指令会在容器未响应 `ping` 命令时将其标记为不健康。`--save 30 1` 命令选项会在变更后 30 秒写入 RDB 快照，前提是至少有 1 个键发生变化。`--appendonly yes` 添加仅追加日志，以实现秒级持久化。
 
 :::
 
@@ -238,7 +228,7 @@ WEBSOCKET_MANAGER="redis"
 WebSockets 默认开启（[`ENABLE_WEBSOCKET_SUPPORT`](/reference/env-configuration#enable_websocket_support)）。websocket 层使用 `REDIS_URL`，并遵循 `REDIS_CLUSTER`。只有在需要把 websocket 流量放到不同的 Redis 服务器或数据库时（例如 `redis://redis:6379/1`），才设置 [`WEBSOCKET_REDIS_URL`](/reference/env-configuration#websocket_redis_url)（以及 `WEBSOCKET_REDIS_CLUSTER`）。
 
 :::warning CORS 与 websocket
-如果你设置了 [`CORS_ALLOW_ORIGIN`](/reference/env-configuration#cors_allow_origin)，请用分号分隔，列出用户打开 Open WebUI 时会用到的每一个源，例如 `https://chat.example.com`。来自其他任何源的 websocket 连接都会被拒绝。参见[连接错误](/troubleshooting/connection-error#https-tls-cors--websocket-issues)。
+如果你设置了 [`CORS_ALLOW_ORIGIN`](/reference/env-configuration#cors_allow_origin)，请用分号分隔，列出用户打开 Open WebUI 时会用到的每一个源，例如 `https://chat.example.com`。来自其他任何源的 websocket 连接都会被拒绝。参见[连接错误](/troubleshooting/broken-page-or-replies#https-tls-cors--websocket-issues)。
 :::
 
 ### 可选配置 {#optional-configuration}
@@ -248,9 +238,10 @@ REDIS_KEY_PREFIX="open-webui"
 ```
 
 `REDIS_KEY_PREFIX` 允许多个 Open WebUI 实例共享同一个 Redis 实例而不会发生键冲突。`open-webui` 已经是默认值，因此只有在你修改它时这一行才有意义；在集群模式下前缀也会原样使用。
+
 ### Sentinel 故障转移配置 {#sentinel-failover-configuration}
 
-通过设置 `REDIS_SENTINEL_HOSTS`（逗号分隔）并可选地设置 `REDIS_SENTINEL_PORT`（默认 `26379`）来启用 Sentinel；同时也要设置 `WEBSOCKET_SENTINEL_HOSTS` 和 `WEBSOCKET_SENTINEL_PORT`，因为 websocket 管理器不读取 `REDIS_SENTINEL_*` 这一对变量。在该模式下，`REDIS_URL` 的主机部分是 Sentinel master（服务）名称，其数据库和凭据会被复用。master 名称区分大小写，请与 Sentinel 中的配置完全一致地书写（例如 `redis://:password@myMaster:6379/0`）。URL 中的用户名和密码也会被发送给 Sentinel，因此使用相同密码保护的 Sentinel 无需额外设置。
+设置 `REDIS_SENTINEL_HOSTS`（以英文逗号分隔）以启用 Sentinel。还可选择设置 `REDIS_SENTINEL_PORT`（默认 `26379`）。同时设置 `WEBSOCKET_SENTINEL_HOSTS` 和 `WEBSOCKET_SENTINEL_PORT`，因为 websocket 管理器只读取这两项。在此模式下，`REDIS_URL` 的主机名部分是 Sentinel 的主节点（服务）名，原有数据库和凭据会沿用。主节点名区分大小写，必须与 Sentinel 的配置完全一致（例如 `redis://:password@myMaster:6379/0`）。URL 中的用户名和密码也会发送给各 Sentinel。使用相同密码保护 Sentinel 时，无需额外设置。
 
 :::danger 关键：Sentinel 部署的套接字超时
 
@@ -259,7 +250,7 @@ Redis Sentinel 设置需要明确的套接字连接超时配置，以确保正�
 **缺少超时配置的症状：**
 - 故障转移期间应用程序完全无响应
 - 如果第一个 Sentinel 主机无法访问，应用程序在启动时挂起
-- 主节点故障转移后恢复需要几分钟而非几秒
+- 主节点故障转移后需要几分钟才能恢复
 
 **所需配置：**
 ```bash
@@ -274,7 +265,7 @@ REDIS_SOCKET_CONNECT_TIMEOUT=5
 
 **如果使用 WEBSOCKET_REDIS_OPTIONS**
 
-当您明确设置 `WEBSOCKET_REDIS_OPTIONS` 时，`REDIS_SOCKET_CONNECT_TIMEOUT` 不会自动应用于 websocket 连接。您必须在两处都包含超时：
+WebSocket 连接仅在未设置 `WEBSOCKET_REDIS_OPTIONS` 时沿用 `REDIS_SOCKET_CONNECT_TIMEOUT`。设置 `WEBSOCKET_REDIS_OPTIONS` 后，请在两处都指定超时：
 ```bash
 REDIS_SOCKET_CONNECT_TIMEOUT=5
 WEBSOCKET_REDIS_OPTIONS='{"socket_connect_timeout": 5}'
@@ -297,8 +288,8 @@ WEBSOCKET_REDIS_OPTIONS='{"socket_connect_timeout": 5}'
 - **`REDIS_SOCKET_KEEPALIVE`**：在所有 Redis 客户端套接字上启用 TCP `SO_KEEPALIVE`（例如 `REDIS_SOCKET_KEEPALIVE=True`）。启用后，OS 内核会在空闲连接上发送 TCP keepalive 探测，检测由防火墙/负载均衡器静默重置或 TCP 层网络抖动引起的半关闭套接字。
 
 这两种机制是互补的：
-- `REDIS_HEALTH_CHECK_INTERVAL` 在**应用层**工作——redis-py 在检出时对空闲连接发送 PING，验证套接字并重置服务器的空闲计时器。
-- `REDIS_SOCKET_KEEPALIVE` 在 **TCP 层**工作——内核即使在没有应用层流量流动时也能检测到死连接。
+- `REDIS_HEALTH_CHECK_INTERVAL` 在**应用层**工作。redis-py 从连接池取出空闲连接时发送 PING，验证套接字并重置服务器的空闲计时器。
+- `REDIS_SOCKET_KEEPALIVE` 在 **TCP 层**工作。即使没有应用层流量，内核也能检测失效的对端。
 
 :::tip 推荐组合
 
@@ -331,7 +322,7 @@ REDIS_CLUSTER="true"
 
 :::
 
-#### AWS Elasticache Serverless {#aws-elasticache-serverless}
+#### AWS Elasticache Serverless
 
 对于 AWS Elasticache Serverless 部署，使用以下配置：
 
@@ -440,6 +431,7 @@ DEBUG:open_webui.socket.main:Using Redis to manage websockets.
 ```bash
 docker logs open-webui 2>&1 | grep "Using Redis to manage websockets"
 ```
+
 ### 验证 Redis 键 {#verify-redis-keys}
 
 您还可以验证 Open WebUI 实际上正在向 Redis 写入数据：
@@ -448,7 +440,7 @@ docker logs open-webui 2>&1 | grep "Using Redis to manage websockets"
 docker exec -it redis redis-cli --scan --pattern "open-webui*"
 ```
 
-如果 Redis 配置正确，您应看到具有已配置前缀的键，例如在有人打开界面后出现的 `open-webui:session_pool` 和 `open-webui:usage_pool`、密码登录后出现的 `open-webui:ratelimit:*`，以及登出后出现的 `open-webui:auth:token:*:revoked`。如果你把 `WEBSOCKET_REDIS_URL` 设置为另一个数据库，这两个池就存放在那里（给命令加上 `-n <db>`）。持久化的配置通过数据库共享，而不是通过 Redis。
+如果 Redis 配置正确，应能看到带所设前缀的键。例如，有人打开界面后会出现 `open-webui:session_pool` 和 `open-webui:usage_pool`，使用密码登录后会出现 `open-webui:ratelimit:*`，退出登录后会出现 `open-webui:auth:token:*:revoked`。如果将 `WEBSOCKET_REDIS_URL` 设为其他数据库，这两个池也会存放在那里（在命令中添加 `-n <db>`）。持久化配置保存在数据库中。
 
 只要 Redis 没有响应，`/ready` 端点也会返回 503，因此针对它做就绪探测可以及时发现 Redis 连接丢失。
 
@@ -483,7 +475,7 @@ docker exec -it redis redis-cli --scan --pattern "open-webui*"
 **解决方案：**
 
 1. 验证每个实例上都设置了 `WEBSOCKET_MANAGER="redis"`，并且没有只在其中一部分实例上把 `ENABLE_WEBSOCKET_SUPPORT` 设为 `false`。
-2. 检查日志中是否有：`DEBUG:open_webui.socket.main:Using Redis to manage websockets.`（该日志在 DEBUG 级别记录，因此只有在 `GLOBAL_LOG_LEVEL=DEBUG` 时才会出现）
+2. 在日志中查找 Redis websocket 行，见“验证 Open WebUI 配置”一节。
 3. 验证 Redis 可从 Open WebUI 容器访问
 4. 如果你的 Redis 用户受到 ACL 限制，请检查日志中的 `Redis denied publishing` 或 `Redis denied subscribing`。出现其中任何一条都意味着该用户缺少某个命令或频道权限，日志行会指出需要检查哪些权限和频道。在开启 `WEBSOCKET_REDIS_ROOM_CHANNELS`（默认）的情况下，该用户需要 `PUBLISH`、`SUBSCRIBE`、`UNSUBSCRIBE` 和 `PING`，并且需要能访问 `&socketio` 和 `&socketio#*` 频道。参见[按房间划分的 Redis 频道](../../getting-started/advanced-topics/scaling.md#per-room-redis-channels)。
 
@@ -513,16 +505,16 @@ REDIS_KEY_PREFIX="openwebui-dev"
 - 容器最终耗尽内存
 
 :::danger
-**不要**用 `--maxmemory-policy allkeys-lru` 来"修复"这个问题。Open WebUI 的 Redis 存储的是令牌撤销键、会话池和锁，而不是可丢弃的缓存。`allkeys-*` 策略可能静默地重新激活已登出的令牌，并破坏会话。请参阅[内存驱逐策略](#critical-memory-eviction-policy)。
+**切勿**用 `--maxmemory-policy allkeys-lru`“修复”此问题。Open WebUI 的 Redis 保存 token 撤销键、会话池和锁，它们不得被逐出。`allkeys-*` 策略可能使已退出登录的 token 悄悄恢复有效，并破坏会话。参见[内存逐出策略](#critical-memory-eviction-policy)。
 :::
 
-内存持续增长通常意味着键在不断增加，而非缺少驱逐策略，因此应先调查原因，而不是用驱逐来掩盖问题。
+内存持续增长通常意味着键不断增加。先查明原因，再更改逐出策略。
 
 **解决方案：**
 
 1. 查找是什么在消耗内存，以及它是否在不断增长：
 
-   ``` bash
+   ```bash
    docker exec -it redis redis-cli info memory
    docker exec -it redis redis-cli --bigkeys
    docker exec -it redis redis-cli info keyspace   # key counts per DB
@@ -530,14 +522,14 @@ REDIS_KEY_PREFIX="openwebui-dev"
 
 2. 确认 `timeout` 已设置（空闲连接累积也会表现为内存增长），参见[关键：Redis 服务器配置](#critical-redis-server-configuration)部分。
 
-3. 如果必须限制内存，请同时设置 `maxmemory` 上限并搭配 **`noeviction`**，这样 Redis 会大声报错而不是丢弃认证/会话状态，然后对 `used_memory` 设置告警：
+3. 如果必须限制内存，请设置 `maxmemory` 上限并搭配 **`noeviction`**，使 Redis 在写入失败时报错，并保留身份验证和会话状态。然后为 `used_memory` 设置告警：
 
-   ``` conf
+   ```conf
    maxmemory 512mb
    maxmemory-policy noeviction
    ```
 
-4. 不要对正在运行的实例执行 `FLUSHDB`/`FLUSHALL`：这会清除活动会话、撤销列表和锁。如果需要清理累积的状态，请在维护窗口重启 Redis 容器。
+4. 避免在运行中的实例上执行 `FLUSHDB`/`FLUSHALL`。这会清除活跃会话、撤销列表和锁。如需在维护窗口清除累积状态，请重启 Redis 容器。
 
 #### 问题：运行数天/数周后出现 "max number of clients reached" {#issue-max-number-of-clients-reached-after-daysweeks-of-operation}
 
@@ -555,30 +547,30 @@ REDIS_KEY_PREFIX="openwebui-dev"
 **解决方案：**
 
 1. 检查当前连接数：
-   ``` bash
+   ```bash
    redis-cli INFO clients | grep connected_clients
    ```
 
 2. 检查当前设置：
-   ``` bash
+   ```bash
    redis-cli CONFIG GET maxclients
    redis-cli CONFIG GET timeout
    ```
 
 3. 修复配置：
-   ``` bash
+   ```bash
    redis-cli CONFIG SET maxclients 10000
    redis-cli CONFIG SET timeout 1800
    ```
 
 4. 通过添加到 `redis.conf` 或 Docker 命令使其永久生效：
-   ``` conf
+   ```conf
    maxclients 10000
    timeout 1800
    ```
 
 5. 重启 Redis 以清除积累的连接：
-   ``` bash
+   ```bash
    # For systemd
    sudo systemctl restart redis
    
@@ -586,7 +578,7 @@ REDIS_KEY_PREFIX="openwebui-dev"
    docker restart redis
    ```
 
-**预防：** 始终将 `timeout` 配置为合理的值（例如 1800 秒）。超时仅影响空闲 TCP 连接，不影响用户会话——这是安全且推荐的做法。与客户端侧的 `REDIS_HEALTH_CHECK_INTERVAL` 配合使用（见下文）。
+**预防方法：**始终将 `timeout` 设为合理值（如 1800 秒），并配合客户端的 `REDIS_HEALTH_CHECK_INTERVAL`（见下文）。
 
 #### 问题：空闲期后首次请求出现 "Connection reset by peer" 错误 {#issue-connection-reset-by-peer-errors-on-first-request-after-idle-period}
 

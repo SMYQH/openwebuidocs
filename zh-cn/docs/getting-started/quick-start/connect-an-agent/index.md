@@ -83,9 +83,9 @@ printf '%s\n' '# Field Notes' 'Run the project with: python -m http.server 8080'
 3. 打开**模型选择器**，搜索你的 Agent 前缀，例如 `claude-code/` 或 `codex/`。选择 CLI 上报的模型之一。这个聊天只使用一个 Agent 模型。
 4. 发送下面的提示。在聊天中展开 Agent 的读取或命令步骤，把它的回复与 **Files** 中的 README 对照。对于示例项目，答案应包含 `python -m http.server 8080`。
 
-   > Read the README in this folder. What command does it give for running the project? Quote the relevant line.
+   > 阅读此文件夹中的 README。文档给出的项目运行命令是什么？请引用相关行。
 
-在同一个聊天中继续让 Agent 运行命令或编辑文件。你可以附加文件、回答 Agent 的提问，并按你的[工具权限模式](/features/extensibility/plugin/tools#tool-approval)审查工具请求。重新生成回复或分叉聊天都会保留 Agent 已经做出的文件改动。Agent 如何续接对话取决于 CLI 及其版本。[Agent 聊天行为](/features/open-terminal/agents#picking-an-agent)
+在同一个聊天中继续让 Agent 运行命令或编辑文件。你可以附加文件、回答 Agent 的提问，并按你的[工具权限模式](/features/tools#tool-approval)审查工具请求。重新生成回复或分叉聊天都会保留 Agent 已经做出的文件改动。Agent 如何续接对话取决于 CLI 及其版本。[Agent 聊天行为](/features/open-terminal/agents#picking-an-agent)
 
 ## 为什么我的 Agent 没有出现在模型选择器中 {#why-is-my-agent-missing-from-the-model-picker}
 
@@ -99,11 +99,11 @@ printf '%s\n' '# Field Notes' 'Run the project with: python -m http.server 8080'
 
 ## 用带终端工具的普通模型 {#use-a-regular-model-with-terminal-tools}
 
-要让现有模型能够访问 Shell 和文件，请选择机器并保持常规模型处于选中状态。Open WebUI 管理其工具调用，由 Open Terminal 执行。此方式要求模型支持原生工具调用并具有**终端**能力。可以跳过智能体 CLI 的安装和登录。[模型能力和绑定](/features/workspace/models#capabilities-and-bindings)
+要为现有模型提供 shell 和文件访问权限，请选择机器并保留当前使用的模型。Open WebUI 管理工具调用，Open Terminal 执行这些调用。此方式需要模型支持原生工具调用并启用 **机器**能力。可以跳过智能体 CLI 的安装和登录。[模型能力与绑定](/features/models#capabilities-and-bindings)
 
 ## 接入已有的 Agent 网关 {#connect-an-existing-agent-gateway}
 
-如果智能体已作为提供 OpenAI 兼容 API 的服务运行，可在管理区域的**设置 > 连接 > OpenAI** 下添加其端点。网关管理自己的工作区、工具和对话处理。
+如果智能体已经作为提供 OpenAI 兼容 API 的服务运行，请在 **设置 > 连接**（管理员区域）中添加端点。点击 **+**，选择 **OpenAI 兼容（Chat Completions）**。网关自行管理工作区、工具和对话处理。
 
 - **Hermes Agent** 两条路径都支持。选择上面的终端集成，即可在选定的项目文件夹中使用 Hermes；也可以连接正在运行的 Hermes 网关的 API。[Hermes 网关设置](/getting-started/quick-start/connect-an-agent/hermes-agent#connect-the-hermes-gateway)
 - **OpenClaw** 提供一个网关，你可以在聊天中把它选为模型。[OpenClaw 网关设置](/getting-started/quick-start/connect-an-agent/openclaw)

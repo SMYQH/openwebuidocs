@@ -19,6 +19,6 @@ grok login --device-auth
 
 ## 在 Open WebUI 中选择 Grok {#select-grok-in-open-webui}
 
-在一个新的已保存聊天中，先选择你的 **Terminal**，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `grok/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
+在一个新的已保存聊天中，先选择你的机器，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `grok/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
 
-Open Terminal 以 `agent stdio` 模式启动 Grok。让它检查一个项目文件，并在聊天中展开它的步骤。在支持自动工具审查的版本上，Grok 可以处理常规请求，并把需要升级的操作转发给 Open WebUI。[工具审批模式](/features/extensibility/plugin/tools#tool-approval)
+Open Terminal 以 `agent stdio` 模式启动 Grok。让它检查一个项目文件，并在聊天中展开它的步骤。参阅[工具审批模式](/features/tools#tool-approval)。

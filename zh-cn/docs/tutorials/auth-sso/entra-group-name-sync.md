@@ -5,13 +5,9 @@ title: "Entra ID 群组名称同步"
 
 # Microsoft Entra ID 群组名称同步 {#microsoft-entra-id-group-name-sync}
 
-:::warning
-本教程由社区贡献，Open WebUI 团队不提供支持。它仅演示如何根据你的具体场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-:::
+默认情况下，配置 Microsoft Entra ID OAuth 并用 Open WebUI 启用自动创建组后，安全组通过难以阅读的**组 ID（GUID）**同步。这是 Microsoft 的限制：ID token 默认不包含组的显示名称。
 
-默认情况下，当您为 Open WebUI 配置 Microsoft Entra ID OAuth 和自动群组创建时，安全组会使用其**群组 ID（GUID）**而非人类可读的群组名称进行同步。这是 Microsoft 的一个限制——ID 令牌默认不包含群组显示名称。
-
-本教程说明如何配置 Microsoft Entra ID 以返回群组**名称**而非 ID，从而在 Open WebUI 中使用群组时获得更好的用户体验。
+本教程介绍如何配置 Microsoft Entra ID 返回组**名称**，以便在 Open WebUI 中管理组。
 
 ## 前提条件 {#prerequisites}
 
@@ -32,7 +28,7 @@ title: "Entra ID 群组名称同步"
 
 :::info 关键要求
 
-清单中的 `cloud_displayname` 属性**仅在** `groupMembershipClaims` 设置为 `ApplicationGroup` 时有效。如果包含其他选项（如 `SecurityGroup` 或 `All`），令牌将恢复使用群组 ID 而非名称。
+清单中的 `cloud_displayname` 属性**仅在** `groupMembershipClaims` 被设为 `ApplicationGroup` 时生效。如果加入其他选项（例如 `SecurityGroup` 或 `All`），token 将包含组 ID。
 
 :::
 
@@ -50,7 +46,7 @@ title: "Entra ID 群组名称同步"
 
 ## 步骤 2：修改应用程序清单 {#step-2-modify-the-application-manifest}
 
-这是启用群组名称而非 ID 的关键步骤。
+这是让 token 返回组名称的关键步骤。
 
 1. 在应用注册中，在左侧菜单中转到 **Manifest（清单）**
 2. 找到 `optionalClaims` 部分
@@ -101,7 +97,7 @@ title: "Entra ID 群组名称同步"
 
 :::warning
 
-如果 `groupMembershipClaims` 包含其他值（如 `SecurityGroup` 或 `All`），`cloud_displayname` 属性将被忽略，令牌将包含群组 ID 而非名称。有关更多详情，请参阅 [Microsoft 的可选声明文档](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims)。
+如果 `groupMembershipClaims` 包含 `SecurityGroup` 或 `All` 等其他值，`cloud_displayname` 属性会被忽略，token 将包含组 ID。更多信息见[Microsoft 的可选声明文档](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims)。
 
 :::
 
@@ -171,7 +167,7 @@ WEBUI_SECRET_KEY=your_secure_secret_key
 | ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `OAUTH_GROUPS_CLAIM`            | `groups` | ID/访问令牌中包含用户群组成员资格的声明（`OAUTH_GROUP_CLAIM` 仍作为回退被读取）。 |
 | `ENABLE_OAUTH_GROUP_MANAGEMENT` | `false`  | 设置为 `true` 时，每次登录时用户群组成员资格将与 OAuth 声明同步。 |
-| `ENABLE_OAUTH_GROUP_CREATION`   | `false`  | 设置为 `true` 时，启用**即时（JIT）群组创建**——OAuth 声明中存在但 Open WebUI 中不存在的群组将自动创建。 |
+| `ENABLE_OAUTH_GROUP_CREATION`   | `false`  | 值为 `true` 时启用**即时（JIT）创建组**。如果组存在于 OAuth 的声明中，却不存在于 Open WebUI，则会自动创建。 |
 
 :::warning 严格群组同步
 
@@ -186,16 +182,15 @@ WEBUI_SECRET_KEY=your_secure_secret_key
 
 完成配置后：
 
-1. **测试令牌**：使用 [https://jwt.ms](https://jwt.ms) 解码您的 ID 令牌，验证 `groups` 声明包含显示名称而非 GUID。
-2. **以测试用户身份登录**：自 v0.8.11 起，管理员与非管理员账户的同步方式相同。
-3. **检查 Open WebUI**：导航至管理面板，验证群组显示的是可读名称。
+1. **测试 token。**使用 [https://jwt.ms](https://jwt.ms) 解码 ID token，确认 `groups` 声明包含显示名称。
+2. **以测试用户身份登录。**管理员与非管理员账号的同步方式相同。
+3. **检查 Open WebUI**。打开**设置 > 组**，确认列表显示易读的组名称。
 
 :::info 管理员用户
 
-自 v0.8.11 起，管理员用户的群组成员资格与其他用户完全同步，因此管理员账户也可以用于测试。
+管理员的组成员关系与其他用户的同步方式完全相同，因此可使用管理员账号进行测试。
 
 :::
-
 
 ## 混合 AD 群组（本地 Active Directory） {#hybrid-ad-groups-on-premises-active-directory}
 
@@ -209,7 +204,7 @@ WEBUI_SECRET_KEY=your_secure_secret_key
 2. 进入 **Token configuration**
 3. 如果已有群组声明，点击它进行编辑；否则点击 **Add groups claim**
 4. 在 **ID** 令牌类型下，将群组标识符格式设置为 **sAMAccountName**
-5. 点击 **Save**
+5. 点击 **Save（保存）**
 
 这样，Entra ID 就会在令牌中为从 AD 同步的群组提供本地 `sAMAccountName` 属性，从而获得可读的群组名称。
 
@@ -221,9 +216,9 @@ WEBUI_SECRET_KEY=your_secure_secret_key
 
 ## 其他资源 {#additional-resources}
 
-- [SSO（OAuth、OIDC、Trusted Header）](/features/authentication-access/auth/sso) - OAuth 配置概览
-- [OAuth 群组管理](/features/authentication-access/auth/sso#oauth-group-management) - 群组同步详情
-- [群组管理](/features/authentication-access/rbac/groups) - Open WebUI 中的群组管理
-- [SSO 故障排查指南](/troubleshooting/sso) - 常见 OAuth 问题与解决方案
-- [环境变量配置](/reference/env-configuration) - 所有环境变量
-- [Microsoft 可选声明文档](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims) - Microsoft 官方文档
+- [SSO（OAuth、OIDC、可信请求头）](/features/authentication-access/auth/sso)，了解 OAuth 配置概览
+- [OAuth 组管理](/features/authentication-access/auth/sso#oauth-group-management)，查阅组同步详情
+- [组](/features/authentication-access/rbac/groups)，了解如何在 Open WebUI 中管理组
+- [SSO 故障排查指南](/troubleshooting/sign-in)，查阅常见 OAuth 问题及其解决方法
+- [环境配置](/reference/env-configuration)，查阅所有环境变量
+- [Microsoft 可选声明文档](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims)，参阅 Microsoft 的官方文档

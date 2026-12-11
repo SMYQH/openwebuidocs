@@ -3,7 +3,7 @@ sidebar_position: 1
 title: "DeepSeek R1 动态量化"
 ---
 
-感谢 **UnslothAI** 的贡献！借助他们的动态 1.58 位量化版本，我们现在可以用 **Llama.cpp** 运行 **完整的 DeepSeek-R1** 671B 参数模型，模型大小压缩到了 131GB。不需要大型企业级 GPU 或服务器，在个人电脑上也能运行，不过大多数消费级硬件的运行速度较慢。
+UnslothAI 的动态 1.58 位量化使 **Llama.cpp** 能够运行完整的 **DeepSeek-R1** 671B 模型，压缩后体积为 131GB。你不再需要大型企业级 GPUs 或服务器，可以在个人计算机上运行此模型，不过在大多数消费级硬件上速度较慢。
 
 :::note
 
@@ -31,8 +31,6 @@ Ollama 上唯一真正的 **DeepSeek-R1** 模型是此处提供的 **671B 版本
 了解您的"工作目录"——Python 脚本或终端会话运行的位置。模型文件默认会下载到该目录的子文件夹中，请确保您知道其路径！例如，如果您在 `/Users/yourname/Documents/projects` 中运行以下命令，下载的模型将保存在 `/Users/yourname/Documents/projects/DeepSeek-R1-GGUF` 下。
 
 :::
-
-要了解更多关于 UnslothAI 的开发过程以及这些动态量化版本如此高效的原因，请查看他们的博客文章：[UnslothAI DeepSeek R1 动态量化](https://unsloth.ai/blog/deepseekr1-dynamic)。
 
 以下是以编程方式下载模型的方法：
 
@@ -64,13 +62,13 @@ DeepSeek-R1-GGUF/
 :::info
 
 🛠️ 在后续步骤中请更新路径以**匹配您的具体目录结构**。例如，如果您的脚本在 `/Users/tim/Downloads` 中，GGUF 文件的完整路径将是：
-`/Users/tim/Downloads/DeepSeek-R1-GGUF/DeepSeek-R1-UD-IQ1_S/DeepSeek-R1-UD-IQ1_S-00001-of-00003.gguf`。
+`/Users/tim/Downloads/DeepSeek-R1-GGUF/DeepSeek-R1-UD-IQ1_S/DeepSeek-R1-UD-IQ1_S-00001-of-00003.gguf`.
 
 :::
 
 ## 第 3 步：确保 Open WebUI 已安装并运行 {#step-3-make-sure-open-webui-is-installed-and-running}
 
-如果您尚未安装 **Open WebUI**，不用担心！设置非常简单。只需按照 [Open WebUI 文档](https://docs.openwebui.com/)操作。安装完成后，启动应用程序——我们将在后续步骤中连接它以与 DeepSeek-R1 模型交互。
+如果尚未安装 **Open WebUI**，请按[Open WebUI 文档](https://docs.openwebui.com/)安装并启动应用。
 
 ## 第 4 步：使用 Llama.cpp 提供模型服务 {#step-4-serve-the-model-using-llamacpp}
 
@@ -143,8 +141,8 @@ http://127.0.0.1:10000
 
 ## 第 5 步：将 Llama.cpp 连接到 Open WebUI {#step-5-connect-llamacpp-to-open-webui}
 
-1. 进入 Open WebUI 中的 **Admin Settings**。
-2. 导航至 **Connections > OpenAI Connections**。
+1. 在 Open WebUI 管理面板中前往 **Settings > Connections**。
+2. 点击 **+**，选择**OpenAI 兼容（Chat Completions）**。
 3. 为新连接添加以下详细信息：
    - URL：`http://127.0.0.1:10000/v1`（在 Docker 中运行 Open WebUI 时使用 `http://host.docker.internal:10000/v1`）
    - API 密钥：`none`
@@ -154,8 +152,6 @@ http://127.0.0.1:10000
 🖥️ **在 Open WebUI 中添加连接**
 
 ![连接截图](/images/tutorials/deepseek/connection.png)
-
-运行命令后，您应该看到确认服务器已激活并在端口 10000 上监听的消息。
 
 :::
 
@@ -174,15 +170,7 @@ http://127.0.0.1:10000
 ## 注意事项 {#notes-and-considerations}
 
 - **性能：**
-  在个人硬件上运行像 DeepSeek-R1 这样的 131GB 超大模型将会**很慢**。即使使用 M4 Max（128GB RAM），推理速度也相当有限。但它能正常工作这一事实本身就证明了 UnslothAI 优化工作的价值。
+  在个人硬件上运行 131GB 规模的模型（如 DeepSeek-R1）会**很慢**。即便是我们使用的 M4 Max（128GB 内存），推理速度也不高。
 
 - **VRAM/内存要求：**
   确保有足够的 VRAM 和系统 RAM 以获得最佳性能。使用低端 GPU 或纯 CPU 设置时，速度会更慢（但仍然可行！）。
-
----
-
-得益于 **UnslothAI** 和 **Llama.cpp**，运行最大的开源推理模型之一 **DeepSeek-R1**（1.58 位版本）终于变得触手可及。虽然在消费级硬件上运行此类模型具有挑战性，但无需大型计算基础设施即可实现这一目标，是一项重大的技术里程碑。
-
-⭐ 衷心感谢社区推动开放 AI 研究的边界。
-
-祝实验愉快！🚀

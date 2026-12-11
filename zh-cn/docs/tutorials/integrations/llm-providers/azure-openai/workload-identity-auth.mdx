@@ -2,13 +2,6 @@
 title: "Workload Identity 认证"
 ---
 
-:::warning
-
-本教程来自社区贡献，并非 Open WebUI 官方支持内容。它仅演示如何按你的具体场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-
-:::
-
-
 ## 概览 {#overview}
 
 本指南说明如何在 Azure Kubernetes Service（AKS）上配置 Open WebUI，并使用 Workload Identity 认证访问 Azure OpenAI。
@@ -19,22 +12,20 @@ Workload Identity 允许 AKS Pod 通过 Azure Entra ID（原 Azure AD）向 Azur
 
 ### Open WebUI {#openwebui}
 
-- **Open WebUI**：版本为 0.6.30 或更高
 - **AKS 集群配置**：你的 AKS 集群必须启用以下能力
   - **OIDC Issuer**
     - 参考 [Microsoft Learn：在 Azure Kubernetes Service（AKS）上创建 OpenID Connect 提供程序](https://learn.microsoft.com/en-us/azure/aks/use-oidc-issuer)
-    - AzureRM Terraform: [`azurerm_kubernetes_cluster.oidc_issuer_enabled`](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_cluster#oidc_issuer_enabled-1)
+    - AzureRM Terraform：[`azurerm_kubernetes_cluster.oidc_issuer_enabled`](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_cluster#oidc_issuer_enabled-1)
   - **Workload Identity**
     - 参考 [Microsoft Learn：在 Azure Kubernetes Service（AKS）中使用 Microsoft Entra Workload ID](https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview?tabs=dotnet)
-    - AzureRM Terraform: [`azurerm_kubernetes_cluster.workload_identity_enabled`](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_cluster#workload_identity_enabled-1)
+    - AzureRM Terraform：[`azurerm_kubernetes_cluster.workload_identity_enabled`](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/kubernetes_cluster#workload_identity_enabled-1)
 
 ## Terraform 配置 {#terraform-configuration}
 
 下面是一份完整的 Terraform 配置示例，用于配置 Workload Identity 认证：
 
 ### 1. 创建 Kubernetes 命名空间 {#1-create-a-kubernetes-namespace}
-
-先创建 Kubernetes 命名空间，供 Helm 部署使用。后续配置用户分配身份和联合身份凭据时也会用到这个命名空间。
+首先创建 Kubernetes 命名空间。Helm 发布实例、用户分配身份和联合身份凭据都使用该命名空间。
 
 ```hcl
 resource "kubernetes_namespace" "this" {
@@ -45,7 +36,6 @@ resource "kubernetes_namespace" "this" {
 ```
 
 ### 2. 创建用户分配身份（User Assigned Identity） {#2-create-a-user-assigned-identity}
-
 先创建一个 Azure 用户分配身份（User Assigned Identity）。Open WebUI Pod 将使用该身份向 Azure 服务进行身份验证。
 
 ```hcl
@@ -57,7 +47,6 @@ resource "azurerm_user_assigned_identity" "uai" {
 ```
 
 ### 3. 创建联合身份凭据（Federated Identity Credential） {#3-create-federated-identity-credential}
-
 联合身份凭据（Federated Identity Credential）在 Kubernetes 服务账户与 Azure 用户分配身份之间建立信任关系，让 Pod 可以用 Kubernetes 令牌换取 Azure 令牌。
 
 ```hcl
@@ -72,11 +61,11 @@ resource "azurerm_federated_identity_credential" "federated_identity" {
 ```
 
 ### 4. 为 Azure OpenAI 访问分配 RBAC 角色 {#4-assign-rbac-role-for-azure-openai-access}
-
-在 Azure 与用户分配身份建立信任关系后，你就可以为这个身份分配角色。这里我们赋予它 `Cognitive Services OpenAI User` 角色；如果将来你还需要访问其他 Azure 能力，也可以继续添加更多角色分配。
+Azure 与用户分配身份建立信任关系后，便可为该身份分配角色。此处为其分配 `Cognitive Services OpenAI User`。
+若要使用 Azure 的其他功能，请添加相应的角色分配。
 
 :::note
-默认情况下，用户分配身份对任何资源都没有访问权限，因此你必须显式授予所需 Azure RBAC 角色。
+默认情况下，用户分配身份无权访问任何资源，因此必须显式授予访问所需 Azure 资源的 RBAC 角色。
 :::
 
 :::warning
@@ -92,7 +81,6 @@ resource "azurerm_role_assignment" "workload_identity_azure_openai" {
 ```
 
 ### 5. 通过 Helm 部署 Open WebUI {#5-deploy-open-webui-via-helm}
-
 下面会把 Open WebUI 部署到 AKS 集群中，并配置好所需的 Service Account 注解与 Pod 标签，以启用 Workload Identity 认证。
 
 ```hcl
@@ -129,15 +117,15 @@ resource "helm_release" "openwebui" {
 
 当 Open WebUI 部署完成后，可以按以下步骤配置 Azure OpenAI 连接：
 
-1. 前往 **管理面板** → **连接**
-2. 点击 **添加连接**
-3. 选择 **Azure OpenAI** 作为提供商
+1. 前往**设置 > 连接**（管理区）。
+2. 点击 **+**，选择**OpenAI 兼容（Chat Completions）**。
+3. 在**高级**中，将**提供商**设为 **Azure OpenAI**。
 4. 选择 **Entra ID** 作为认证类型
 5. 填写 Azure OpenAI 端点与部署细节
 6. 保存连接
 
 :::note 自定义 / 私有端点主机名
-如果通过私有端点、API 网关或其他自定义域名访问 Azure OpenAI（即基础 URL **不是**标准的 `*.openai.azure.com` 或 `*.cognitiveservices.azure.com` 主机名，这在 AKS 或企业部署中很常见），选择 **Azure OpenAI** 提供商即可。Open WebUI 根据所选提供商处理 Azure 请求，不依赖主机名匹配。
+如果为 Azure OpenAI 配置了私有端点、API 网关或其他自定义域名（常见于 AKS 和企业部署），只需选择 **Azure OpenAI** 提供商。Open WebUI 会按所选提供商应用 Azure 请求处理逻辑。
 :::
 
 ## 关键组件说明 {#key-components-explained}
@@ -160,18 +148,12 @@ azure.workload.identity/use: "true"
 
 ### 联合身份凭据（Federated Identity Credential） {#federated-identity-credential}
 
-联合身份凭据会在以下三者之间建立信任关系：
-- 你的 AKS 集群的 OIDC 颁发者
-- Kubernetes 服务账户
-- Azure 用户分配身份
-
 其中 `subject` 字段格式如下：
 ```
 system:serviceaccount:<namespace>:<service-account-name>
 ```
 
 ## 故障排查 {#troubleshooting}
-
 ### 常见问题 {#common-issues}
 
 1. **认证失败**

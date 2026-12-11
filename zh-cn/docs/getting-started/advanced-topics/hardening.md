@@ -5,11 +5,12 @@ title: "强化 Open WebUI 安全"
 
 # 强化 Open WebUI 安全 {#hardening-open-webui}
 
-Open WebUI 是一个自托管应用，会向已认证用户提供模型推理、工具执行、代码流水线等能力。与数据库、容器仓库、CI 服务器等其他自托管基础设施一样，部署方需要自行管理运行环境、网络暴露方式和配置。Open WebUI 提供了本指南中介绍的控制项；具体如何配置，取决于你的环境与威胁模型。
+Open WebUI 是自托管应用，向已认证用户提供模型推理、工具执行、代码流水线等能力。与数据库、容器仓库和 CI 服务器等自托管基础设施一样，部署方负责管理环境、网络暴露范围和配置。Open WebUI 提供本指南所述的控制项。具体配置取决于你的环境和威胁模型。
 
-本指南聚焦于可用于强化部署安全性的配置项。每一节都会说明某个设置的作用、默认值以及如何修改。它并不是一份面面俱到的安全手册；最终，保障部署安全仍是你的责任。你的运行环境、合规要求和威胁模型，将决定哪些项与你最相关。
+本指南介绍可用于强化部署安全性的配置选项。每节说明选项的作用、默认值和修改方法。保障部署安全最终由你负责。请根据运行环境、合规要求和威胁模型选择适用的选项。
 
 ## 网络放置 {#network-placement}
+
 Open WebUI 的设计预期是运行在私有、可信网络中，类似数据库、容器仓库或 CI 服务器这类自托管基础设施。大多数部署都会放在企业防火墙、VPN 或其他仅允许已知用户访问的网络边界之后。
 
 对于把安全放在优先位置的组织，推荐将 Open WebUI 放在以下一种或多种保护层之后：
@@ -22,11 +23,11 @@ Open WebUI 的设计预期是运行在私有、可信网络中，类似数据库
 
 DDoS 防护和暴力破解防护（限速、连接节流、fail2ban）应由代理层或网络层承担。
 
-Open WebUI 默认监听所有网络接口（`0.0.0.0`）。当同一台机器上的反向代理为它转发流量时，请让 Open WebUI 只监听回环地址，避免客户端绕过代理：在 Docker 中把端口发布为 `-p 127.0.0.1:3000:8080`，或运行 `open-webui serve --host 127.0.0.1`。参见 [`HOST`](/reference/env-configuration#host)。Open WebUI 也会从后端访问 Ollama，因此 Ollama 的端口 `11434` 不需要对你的用户开放；参见[请勿在网络上暴露端口 11434](/troubleshooting/connection-error#accessing-ollama-from-open-webui)。
+Open WebUI 默认监听所有网络接口（`0.0.0.0`）。如果由同一台机器上的反向代理转发流量，请让 Open WebUI 仅监听环回地址，防止客户端绕过代理。在 Docker 中使用 `-p 127.0.0.1:3000:8080` 发布端口，或运行 `open-webui serve --host 127.0.0.1`。参见 [`HOST`](/reference/env-configuration#host)。Open WebUI 还会从后端访问 Ollama，因此无需向用户开放 Ollama 的端口 `11434`。参见[请勿在网络上暴露端口 11434](/troubleshooting/models-unreachable#accessing-ollama-from-open-webui)。
 
 ### 请求不存在的路径 {#requests-for-paths-that-do-not-exist}
 
-Open WebUI 提供的是单页应用，因此请求应用不认识的路径时，返回的是应用外壳且状态为 200，而不是 404。对 JavaScript 文件的请求是例外，它们会返回 404，因为缺失的脚本必须失败，而不能被塞给浏览器一页 HTML。
+Open WebUI 提供单页应用，因此请求应用无法识别的路径时，会返回应用外壳和状态码 200。请求 JavaScript 文件时会返回 404，因为脚本不存在时必须让请求失败，不能返回 HTML 页面。
 
 看得见的后果出现在访问日志中。自动化扫描器会对它们发现的每个主机探测同样的一批路径——`/wp-admin/`、`/phpmyadmin`、`.env` 之类——而每一次这样的探测都会得到一个 200 的响应。什么都没有被发现，也没有什么被暴露，因为每个访客收到的都是同一个外壳，但日志给人的印象却是这些请求成功了。
 
@@ -37,13 +38,14 @@ Open WebUI 提供的是单页应用，因此请求应用不认识的路径时，
 ---
 
 ## 密钥 {#secret-key}
+
 `WEBUI_SECRET_KEY` 用于签署 JWT（登录令牌），并为 OAuth 会话数据派生加密密钥。
 
 **需要显式设置它的场景：**
 
 如果你在负载均衡器后面运行多个 Open WebUI 实例，每个实例必须共用同一个密钥。否则，一个实例签发的令牌会被另一个实例拒绝，导致登录失败。使用 `openssl rand -base64 32` 生成密钥，并通过环境变量传给所有副本。
 
-**轮换：** 更换密钥会使所有现有会话失效，用户需要重新登录。如果开启了[双因素登录](#two-factor-sign-in)，用户的验证器密钥会用从 `WEBUI_SECRET_KEY` 派生的密钥加密；一旦用户完成注册，轮换后 Open WebUI 将拒绝启动。请在用户注册之前设置 [`MFA_ENCRYPTION_KEY`](/reference/env-configuration#mfa_encryption_key)，这样才能自由轮换 `WEBUI_SECRET_KEY`。已安装的 [App](/features/channels/apps) 在轮换后会停止连接；请卸载每个 App，用其 API 密钥重新连接，并把它们加回各自的频道（参见 [WEBUI_SECRET_KEY 变更后 App 停止连接](/features/channels/apps#apps-stop-connecting-after-webui_secret_key-changed)）。
+**轮换：** 更换密钥会使所有现有会话失效。用户需要重新登录。如果启用了[双因素登录](#two-factor-sign-in)，用户验证器的密钥会使用从 `WEBUI_SECRET_KEY` 派生的密钥加密。用户注册验证器后再轮换密钥，Open WebUI 就会拒绝启动。要能自由轮换 `WEBUI_SECRET_KEY`，请在用户注册验证器前设置 [`MFA_ENCRYPTION_KEY`](/reference/env-configuration#mfa_encryption_key)。轮换后，已安装的[应用](/features/channels/apps)会断开连接。卸载各应用，使用其 API 密钥重新连接，再将它们添加回原频道（参见 [WEBUI_SECRET_KEY 更改后应用无法连接](/features/channels/apps#apps-stop-connecting-after-webui_secret_key-changed)）。
 
 ---
 
@@ -62,7 +64,7 @@ DEFAULT_USER_ROLE=pending
 
 ### 密码校验 {#password-validation}
 
-默认情况下，Open WebUI 不强制密码复杂度。要启用：
+密码复杂度要求默认关闭。要启用此要求：
 
 ```bash
 ENABLE_PASSWORD_VALIDATION=true
@@ -98,7 +100,7 @@ ENABLE_LOGIN_FORM=false
 ENABLE_PASSWORD_AUTH=false
 ```
 
-如果你想分别控制登录表单和账户页的密码修改，可以隐藏 **设置 > 账户** 中的修改密码表单：
+要在**设置 > 个人资料**中隐藏密码修改表单，请设置：
 
 ```bash
 ENABLE_PASSWORD_CHANGE_FORM=false
@@ -122,7 +124,7 @@ ENABLE_MFA=true
 
 ### Cookie 设置 {#cookie-settings}
 
-当通过 HTTPS 提供 Open WebUI 服务时（见 [HTTPS 配置](/reference/https)），建议同时这样配置 Cookie：
+当通过 HTTPS 提供 Open WebUI 服务时（见 [HTTPS 配置](/getting-started/advanced-topics/https)），建议同时这样配置 Cookie：
 
 ```bash
 WEBUI_SESSION_COOKIE_SECURE=true
@@ -137,6 +139,7 @@ WEBUI_SESSION_COOKIE_SAME_SITE=strict
 除非分别用 `WEBUI_AUTH_COOKIE_SECURE` 和 `WEBUI_AUTH_COOKIE_SAME_SITE` 覆盖，否则这些设置同样会作用于 OAuth Cookie。
 
 ### Token 过期时间 {#token-expiry}
+
 JWT 决定用户保持登录状态的时间。默认是 `4w`（4 周）。你可以缩短它：
 
 ```bash
@@ -145,7 +148,7 @@ JWT_EXPIRES_IN=24h
 
 设置 `JWT_EXPIRES_IN=-1` 会完全关闭令牌过期。如果这样设置，Open WebUI 会记录一条警告。
 
-[Tether](/ecosystem/tether) 等原生应用改用可续期会话，这类会话在闲置 [`SESSION_EXPIRES_IN`](/reference/env-configuration#session_expires_in) 后结束（默认 `90d`）。在应用中登出、通过 [Session API](/reference/tether-client-protocol#session-api) 删除会话，以及下文提到的每种全账户登出，都会立即吊销此类会话，无论是否使用 Redis。
+[Tether](/ecosystem/tether) 等原生应用改用可续期会话，这类会话在闲置 [`SESSION_EXPIRES_IN`](/reference/env-configuration#session_expires_in) 后结束（默认 `90d`）。在应用中登出、通过 [Session API](/reference/api/users#session-api) 删除会话，以及下文提到的每种全账户登出，都会立即吊销此类会话，无论是否使用 Redis。
 
 ### Token 撤销 {#token-revocation}
 
@@ -156,15 +159,15 @@ JWT_EXPIRES_IN=24h
 - 用户设置或更换了验证器，或生成了新的恢复码，或运维人员重置了其 MFA。
 - 管理员修改了[两步验证](#two-factor-sign-in)设置，这会登出所有账户。
 
-从那一刻起，此前为该账户签发的每一个 token 都会被拒绝。该账户的实时连接会被关闭，该用户正在进行的自动化和子智能体运行也会失去访问权限。每个已打开的实时连接每 30 秒还会重新校验一次，一旦其会话被吊销或已过期就会被关闭。API key 仍然有效；请删除或重新生成 key 以切断它。该检查会在每个请求时读取数据库，数据库无法访问时请求会被拒绝。
+自此，该账户在这一时刻之前签发的每个令牌都会被拒绝。账户的实时连接会关闭，用户正在进行的自动化和子智能体任务会失去访问权限。每条打开的实时连接还会每 30 秒重新验证一次。会话已吊销或过期时，连接将关闭。API 密钥仍然有效，要停用需删除或重新生成密钥。每次请求都会读取数据库进行检查。数据库无法访问时会拒绝请求。
 
 停用账户会保留已为它签发的 token，但账户角色会在每个请求时重新校验。请同时使用 **登出所有设备** 来结束其会话。
 
 :::warning 单个会话的登出需要 Redis
 
-如果没有 Redis，**登出不会使该会话的 token 失效**。该 token 会一直保持有效，直到自然过期（默认 4 周）。这意味着：
+没有 Redis 时，**登出后的令牌仍然有效，直至自然过期**。过期前令牌仍可使用（默认 4 周）。这意味着：
 
-- 被盗或泄露的 token 无法通过登出来撤销；**登出所有设备** 或修改密码才能终止它
+- 只有**登出所有设备**或修改密码才能使被盗或泄露的令牌失效
 - OIDC back-channel logout 无法撤销 token
 
 配置 Redis 后，登出会把该 token 加入一个会自动过期的撤销列表，而 OIDC back-channel logout 会让受影响的用户从所有设备登出。这才是面向生产的预期行为。
@@ -179,7 +182,7 @@ JWT_EXPIRES_IN=24h
 
 ## 跨域资源共享（CORS） {#cors}
 
-跨域资源共享（CORS）决定了哪些网站可以在浏览器中向你的 Open WebUI API 发起请求。例如，如果你的实例部署在 `https://chat.yourcompany.com`，CORS 就决定了来自其他域名脚本是否可以与它交互。
+跨域资源共享（CORS）决定了哪些网站可以在浏览器中向你的 Open WebUI API 发起请求。例如，如果你的 Open WebUI 实例部署在 `https://chat.yourcompany.com`，CORS 决定其他域名上的脚本能否与该实例交互。
 
 默认 `CORS_ALLOW_ORIGIN` 为 `*`，意味着允许任意来源。Open WebUI 在启动时会对此发出警告。
 
@@ -210,6 +213,7 @@ CORS_ALLOW_CUSTOM_SCHEME=app
 ---
 
 ## 安全响应头 {#security-headers}
+
 Open WebUI 内置了 `SecurityHeadersMiddleware`，它会向响应中注入 HTTP 安全响应头。默认一个都不设置，你需要通过环境变量逐个选择开启。每项可接受的值和回退行为都列在环境变量参考的[安全响应头](/reference/env-configuration#security-headers)一节中。
 
 以下是面向生产部署的推荐起始配置：
@@ -231,7 +235,7 @@ REFERRER_POLICY=strict-origin-when-cross-origin
 PERMISSIONS_POLICY=camera=(),microphone=(),geolocation=()
 
 # Content Security Policy
-CONTENT_SECURITY_POLICY=default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'
+CONTENT_SECURITY_POLICY=default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: ws: wss:
 
 # Content Security Policy in report-only mode (logs violations without enforcing)
 CONTENT_SECURITY_POLICY_REPORT_ONLY=default-src 'self'; report-uri /csp-report
@@ -247,7 +251,7 @@ REPORTING_ENDPOINTS=default="https://your-report-collector.example/reports"
 
 :::tip
 
-如果你要设置内容安全策略，请从宽松开始，逐步收紧。过于严格的 CSP 会破坏前端。可以用 `CONTENT_SECURITY_POLICY_REPORT_ONLY` 在强制执行前先测试策略。浏览器开发者工具会告诉你哪些资源被拦截了。
+如果要设置内容安全策略，请从宽松配置开始，逐步收紧。策略过严会导致前端无法工作。Open WebUI 启动时运行内联脚本，因此 `script-src` 需要 `'unsafe-inline'`。转换 HEIC 照片还需要 `'unsafe-eval'` 和 `worker-src blob:`。用 `CONTENT_SECURITY_POLICY_REPORT_ONLY` 在强制执行前测试策略。浏览器开发者工具会显示哪些资源被拦截。
 
 :::
 
@@ -261,7 +265,7 @@ REPORTING_ENDPOINTS=default="https://your-report-collector.example/reports"
 
 ## HTTPS 与 TLS {#https-and-tls}
 
-Open WebUI 本身不负责 TLS 终止。请将它放在处理 HTTPS 的反向代理（Nginx、Caddy、HAProxy）之后。具体配置见 [HTTPS 配置](/reference/https)。
+将 Open WebUI 部署在处理 HTTPS 的反向代理之后，例如 Nginx、Caddy 或 HAProxy。代理配置步骤见 [HTTPS 配置](/getting-started/advanced-topics/https)。
 
 在 HTTPS 就位后：
 
@@ -271,6 +275,7 @@ HSTS=max-age=31536000;includeSubDomains
 ```
 
 ### 可信代理 IP {#trusted-proxy-ips}
+
 [`FORWARDED_ALLOW_IPS`](/reference/env-configuration#forwarded_allow_ips) 指定哪些代理可以发送可信的 `X-Forwarded-For` 请求头。Docker 镜像、`open-webui serve` 和 `open-webui dev` 都会读取它。默认值为 `*`（信任全部），仅适用于后端只能通过会覆盖这些请求头的反向代理访问的情况。否则，客户端可伪造地址，使按地址的登录限制失效，也会让审计日志中的地址失真。请将其限制为你的代理 IP：
 
 ```bash
@@ -341,7 +346,7 @@ WEBUI_AUTH_TRUSTED_NAME_HEADER=X-Forwarded-Name
 
 ---
 
-## LDAP 认证 {#ldap}
+## LDAP {#ldap}
 
 如果你通过 LDAP 做认证，请启用 TLS 来保护传输中的凭据：
 
@@ -369,7 +374,8 @@ DATABASE_URL=postgresql://user:password@db-host:5432/openwebui
 迁移步骤见[扩展指南](/getting-started/advanced-topics/scaling#step-1-switch-to-postgresql)。请使用强且唯一的凭据，并将数据库放在内部网络中。
 
 ### SQLCipher {#sqlcipher}
-不支持 SQLCipher，设置 `DATABASE_TYPE=sqlite+sqlcipher` 时 Open WebUI 会拒绝启动。对于需要静态加密的 SQLite 部署，请把数据目录放在加密文件系统上（Linux 上的 LUKS、Windows 上的 BitLocker、macOS 上的 FileVault）。若要保留已有 SQLCipher 数据库中的数据，请先按照[升级现有的 SQLCipher 数据库](/reference/database-schema#upgrading-an-existing-sqlcipher-database)中的说明解密它。
+
+设置 `DATABASE_TYPE=sqlite+sqlcipher` 时，Open WebUI 在启动时停止。对于需要静态数据加密的 SQLite 部署，请将数据目录放在加密文件系统上（Linux 上使用 LUKS，Windows 上使用 BitLocker，macOS 上使用 FileVault）。要保留现有 SQLCipher 数据库的数据，请按[升级现有 SQLCipher 数据库](/reference/database-schema#upgrading-an-existing-sqlcipher-database)中的方法先解密。
 
 ### 连接池调优 {#connection-pool-tuning}
 
@@ -382,7 +388,7 @@ DATABASE_POOL_TIMEOUT=30
 DATABASE_POOL_RECYCLE=3600
 ```
 
-整个部署的总连接数 = 连接池大小 × 实例数。请确保这一数值低于 PostgreSQL 的 `max_connections`（默认 100）。
+整个部署的总连接数可能达到（连接池大小 + 最大溢出连接数）× 实例数。请使该数值低于 PostgreSQL 的 `max_connections` 限制（默认为 100）。
 
 ---
 
@@ -404,7 +410,7 @@ ENABLE_API_KEYS_ENDPOINT_RESTRICTIONS=true
 API_KEYS_ALLOWED_ENDPOINTS=/api/chat/completions,/api/v1/models
 ```
 
-当你把 key 分发给外部服务或自动化系统时，这很有用——即使 key 泄露，也能降低它可访问的范围。
+向外部服务或自动化分发密钥时，可以借此限制泄露的密钥可访问的范围。启用端点限制后，同一列表也限制已连接的 [Open Terminal 机器](/features/open-terminal#open-webui-from-the-machine)可以访问的内容，因为机器上的命令和编码智能体会以你的用户身份调用 Open WebUI。
 
 ### 用户权限 {#user-permissions}
 
@@ -453,6 +459,7 @@ ENABLE_OPENAI_API_PASSTHROUGH=false
 OpenAI 路由器包含一个兜底代理端点（`/{path:path}`），可以使用管理员配置的 API 密钥，把任意请求转发给上游兼容 OpenAI 的 API。**此功能默认关闭，也建议保持关闭。** 一旦启用，任意已认证用户都可以借助管理员凭据访问任意上游端点——包括 Open WebUI 本身并未原生支持的端点——而且不受模型级访问控制约束。除非你明确需要直通上游 API，并完全理解其安全影响，否则不要启用。
 
 ### 数据共享与导出 {#data-sharing-and-export}
+
 有若干功能控制着数据可以如何被共享或导出：
 
 ```bash
@@ -463,7 +470,7 @@ ENABLE_COMMUNITY_SHARING=true
 ENABLE_ADMIN_EXPORT=true
 ```
 
-`ENABLE_COMMUNITY_SHARING` 控制是否显示把聊天、模型、提示词、工具、Functions、Skills 和使用统计发送到 Open WebUI 社区的选项，以及发现社区内容的链接。设为 `false` 即可让一切都留在你自己的实例上。聊天分享链接是另一个独立功能：新建的链接默认保持私密，直到其所有者选择谁可以查看，参见[聊天分享](/features/chat-conversations/chat-features/chatshare)。
+`ENABLE_COMMUNITY_SHARING` 控制向 Open WebUI Community 发送内容和使用统计数据的选项。设为 `false` 可让所有内容保留在当前实例中。聊天分享链接是另一项功能。新链接默认保持私密，直到所有者选择哪些人可以查看。参见[分享聊天](/features/chat/sharing)。
 
 ### 工作区权限 {#workspace-permissions}
 
@@ -513,6 +520,7 @@ MAX_BODY_LOG_SIZE=2048
 ```
 
 ### 路径过滤 {#path-filtering}
+
 ```bash
 # Only audit specific paths (whitelist mode, list openai or ollama to audit those routes)
 AUDIT_INCLUDED_PATHS=auths,users,configs
@@ -523,15 +531,13 @@ AUDIT_EXCLUDED_PATHS=/chats,/chat,/folders
 
 无论路径排除设置如何，登录、退出登录、注册和 MFA 端点始终接受审计。LDAP 登录端点不携带凭据，因此只有 [`ENABLE_AUDIT_ANONYMOUS_REQUESTS`](/reference/env-configuration#enable_audit_anonymous_requests) 为 `true` 时才会审计。对于 `/api/v1/auths` 和 `/oauth/` 下的请求，各级别均仅记录元数据，避免密码、MFA 验证码和会话令牌进入日志。其他请求和响应正文中，所有名称以 `password`、`secret`、`token`、`key` 或 `authorization`（或其复数形式，如 `tokens`）结尾的字段都会被遮蔽，不区分大小写。这也包括值列表和因正文大小限制被截断的值。
 
-每条记录都有 `model_id` 字段，用于记录客户端请求的模型。聊天、补全和嵌入请求会填写此字段，包括 `/api/chat/completions`（也提供 `/api/v1/chat/completions`）、`/api/embeddings`（也提供 `/api/v1/embeddings`）、Anthropic 兼容的 `/api/v1/messages`（也提供 `/api/message`）、`/openai/chat/completions`、`/openai/responses`，以及 `/ollama` 下的聊天、补全、嵌入、Messages 和 Responses 请求。图像生成及编辑（`/api/v1/images/generations` 和 `/api/v1/images/edit`）与视频生成（`/api/v1/videos/generations`）使用 `<connection id>:<model>` 记录模型。启用 [`ENABLE_OPENAI_API_PASSTHROUGH`](/reference/env-configuration#enable_openai_api_passthrough) 后，转发给提供商的每个 `/openai` 下的请求，只要 JSON 正文有 `model` 就会记录该值。如果某个请求使 Open WebUI 再调用模型（例如 `/api/v1/tasks` 下的任务端点），就可以记录被调用的模型。其他请求记录 `null`。每个级别都会完整写入此字段，不受 `MAX_BODY_LOG_SIZE` 影响，因此使用 `METADATA` 即可查看谁使用了哪个模型。默认排除项会跳过聊天界面所用的端点 `/api/chat/completions`。要记录这些请求，请从列表中移除 `/chat`。
+每条记录的 `model_id` 字段包含客户端请求的模型，因此 `METADATA` 足以查明谁使用了哪个模型。默认排除项会跳过聊天界面使用的 `/api/chat/completions` 端点。要记录这些请求，请从列表中移除 `/chat`。
 
 ```bash
 AUDIT_EXCLUDED_PATHS=/chats,/folders
 ```
 
-记录聊天请求后，对 `/api/chat/completions` 请求的每条模型回复，都会在请求记录旁写入一条独立的审计记录。如果回复调用工具，每轮工具调用之间的模型回答都有自己的记录。该记录的 `model_id` 包含回答的模型，`usage` 包含提供商报告的 token 数（`input_tokens`、`output_tokens` 和 `total_tokens`）。`extra.request_id` 保存请求记录的 `id`，用于关联二者。如果提供商不报告 token 数，则不为该回复写入记录。生成标题和标签等后台任务以同样方式写入记录，任务名称保存在 `extra.task` 中。
-
-在这些筛选条件下，审计日志涵盖携带凭据的 `POST`、`PUT`、`PATCH` 和 `DELETE` 请求（使用 [`ENABLE_AUDIT_GET_REQUESTS`](/reference/env-configuration#enable_audit_get_requests) 可加入 `GET`），以及上面提到的身份验证端点。凭据包括 `Authorization` 请求头（通常是 `Bearer`）、会话 cookie，或 `x-api-key` 请求头中的 API 密钥（可通过 [`CUSTOM_API_KEY_HEADER`](/reference/env-configuration#custom_api_key_header) 重命名）。使用 API 密钥登录的请求记在密钥所有者名下。密钥错误的请求不关联用户。启动会话的登录或注册请求记在登录账户名下。开启双因素登录后，输入验证码的步骤会记录该账户。无凭据的请求会跳过，除非 [`ENABLE_AUDIT_ANONYMOUS_REQUESTS`](/reference/env-configuration#enable_audit_anonymous_requests) 为 `true`。当 `AUDIT_LOG_LEVEL` 为 `NONE` 时，该设置无效。Socket.IO 的两种传输方式均不在审计范围内，包括 [`ENABLE_WEBSOCKET_SUPPORT`](/reference/env-configuration#enable_websocket_support) 关闭时浏览器使用的 `/ws/socket.io` 下的长轮询请求。
+在这些过滤条件内，审计日志覆盖携带凭据的 `POST`、`PUT`、`PATCH` 和 `DELETE` 请求，以及身份验证端点。凭据包括 `Authorization` 标头、会话 Cookie，或 `x-api-key` 标头中的 API 密钥。使用 [`ENABLE_AUDIT_GET_REQUESTS`](/reference/env-configuration#enable_audit_get_requests) 添加 `GET` 请求。除非 [`ENABLE_AUDIT_ANONYMOUS_REQUESTS`](/reference/env-configuration#enable_audit_anonymous_requests) 为 `true`，否则没有凭据的请求会被跳过。
 
 ---
 
@@ -558,9 +564,10 @@ OFFLINE_MODE=true
 
 这会禁用 HuggingFace Hub 下载、版本更新检查，以及 embedding、reranking 和 Whisper 模型的自动更新。模型与 embeddings 必须已经在本地可用。
 
-离线模式管理的是 Open WebUI 代表自己发起的连接。它并不会阻止你自己配置的连接，例如外部模型 API、OAuth 提供商、网络搜索、工具服务器或对象存储。真正能把它们隔离的，是在网络层面将实例隔离。有关仍然可用的功能完整列表，请参见 [`OFFLINE_MODE`](/reference/env-configuration#offline_mode)。
+离线模式仅覆盖 Open WebUI 自身发起的连接。要阻断自行配置的外部模型 API、OAuth 提供商、Web 搜索、工具服务器和对象存储连接，需要在网络层隔离。完整的可用功能列表见 [`OFFLINE_MODE`](/reference/env-configuration#offline_mode)。
 
 ### SSRF 防护 {#ssrf-prevention}
+
 RAG 网页加载器可以从 URL 抓取内容。默认情况下，它无法访问本地网络地址：
 
 ```bash
@@ -569,9 +576,7 @@ ENABLE_RAG_LOCAL_WEB_FETCH=false
 
 将其设为 `true` 允许网页加载器从私有 IP 段抓取内容，这在某些环境中可能是必要的，但也会引入 SSRF 风险。
 
-私有地址检查不仅检查 IPv6，还会查看其内部内容。像 `::ffff:169.254.169.254` 这样的地址，或包裹了 RFC 1918/回环目标的 6to4、Teredo 或 NAT64 地址，在 IPv6 层面是全局可路由的，却仍解析到内部位置；Open WebUI 会提取其中内嵌的 IPv4 地址，并据此阻止该次抓取。这既适用于 URL 校验阶段，也适用于连接阶段，因此返回这些形式的 DNS 解析结果同样会被拒绝。
-
-Open WebUI 默认还会屏蔽云服务商的元数据端点（AWS `169.254.169.254`、GCP `metadata.google.internal`、Azure `metadata.azure.com`，以及阿里云 `100.100.100.200`）。你可以用额外的域名或 IP 扩展这份屏蔽列表：
+Open WebUI 默认还会拦截云提供商的元数据端点，包括 AWS 的 `169.254.169.254`、GCP 的 `metadata.google.internal`、Azure 的 `metadata.azure.com` 和阿里云的 `100.100.100.200`。可以将其他域名或 IP 地址添加到此阻止列表：
 
 ```bash
 WEB_FETCH_FILTER_LIST=!internal.yourcompany.com,!10.0.0.0/8
@@ -585,7 +590,7 @@ WEB_FETCH_FILTER_LIST=!internal.yourcompany.com,!10.0.0.0/8
 AIOHTTP_CLIENT_ALLOW_REDIRECTS=false
 ```
 
-[App](/features/channels/apps) 还有自己的一道闸门：App URL 必须使用 HTTPS 并解析到公网地址。Open WebUI 拒绝来自 App 的重定向，并始终验证其证书。[`APP_ALLOWED_PRIVATE_ORIGINS`](/reference/env-configuration#app_allowed_private_origins) 列出了允许在私有地址或纯 HTTP 上使用的 App 源。
+[应用](/features/channels/apps)使用独立的校验。应用 URL 必须使用 HTTPS 并解析为公网地址。Open WebUI 拒绝应用返回的重定向，并始终验证其证书。[`APP_ALLOWED_PRIVATE_ORIGINS`](/reference/env-configuration#app_allowed_private_origins) 列出了允许使用私有地址或明文 HTTP 的应用源。
 
 ### 头像图片 URL 转发 {#profile-image-url-forwarding}
 
@@ -597,9 +602,9 @@ AIOHTTP_CLIENT_ALLOW_REDIRECTS=false
 ENABLE_PROFILE_IMAGE_URL_FORWARDING=false
 ```
 
-默认为 `true`，以便依赖外部头像的现有部署继续正常工作。Data URI 和同源/静态图片不受此标志影响——它们继续正常渲染。
+默认为 `true`，以便依赖外部头像的现有部署继续运行。数据 URI、同源图像和静态图像不受此开关影响，仍可正常显示。
 
-存储为 base64 `data:` URI 的头像图片也受 MIME 类型白名单限制。默认为 `image/png,image/jpeg,image/gif,image/webp`；有意排除了 SVG，因为它可以携带内联 `<script>`。响应还会设置 `X-Content-Type-Options: nosniff`，防止浏览器将非图片负载嗅探为可执行类型。如需进一步缩小范围（例如仅 PNG/JPEG），请设置：
+以 Base64 `data:` URI 保存的头像也受 MIME 类型允许列表约束。默认值为 `image/png,image/jpeg,image/gif,image/webp`。SVG 可以包含内联 `<script>`，因此有意排除。响应还会设置 `X-Content-Type-Options: nosniff`，防止浏览器嗅探非图像载荷并将其当作可执行类型。要进一步收紧限制（例如仅允许 PNG/JPEG），请设置：
 
 ```bash
 PROFILE_IMAGE_ALLOWED_MIME_TYPES=image/png,image/jpeg
@@ -613,7 +618,7 @@ Open WebUI 在 `srcdoc` iframe 内渲染 LLM 生成的和用户上传的 HTML，
 IFRAME_CSP=default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src 'none'
 ```
 
-上面的示例允许内联脚本在沙箱内运行（大多数 artifacts 需要），但阻止所有 `fetch`/`XMLHttpRequest`/`WebSocket` 流量，适用于你不想让模型通过生成的 artifact 泄露会话数据的场景。请根据实际情况收紧或放宽；过于严格的策略会破坏合法的 artifacts。
+上例允许内联脚本在沙箱中运行（大多数产物需要），但会阻止所有 `fetch`/`XMLHttpRequest`/`WebSocket` 流量，可防止模型通过生成的产物外传会话数据。请按需收紧或放宽。策略过严会导致正常产物无法运行。
 
 ### 文件上传限制 {#file-upload-limits}
 
@@ -641,6 +646,7 @@ Tools 和 Functions 会在你的服务器上执行任意 Python 代码，权限�
 由于 Tools 和 Functions 会执行服务端代码，因此任何拥有创建或导入权限的用户，实际上都等同于拥有 Open WebUI 进程级别的权限。这是扩展机制的天然属性。默认情况下，只有管理员可以创建和导入 Tools / Functions。下面这些设置用于控制相关权限。
 
 ### 完全禁用此功能 {#disabling-the-feature-entirely}
+
 如果部署完全不使用工具或函数，可以彻底禁用这些功能：
 
 ```bash
@@ -653,9 +659,10 @@ ENABLE_FUNCTIONS=false
 ENABLE_TOOL_SERVERS=false
 ```
 
-此设置比[安全模式](#safe-mode)更严格。安全模式会停用所有函数，但保留相关功能。`ENABLE_PLUGINS=false` 会隐藏工作区的**工具**页面和管理区域的**函数**页面，并阻止工具、函数、OpenAPI 和 MCP 工具服务器、Open Terminal 机器、Tether 机器及 Tether 工具服务器加载或运行。[`ENABLE_TOOLS`](/reference/env-configuration#enable_tools)、[`ENABLE_FUNCTIONS`](/reference/env-configuration#enable_functions) 和 [`ENABLE_TOOL_SERVERS`](/reference/env-configuration#enable_tool_servers) 各关闭其中一部分。这四个设置都需要重启。
+此设置比[安全模式](#safe-mode)限制更严。安全模式停用所有函数，但保留该功能。`ENABLE_PLUGINS=false` 会隐藏工作区的**工具**页面和管理员的**函数**页面，并阻止加载或运行工具、函数、OpenAPI 和 MCP 工具服务器、Open Terminal 机器、Tether 机器和 Tether 工具服务器。[`ENABLE_TOOLS`](/reference/env-configuration#enable_tools)、[`ENABLE_FUNCTIONS`](/reference/env-configuration#enable_functions) 和 [`ENABLE_TOOL_SERVERS`](/reference/env-configuration#enable_tool_servers) 分别关闭其中一部分。四项设置均需重启才能生效。
 
 ### 代码执行 {#code-execution}
+
 Open WebUI 默认启用两项代码执行功能：
 
 ```bash
@@ -668,7 +675,7 @@ ENABLE_CODE_INTERPRETER=true
 CODE_INTERPRETER_ENGINE=pyodide
 ```
 
-`pyodide`（浏览器/WebAssembly）和 `jupyter`（服务端）是**旧版**代码执行引擎。**如果你不需要聊天内代码执行，请通过设置 `ENABLE_CODE_EXECUTION=false` 和 `ENABLE_CODE_INTERPRETER=false` 关闭这两项功能。** 如果确实需要，请做好隔离：优先使用 **[Open Terminal](/features/open-terminal)**，它在独立的 Docker 容器中运行代码；在多租户部署中则可使用 **[Terminals](/enterprise)** 实现按用户隔离。不要把基于浏览器的 `pyodide` 引擎当作安全边界，也绝不要在未加固 Jupyter 实例的情况下暴露 `jupyter` 引擎，因为它拥有直接的服务端访问权限。
+`pyodide`（浏览器/WebAssembly）和 `jupyter`（服务器）是**旧版**代码执行引擎。**无需在聊天中执行代码时，请关闭两项功能**，即设置 `ENABLE_CODE_EXECUTION=false` 和 `ENABLE_CODE_INTERPRETER=false`。确实需要执行代码时，请将其隔离。优先使用 **[Open Terminal](/features/open-terminal)**，它在独立的 Docker 容器中运行代码。对于多租户部署，可使用 **[终端](/features/open-terminal/terminals/)** 实现用户隔离。不要将基于浏览器的 `pyodide` 引擎当作安全边界。`jupyter` 引擎可以直接访问服务器，务必先保护好 Jupyter 实例，再对外提供引擎。
 
 ### 安全模式 {#safe-mode}
 
@@ -678,7 +685,7 @@ CODE_INTERPRETER_ENGINE=pyodide
 SAFE_MODE=true
 ```
 
-这样你就能重新进入管理面板，手动关闭出问题的 Function。安全模式会在数据库中把每个 Function 都设为未激活，因此在你移除 `SAFE_MODE` 并重启之后，请在 **管理面板 > 函数** 中把需要的 Function 逐个重新打开。
+这样就能打开设置 > 函数，停用有问题的函数。安全模式会在数据库中停用所有函数。移除 `SAFE_MODE` 并重启后，请在**设置 > 函数**中重新启用所需的函数。
 
 ### 依赖安装 {#dependency-installation}
 
@@ -708,6 +715,7 @@ USER_PERMISSIONS_WORKSPACE_SKILLS_ACCESS=false
 ## 容器加固 {#container-hardening}
 
 ### 基础镜像 {#base-image}
+
 默认的 Dockerfile 使用 `python:3.12-slim-trixie`（Debian 13 上的 Python 3.12）。如果你的组织要求使用加固过的或已批准的基础镜像，可以修改 Dockerfile 中的 `FROM` 行来替换它。这在要求最小化、经过漏洞扫描基础镜像的企业环境中很常见。
 
 ### 锁定依赖版本 {#pinned-dependencies}
@@ -731,6 +739,7 @@ docker build --build-arg USE_PERMISSION_HARDENING=true .
 ```
 
 ### 数据目录 {#data-directory}
+
 数据目录（`/app/backend/data`）包含数据库、上传的文件和缓存的插件。自动生成的密钥会写入 `/app/backend/.webui_secret_key`，位于该目录之外，因此请设置 [`WEBUI_SECRET_KEY`](/reference/env-configuration#webui_secret_key)，或把 [`WEBUI_SECRET_KEY_FILE`](/reference/env-configuration#webui_secret_key_file) 指向数据目录内，以便在容器重建后仍然保留。请用合适的文件系统权限保护该目录，并把它纳入备份策略。
 
 ### 开发功能 {#development-features}
@@ -751,6 +760,7 @@ GLOBAL_LOG_LEVEL=INFO
 JSON 日志适合接入 ELK、Datadog、Splunk 等日志聚合系统。
 
 ### OpenTelemetry {#opentelemetry}
+
 ```bash
 ENABLE_OTEL=true
 ENABLE_OTEL_TRACES=true
@@ -759,7 +769,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://your-collector:4317
 OTEL_SERVICE_NAME=open-webui
 ```
 
-完整配置请参见[监控](/reference/monitoring)和[记录 Open WebUI 日志](/getting-started/advanced-topics/logging)。
+完整配置请参见[监控](/getting-started/advanced-topics/monitoring)和[记录 Open WebUI 日志](/getting-started/advanced-topics/logging)。
 
 ---
 
@@ -787,7 +797,7 @@ SCIM token 是一个拥有完整用户管理权限的静态 bearer token。请�
 docker pull ghcr.io/open-webui/open-webui:main
 ```
 
-对于多副本部署，请统一更新所有实例：先停止所有副本，让一个实例执行数据库迁移，再启动其余已更新的副本。参见[更新与迁移](/troubleshooting/multi-replica#updates-and-migrations)。
+多副本部署应同时更新所有实例。停止所有副本，让一个实例运行迁移，然后用新版本启动其余副本。参见[更新与迁移](/troubleshooting/wont-start#updates-and-migrations)。
 
 ---
 
@@ -830,7 +840,7 @@ docker pull ghcr.io/open-webui/open-webui:main
 
 1. **将 Open WebUI 放在 VPN、反向代理或 zero-trust 访问层之后，并启用限速与 IP allowlist。** Open WebUI 适合运行在私有、可信网络中。不要在没有额外访问控制层的情况下直接暴露到公网。请在代理上配置连接速率限制、重复认证尝试限制、已知 IP 范围访问限制，并使用 fail2ban 等工具阻断恶意来源。将 `FORWARDED_ALLOW_IPS` 限制为代理自身 IP，防止请求头被伪造。[详情](#network-placement)
 
-2. **所有流量都使用 HTTPS，并启用完整安全头。** 使用能够终止 TLS 的反向代理。把会话 Cookie 配置为 `Secure=true` 与 `SameSite=strict`。生产环境不要通过明文 HTTP 提供 Open WebUI。启用 HSTS、Content Security Policy、X-Frame-Options、X-Content-Type-Options、Referrer-Policy 和 Permissions-Policy。不要把 CORS 保持为 `*`；只允许确实需要访问的域名。[详情](#https-and-tls)
+2. **对所有流量使用 HTTPS，并启用所有安全响应头。** 使用负责 TLS 终止的反向代理。为会话 Cookie 设置 `Secure=true` 和 `SameSite=strict`。切勿在生产环境以明文 HTTP 提供 Open WebUI。启用 HSTS、Content Security Policy、X-Frame-Options、X-Content-Type-Options、Referrer-Policy 和 Permissions-Policy。请勿将 CORS 保留为 `*`，仅允许确实需要访问的域名。[详情](#https-and-tls)
 
 ### 认证与访问控制 {#authentication-and-access-control}
 
@@ -856,13 +866,13 @@ docker pull ghcr.io/open-webui/open-webui:main
 
 ### 外发网络控制 {#outbound-network-controls}
 
-11. **保持 SSRF 防护、外发 TLS 校验和网络限制开启。** 不要启用本地网页抓取。默认配置会阻止访问私有 IP 范围和云厂商元数据端点；你应继续将自身内部域名加入黑名单。不要关闭外发连接的证书校验。对于物理隔离的环境，请启用离线模式，停止 Open WebUI 自身发起的出站调用。还需在网络层隔离实例，阻断 Open WebUI 无法控制的连接。[详情](#ssrf-prevention)
+11. **保持 SSRF 防护、出站 TLS 验证和网络限制开启。** 请勿启用本地 Web 获取。默认配置会阻止访问私有 IP 地址段和云提供商的元数据端点。将部署环境特有的内部域名添加到阻止列表。请勿关闭出站连接的证书验证。对于隔离网络，开启离线模式，使 Open WebUI 停止自行发出请求。还应在网络层隔离该实例，阻断自行配置的连接。[详情](#ssrf-prevention)
 
 ### 供应链与变更管理 {#supply-chain-and-change-management}
 
 12. **使用官方容器镜像，或直接从源码构建。** 从 `ghcr.io/open-webui/open-webui` 或 Docker Hub 上的 `openwebui/open-webui` 拉取镜像。若要完全掌控供应链，可使用官方 Dockerfile 从[源码](https://github.com/open-webui/open-webui)构建。不要使用非官方或第三方镜像。[详情](#container-hardening)
 
-13. **固定到具体版本，并在部署前验证更新。** 使用带标签的发行版，而不是 `:main` 或 `:latest`。升级前查看变更日志，先在预发布环境验证，再推广到生产，并确保具备回滚能力。生产环境不要自动更新。[详情](#keeping-open-webui-updated)
+13. **固定到具体发行版本，并在部署前验证更新。** 不要使用 `:main` 或 `:latest`。升级前阅读变更日志。将新版本部署到生产环境前，先在预发布环境验证，并确保可以回滚。请勿自动更新生产部署。[详情](#keeping-open-webui-updated)
 
 ### 容器与基础设施 {#container-and-infrastructure}
 

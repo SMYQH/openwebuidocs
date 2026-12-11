@@ -3,27 +3,9 @@ sidebar_position: 30
 title: "Jupyter Notebook"
 ---
 
-> [!WARNING]
-> 本文档基于当前版本（0.5.16）编写，持续更新中。
-
 # Jupyter Notebook 集成 {#jupyter-notebook-integration}
 
-:::warning
-本教程由社区贡献，Open WebUI 团队不为本教程提供支持。它仅作为演示，说明如何根据你的具体场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-:::
-
-从 v0.5.11 开始，Open-WebUI 发布了一个名为 `Jupyter Notebook Support in Code Interpreter` 的新功能。该功能允许您将 Open-WebUI 与 Jupyter 集成。此后的几个版本中已对该功能进行了多次改进，请仔细查阅版本发布说明。
-
-本教程将带您了解连接两个服务的基本设置步骤。
-
-- [查看 v0.5.11 发布说明](https://github.com/open-webui/open-webui/releases/tag/v0.5.11)
-- [查看 v0.5.15 发布说明](https://github.com/open-webui/open-webui/releases/tag/v0.5.15)
-
-## 什么是 Jupyter Notebooks {#what-are-jupyter-notebooks}
-
-Jupyter Notebook 是一个开源 Web 应用程序，允许用户创建和共享包含实时代码、方程式、可视化图表和叙述性文本的文档。它在数据科学、科学计算和教育领域尤其受欢迎，因为它使用户能够将可执行代码（Python、R 或 Julia 等语言）与解释性文本、图像和交互式可视化图表整合在一个文档中。Jupyter Notebooks 在数据分析和探索方面特别有用，因为它允许用户以小而可管理的代码块执行代码，同时记录思考过程和发现。这种格式使实验、调试代码以及创建全面、可共享的报告变得更加容易，这些报告既能展示分析过程又能呈现结果。
-
-更多信息请访问 Jupyter 官网：[Project Jupyter](https://jupyter.org/)
+Open WebUI 可以在 Jupyter 服务器上运行聊天中的代码，因此代码写入的文件会出现在 Jupyter 中。本教程介绍如何在两个服务之间建立连接。
 
 ## 第 0 步：配置摘要 {#step-0-configuration-summary}
 
@@ -33,7 +15,7 @@ Jupyter Notebook 是一个开源 Web 应用程序，允许用户创建和共享�
 
 # 第 1 步：启动 OUI 和 Jupyter {#step-1-launch-oui-and-jupyter}
 
-为此，我使用 Docker Compose 启动了一个同时包含两个服务以及我的 LLM 的服务栈，但分别运行各个 Docker 容器也应该可行。
+使用 Docker Compose 运行这两个服务。下方文件会同时启动 Open WebUI 和 Jupyter。
 
 ```yaml title="docker-compose.yml"
 services:
@@ -71,20 +53,20 @@ volumes:
 docker compose up -d
 ```
 
-现在您应该可以通过以下 URL 访问两个服务：
+现在可以通过以下 URL 访问这两个服务：
 
 | 服务 | URL |
 | ---------- | ----------------------- |
 | Open-WebUI | `http://localhost:3000` |
 | Jupyter | `http://localhost:8888` |
 
-访问 Jupyter 服务时，您需要使用上面定义的 `JUPYTER_TOKEN`。本教程使用了示例令牌值 `123456`。
+访问 Jupyter 服务时需要上述 `JUPYTER_TOKEN`。本教程使用虚拟 token 值 `123456`。
 
 ![Jupyter 登录页面要求输入密码或令牌](/images/tutorials/jupyter/jupyter-token.png)
 
 # 第 2 步：为 Jupyter 配置代码执行 {#step-2-configure-code-execution-for-jupyter}
 
-Open-WebUI 和 Jupyter 启动后，需要在管理员区域的旧版功能下打开设置 > 代码执行，将 Open-WebUI 的代码执行配置为使用 Jupyter。Open-WebUI 持续发布新版本并改进此功能，建议查看 [`configs.py` 文件](https://github.com/open-webui/open-webui/blob/6fedd72e3973e1d13c9daf540350cd822826bf27/backend/open_webui/routers/configs.py#L72)了解最新的配置选项。其中包括：
+Open-WebUI 和 Jupyter 启动后，需要在管理员区域的旧版功能下打开设置 > 代码执行，将 Open-WebUI 的代码执行配置为使用 Jupyter。Open-WebUI 持续发布新版本并改进此功能，建议查看 [`configs.py` 文件](https://github.com/open-webui/open-webui/blob/dev/backend/open_webui/routers/configs.py)了解最新的配置选项。其中包括：
 
 | Open-WebUI 环境变量 | 值 |
 | ------------------------------------- | -------------------------------- |
@@ -100,19 +82,19 @@ Open-WebUI 和 Jupyter 启动后，需要在管理员区域的旧版功能下打
 | `CODE_INTERPRETER_JUPYTER_AUTH_TOKEN` | 123456 |
 | `CODE_INTERPRETER_JUPYTER_TIMEOUT` | 60 |
 
-这些是持久化的管理员设置。环境变量仅在使用全新数据库首次启动时生效，之后以数据库保存的值为准，除非设为 `ENABLE_PERSISTENT_CONFIG=False`。可在管理员区域的**旧版功能**下通过**设置 > 代码执行**修改这些值。`CODE_EXECUTION_JUPYTER_AUTH` 只接受 `token` 或 `password`。填写其他值时不会发送凭据，密码模式通过 Jupyter 的 `/login` 表单登录。`CODE_INTERPRETER_JUPYTER_*` 变量默认沿用对应的 `CODE_EXECUTION_JUPYTER_*` 变量，但 `CODE_INTERPRETER_ENGINE` 有自己的默认值 `pyodide`，因此请同时设置两个引擎变量。
+这些是持久化的管理员设置。环境变量仅在使用全新数据库首次启动时生效。此后以数据库保存的值为准，除非设置了 `ENABLE_PERSISTENT_CONFIG=False`。请在管理区的**设置 > 代码执行**中修改，该页面位于**旧版**下。`CODE_EXECUTION_JUPYTER_AUTH` 只接受 `token` 或 `password`。其他值不会发送凭据。密码模式通过 Jupyter 的 `/login` 表单登录。`CODE_INTERPRETER_JUPYTER_*` 变量默认沿用对应的 `CODE_EXECUTION_JUPYTER_*` 变量。`CODE_INTERPRETER_ENGINE` 有独立的默认值 `pyodide`，因此请同时设置两个引擎变量。
 
-当 Jupyter 成为执行引擎后，默认开启的 [`ENABLE_ORJSON`](/reference/env-configuration#enable_orjson) 能更快地把一次运行的输出送进聊天，在代码打印大量内容或生成图片时尤其明显。请保持它为 `True`；它只在启动时读取一次，修改后需要重启。
+将 Jupyter 设为引擎后，默认启用的 [`ENABLE_ORJSON`](/reference/env-configuration#enable_orjson) 会加快运行结果显示在聊天中的速度，尤其在代码输出大量文本或生成图像时。请将其保持为 `True`。该值只在启动时读取一次，更改后请重启。
 
 ## 第 3 步：测试连接 {#step-3-test-the-connection}
 
-首先，让我们确认 Jupyter 目录中的内容。如下图所示，我们只有一个空的 `work` 文件夹。
+先确认 Jupyter 目录中的内容。如下图所示，其中只有一个空的 `work` 文件夹。
 
 ![已打开启动器的空白 Jupyter 工作区](/images/tutorials/jupyter/jupyter-empty.png)
 
 ### 创建 CSV {#create-a-csv}
 
-让我们运行第一个提示词。确保已选择 `Code Execution` 按钮。
+现在运行第一个提示词，确认已选择 `Code Interpreter` 按钮。
 
 ```txt
 Prompt: Create two CSV files using fake data. The first CSV should be created using vanilla python and the second CSV should be created using the pandas library. Name the CSVs data1.csv and data2.csv
@@ -120,13 +102,13 @@ Prompt: Create two CSV files using fake data. The first CSV should be created us
 
 ![Open WebUI 对话中，模型使用代码解释器创建两个 CSV 文件](/images/tutorials/jupyter/jupyter-create-csv.png)
 
-我们可以看到 CSV 文件已创建，现在可以在 Jupyter 中访问。
+CSV 文件已创建，现在可以在 Jupyter 中访问。
 
 ![在 Jupyter 中打开的 data1.csv，文件浏览器中还列有 data2.csv](/images/tutorials/jupyter/jupyter-view-csv.png)
 
 ### 创建可视化图表 {#create-a-visualization}
 
-让我们运行第二个提示词。同样，确保已选择 `Code Execution` 按钮。
+接下来运行第二个提示词，再次确认已选择 `Code Interpreter` 按钮。
 
 ```txt
 Prompt: Create several visualizations in python using matplotlib and seaborn and save them to jupyter
@@ -134,13 +116,13 @@ Prompt: Create several visualizations in python using matplotlib and seaborn and
 
 ![Open WebUI 对话中，模型使用 matplotlib 和 seaborn 创建图表](/images/tutorials/jupyter/jupyter-create-viz.png)
 
-我们可以看到可视化图表已创建，现在可以在 Jupyter 中访问。
+可视化图表已创建，现在可以在 Jupyter 中访问。
 
 ![模型保存的 Seaborn 箱线图已在 Jupyter 中打开](/images/tutorials/jupyter/jupyter-view-viz.png)
 
 ### 创建 Notebook {#create-a-notebook}
 
-让我们一起运行最后一个提示词。在这个提示词中，我们将仅通过提示词创建一个全新的 notebook。
+运行最后一个提示词。这次仅通过提示词创建一个新的 Notebook。
 
 ```txt
 Prompt: Write python code to read and write json files and save it to my notebook called notebook.ipynb
@@ -148,16 +130,12 @@ Prompt: Write python code to read and write json files and save it to my noteboo
 
 ![Open WebUI 对话中，模型创建名为 notebook.ipynb 的笔记本](/images/tutorials/jupyter/jupyter-create-notebook.png)
 
-我们可以看到 notebook 已创建，现在可以在 Jupyter 中访问。
+Notebook 已创建，可以在 Jupyter 中访问。
 
 ![在 Jupyter 中打开的 notebook.ipynb，含一个 Markdown 单元格和两个代码单元格](/images/tutorials/jupyter/jupyter-view-notebook.png)
 
 ## 关于工作流的说明 {#note-about-workflow}
 
-在测试此功能时，我注意到有几次 Open-WebUI 不会自动将在 Open-WebUI 中生成的代码或输出保存到我的 Jupyter 实例。为了强制输出我创建的文件/项目，我通常采用以下两步工作流：首先创建所需的代码产物，然后要求它将其保存到我的 Jupyter 实例。这是预期行为：每次执行都会启动新内核，并在执行结束后删除该内核。因此，变量和内存中的对象不会在两次执行之间保留，只有写入磁盘的文件会保留。
+在同一个提示词或后续提示词中要求生成文件，以便将它保存到 Jupyter。每次运行都会启动新的内核，结束后删除该内核，因此只有写入磁盘的文件能够保留到下次运行。
 
 ![聊天概览，展示创建和保存笔记本时使用的提示词及模型回复](/images/tutorials/jupyter/jupyter-workflow.png)
-
-## 您是如何使用此功能的？ {#how-are-you-using-this-feature}
-
-您是否正在使用代码执行功能和/或 Jupyter？如果是，请联系我。我很想了解您如何使用它，以便我可以继续向本教程添加更多使用此功能的精彩示例！

@@ -1,0 +1,149 @@
+---
+title: "Open WebUI 无法启动"
+sidebar_position: 1
+---
+
+# Open WebUI 无法启动 {#open-webui-wont-start}
+
+Open WebUI 无法启动、反复重启，或浏览器无法访问。遇到 `no such table` 或 `Can't locate revision` 等 Alembic 错误时，请参见[数据库迁移](/getting-started/advanced-topics/database-migration)。
+
+## 容器反复重启 {#container-keeps-restarting}
+
+进程退出后，Docker 会重启容器。请检查状态，以及每次重启之前的最后一条错误：
+
+```bash
+docker ps -a --filter name=open-webui
+docker inspect --format 'status={{.State.Status}} restarts={{.RestartCount}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' open-webui
+docker logs --tail 100 --timestamps open-webui
+```
+
+将 `open-webui` 替换为你的容器名。如果重启次数不断增加，说明进程反复退出。如果 `oom=true`，请检查可用内存和容器的内存限制。如果日志停在 Open WebUI 启动横幅，而容器仍在运行，请参见[打印横幅后停止启动](#startup-stops-after-the-banner-while-hugging-face-is-slow-or-blocked)。
+
+## Docker 安装后浏览器无法连接 {#cannot-connect-after-docker-install}
+
+从 Docker 宿主机先探测容器内的就绪状态，再通过发布的端口探测：
+
+```bash
+docker exec open-webui sh -c 'curl -i --max-time 5 "http://127.0.0.1:${PORT:-8080}/ready"'
+curl -i --max-time 5 http://127.0.0.1:3000/ready
+```
+
+将 `3000` 替换为发布的宿主机端口。镜像的健康检查只请求 `/health`。`/ready` 还检查启动是否完成、数据库是否响应，以及配置了 Redis 时它是否响应。
+
+- HTTP 503，伴随 `Startup not complete`、`Database not ready` 或 `Redis not ready`：服务器正在运行，但对应环节有故障。请查看容器日志。
+- 容器内探测无法连接：参见[容器反复重启](#container-keeps-restarting)。
+- 容器内探测返回 200 和 `{"status":true}`，但宿主机端口探测失败：使用 `docker port open-webui` 检查映射。`3000:8080` 将宿主机的 `3000` 端口转发到容器的 `8080` 端口。如果更改了 `PORT`，请映射到改后的端口。
+
+## `No space left on device` 或 `database or disk is full` {#no-space-left-on-device}
+
+日志所示路径所在的文件系统已没有可用空间或 inode。在 Docker 镜像中，`/app/backend/data` 保存 SQLite 数据库、上传文件和缓存。使用 S3 存储时，上传文件仍会先写入本地磁盘，读取文件时也会下载本地副本。
+
+```bash
+docker inspect --format '{{json .Mounts}}' open-webui
+docker exec open-webui df -h /app/backend/data
+docker exec open-webui df -i /app/backend/data
+```
+
+如果你的 [`DATA_DIR`](/reference/env-configuration#data_dir) 不同，请使用实际目录。`df -h` 显示可用空间，`df -i` 显示可用 inode。即便还有空间，inode 也可能用完。如果容器无法持续运行，请根据挂载信息，在宿主机上检查底层文件系统。若拉取镜像或创建容器时 Docker 自身报错，请检查 Docker 存储数据的文件系统。
+
+释放空间或扩容文件系统后重试。保留 Open WebUI 数据卷。删除其中任何内容前，请参见[备份](/tutorials/maintenance/backups)。
+
+## Apple Silicon 上启动时卡在 `CORS_ALLOW_ORIGIN IS SET TO '*'` 之后 {#container-hangs-at-startup-on-apple-silicon-m1m2m3}
+
+在搭载 M 系列芯片的 Mac 上，容器在迁移后立即卡在以下位置：
+
+```text
+WARNING: CORS_ALLOW_ORIGIN IS SET TO '*' - NOT RECOMMENDED FOR PRODUCTION DEPLOYMENTS.
+```
+
+即使用空数据卷，也没有 `Started server process`、横幅或错误，设置 `OFFLINE_MODE` 也无济于事。`Ctrl+C` 无法停止容器，请用 `docker kill`。此时只有 Python 在导入原生依赖（`pycrdt`、向量库、`pydub`）。由于 x86_64 镜像在 Rosetta 下运行，其中一个导入会卡住。通常是因为全局设置了 `DOCKER_DEFAULT_PLATFORM=linux/amd64`。不支持模拟运行。
+
+运行原生 `arm64` 镜像：
+
+```bash
+echo $DOCKER_DEFAULT_PLATFORM          # unset it, and check Docker Desktop's settings
+docker run --platform linux/arm64 ... ghcr.io/open-webui/open-webui:main
+docker run --rm ghcr.io/open-webui/open-webui:main uname -m   # should print aarch64
+```
+
+如果卡住与架构无关，请定位阻塞的导入。以下命令会在 60 秒后转储每个线程的调用栈：
+
+```bash
+docker run --rm --entrypoint python ghcr.io/open-webui/open-webui:main \
+  -X faulthandler -c "import faulthandler; faulthandler.dump_traceback_later(60); import open_webui.main; print('IMPORT OK')"
+```
+
+`IMPORT OK` 表示导入正常。栈跟踪会指出阻塞的导入。
+
+## Hugging Face 缓慢或被阻断时，启动在横幅之后卡住 {#startup-stops-after-the-banner-while-hugging-face-is-slow-or-blocked}
+
+横幅打印后几分钟内没有任何输出，也一直没有出现 `Application startup complete.`。使用默认的 SentenceTransformers 引擎时，每次启动都会在接受连接前加载 [`RAG_EMBEDDING_MODEL`](/reference/env-configuration#embedding_model)（`sentence-transformers/all-MiniLM-L6-v2`）。只要 [`RAG_EMBEDDING_MODEL_AUTO_UPDATE`](/reference/env-configuration#embedding_model_auto_update) 为 `True`（默认值），即使已缓存模型，也会联系 Hugging Face。开启混合搜索后，重排序模型也会根据 `RAG_RERANKING_MODEL_AUTO_UPDATE` 执行相同行为。如果尚未缓存的模型下载失败，日志会显示 `Cannot determine model snapshot path`。
+
+任选一种：
+
+- 模型已缓存：设置 `RAG_EMBEDDING_MODEL_AUTO_UPDATE=false`。如果尚未缓存，首次启动仍需连接网络。
+- 完全离线：设置 [`OFFLINE_MODE=true`](/reference/env-configuration#offline_mode)。这也会设置 `HF_HUB_OFFLINE=1`，并关闭两个自动更新变量。必须事先缓存模型（参见下一节）。
+- 通过代理连接：在 Open WebUI 进程环境中设置 `HTTPS_PROXY`（或 `https_proxy`）和 `NO_PROXY`，例如使用 `docker run` 的 `-e` 参数。
+- 使用外部引擎：在**设置 > 文档**中将**嵌入模型引擎**设为 **Ollama**、**OpenAI** 或 **Azure OpenAI**，也可设置 [`RAG_EMBEDDING_ENGINE`](/reference/env-configuration#embedding_engine)。此时不会加载本地模型。
+
+## 离线模式新安装时出现 `ValueError: No embedding model is loaded` {#valueerror-no-embedding-model-is-loaded-with-offline-mode-on-a-fresh-install}
+
+```text
+huggingface_hub.errors.LocalEntryNotFoundError: Cannot find an appropriate cached
+snapshot folder ... outgoing traffic has been disabled.
+
+ValueError: No embedding model is loaded. Set RAG_EMBEDDING_MODEL to a valid
+SentenceTransformer model name, or configure an external RAG_EMBEDDING_ENGINE
+(ollama, openai, azure_openai).
+```
+
+在首次下载本地嵌入模型之前设置了 [`OFFLINE_MODE=true`](/reference/env-configuration#offline_mode) 或 [`HF_HUB_OFFLINE=1`](/reference/env-configuration#hf_hub_offline)，因此没有可加载的模型。首次上传或执行 RAG 查询时会报此错误。
+
+- 关闭离线模式后启动一次以缓存模型，然后重新启用离线模式。
+- 或将 [`RAG_EMBEDDING_ENGINE`](/reference/env-configuration#embedding_engine) 设为 `ollama`（需先拉取 `RAG_EMBEDDING_MODEL`）、`openai` 或 `azure_openai`。
+- 对于隔离网络中的安装，请将模型缓存打包进镜像或数据卷，或将其挂载。参见[离线模式](/tutorials/maintenance/offline-mode)。
+
+## 全新 Windows 安装时报 `WEBUI_SECRET_KEY is not set` {#webui\_secret\_key-is-not-set-on-a-fresh-windows-install}
+
+`backend\start_windows.bat` 仅在 `.webui_secret_key` 不存在时生成密钥。之前启动失败留下的空文件会被读成空密钥。
+
+删除 `backend` 目录下空的 `.webui_secret_key`，再重新启动。也可以自行设置 [`WEBUI_SECRET_KEY`](/reference/env-configuration#webui_secret_key)。凡是个人机器以外的部署，都应采用这种配置。
+
+## `Could not parse SQLAlchemy URL from given URL string` {#could-not-parse-sqlalchemy-url-from-given-url-string-at-startup}
+
+已设置 `DATABASE_URL`，但其值为空（`DATABASE_URL=`）。只有在未设置变量时才使用默认的 SQLite 数据库。如果 shell 中残留了其他项目设置的 `DATABASE_URL`，也会覆盖默认设置，并让 Open WebUI 指向该数据库。
+
+运行 `unset DATABASE_URL` 以使用 [`DATA_DIR`](/reference/env-configuration#data_dir) 中的 SQLite 数据库，或设置完整的 [`DATABASE_URL`](/reference/env-configuration#database_url)。
+
+## 添加或更新 Function 后，Open WebUI 无法加载 {#a-function-stops-open-webui-loading}
+
+1. 设置 [`SAFE_MODE=true`](/reference/env-configuration#safe_mode) 后重启。这会在启动时禁用所有 Function。
+2. 在**设置 > 函数**中删除或修复该 Function。
+3. 移除 `SAFE_MODE` 并重启。只要此变量仍在设置，每次重启都会再次禁用所有 Function。
+4. 在**设置 > 函数**中重新启用所需的 Function。
+
+参见[安全模式](/getting-started/advanced-topics/hardening#safe-mode)。
+
+## 加载 Function 或 Tool 时出现 `AssertionError` 或 pip 锁错误（多个副本） {#function-dependency-install-crashes}
+
+如果 Function 或 Tool 在前置元数据中列出 `requirements`，则会在运行时执行 `pip install`。当 `UVICORN_WORKERS` 大于 `1` 时，每个工作进程都会同时向同一环境安装依赖。保持 `UVICORN_WORKERS=1`，设置 [`ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS=False`](/reference/env-configuration#enable_pip_install_frontmatter_requirements)，并在构建时安装软件包：
+
+```dockerfile
+FROM ghcr.io/open-webui/open-webui:main
+RUN pip install --no-cache-dir python-docx requests beautifulsoup4
+```
+
+参见[外部软件包](/reference/plugins#external-packages)。
+
+## 同时升级多个副本后出现数据库架构错误（多个副本） {#updates-and-migrations}
+
+迁移会在启动时运行。如果多个副本同时启动新版本，就会并发迁移，可能损坏数据库架构。新旧版本也绝不能同时使用同一个数据库提供服务，因此跨越会更改数据库架构的版本时，不支持滚动更新或金丝雀更新。
+
+:::danger 升级前请先备份
+换回旧镜像后，迁移造成的更改仍会保留。只有恢复升级前的备份才能回退。参见[备份与恢复](/getting-started/updating#backup--restore)。
+:::
+
+停止所有副本，让一个实例执行迁移，再以新版本启动其余副本。可使用以下任一方式：
+
+- 在一个 Pod 上保留 `ENABLE_DB_MIGRATIONS=True`（默认值），其余 Pod 全部设为 `False`。然后同时为所有 Pod 部署新镜像。这只决定由哪个 Pod 执行迁移。
+- 或缩容到 `1` 个副本，执行更新，等待启动和迁移完成后再扩回。

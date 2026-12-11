@@ -1,0 +1,123 @@
+---
+title: "图片"
+sidebar_position: 1
+---
+
+import ThemedImage from '@theme/ThemedImage';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+# 图片 {#images}
+
+<ThemedImage
+  alt="图片：一个放在支架上的相框"
+  sources={{
+    light: useBaseUrl('/images/banners/chat-conversations-images-light.svg'),
+    dark: useBaseUrl('/images/banners/chat-conversations-images-dark.svg'),
+  }}
+  style={{ width: '100%', margin: '0.25rem 0 1.75rem' }}
+/>
+
+无需离开聊天，即可根据提示词生成图片，也可以上传图片并描述要修改的内容。开启 **图片**功能，入口在消息输入框的 **+** 菜单。管理员需要先在 **设置 > 图片和视频**（管理员区域）中添加图片连接，详见 [设置连接](#set-up-a-connection)。制作短片请参阅 [视频](/features/images/video)。
+
+## 在聊天中生成图片 {#generate-an-image-in-chat}
+
+1. 开启 **图片**功能，入口在消息输入框的 **+** 菜单。
+2. 描述想要的图片，例如 *“生成一张赛博森林的图片”*。
+3. 发送消息。图片会出现在回复中。
+
+![+ 菜单，其中的图片开关已圈出](/images/tutorial_image_generation_2.png)
+
+如果希望某个模型每次开启新聊天时都启用 **图片**，请勾选 **图片生成**，该选项位于 **默认功能**下，见 [模型编辑器](/features/models/model-settings)。
+
+:::warning 保持当前聊天模型
+在聊天顶部的模型选择器中继续使用常用的聊天模型，无需在此选择图片模型。误将图片模型选为聊天模型是最常见的配置错误。即使配置看似正确，生成也会失败或返回无用的结果，因为图片模型无法进行对话。如果设置看起来正确，但图片生成突然失效，请先检查模型选择器。
+
+有一种例外：如果连接的 **API 类型**为 `Responses`，且聊天模型本身就能生成图片，例如 Gemini 图片模型通过 OpenRouter 接入时，图片会出现在回复中。
+:::
+
+### 为什么 + 菜单里没有图片选项？ {#why-is-image-missing-from-the--menu}
+
+只有满足以下全部条件，才会显示 **图片**选项：
+
+- **图片生成**已在 **设置 > 图片和视频**（管理员区域）中开启，且至少有一个你可访问的连接提供图片生成模型。
+- 你的角色拥有 **图片生成**功能 [权限](/features/authentication-access/rbac/permissions)（[`USER_PERMISSIONS_FEATURES_IMAGE_GENERATION`](/reference/env-configuration#user_permissions_features_image_generation)，默认开启）。管理员始终通过此项检查。
+- 模型已勾选 **图片生成**能力，入口在 **工作区 > 模型 > 编辑**。使用旧版以外的模式时，还要保持 **内置工具**能力开启，并保留 **图片生成**类别（位于 **内置工具**下）。这些选项均默认开启。
+
+如果 URL 或密钥有误，开关依然可用，问题会在生成时出现。开关仍处于开启状态，但生成会失败。参阅 [图片生成故障排查](/troubleshooting/feature-not-working#image-generation)。
+
+## 编辑或合成图片 {#edit-an-image}
+
+上传一张或多张图片，开启 **图片**，描述要做的修改，例如 *“把背景换成日落”*或 *“加一顶帽子”*。编辑完全通过提示词完成，无需绘制蒙版。
+
+可以合成多张图片，例如 *“把第一张图片中的猫放到第二张图片的公园长椅上，保持光照一致”*。模型会融合光照、透视和风格。
+
+编辑图片需要开启 **图片编辑**（位于 **设置 > 图片和视频**，管理员区域），并使用具有 **编辑**能力的连接，包括兼容 OpenAI 的连接、Gemini 或已配置编辑工作流的 ComfyUI。AUTOMATIC1111 不支持编辑。
+
+如果在聊天中选中了管理员添加的 [Open Terminal](/features/open-terminal)，或选中了 [Tether](/ecosystem/tether) 终端，模型还可以编辑该终端中保存的任何图片，无论 [聊天上传](/features/open-terminal/setup/connecting#chat-uploads)如何设置。模型将绝对路径传给 `generate_image`，Open WebUI 使用你的终端访问权限从该终端读取图片。图片必须为 PNG、JPEG、WebP 或 GIF，每张最多 25 百万像素和 50 MB。生成和编辑后的图片也会保存到终端工作目录，模型可以继续使用终端工具处理。
+
+## 使用其他图片模型 {#use-a-different-image-model}
+
+如果你可以使用多个图片模型，**+** 菜单会在 **图片**旁显示当前选用的模型。点击箭头，可为当前聊天选择其他图片模型。**默认**会使用聊天模型的 **默认图片模型**，未指定时则使用管理员设置的默认模型。
+
+## 开启图片选项后发送消息会发生什么？ {#what-happens-when-i-send-with-image-on}
+
+这取决于 **函数调用**模式。可在 **模型控件 > 控件 > 高级参数**中为单个聊天设置，在 **设置 > 个人资料 > 高级 > 高级参数**中为自己设置，在模型编辑器中为单个模型设置，或通过 **模型默认值**（位于 **设置 > 模型**，管理员区域）为所有模型设置。按此顺序采用第一个非 **默认**值。如果均未设置，则使用 **原生**模式。参阅 [工具](/features/tools/)。
+
+- **原生**（默认）：模型判断需要图片时，会调用 `generate_image` 工具并自行撰写提示词。它可以传入源图片以供编辑，或在一个请求中生成多张图片。如果模型无法可靠地调用工具，就不会调用 `generate_image`。排查图片连接前，请先尝试能力更强的模型。
+- **旧版**：只要 **图片**选项处于开启状态，发出的每条消息都会直接交给图片模型，不论消息内容是什么。如果最近的聊天中有图片，且 **图片编辑**已开启，则将最近两条含图片的消息中的图片发给编辑模型，并将你的消息作为提示词。否则，由系统模型先将你的消息改写成图片提示词（见下文 **图片提示词生成**），再生成图片。
+
+### 图片提示词生成 {#image-prompt-generation}
+
+此功能仅供旧版模式使用。开关为 **图片提示词生成**，位于 **旧版**区域（见 **设置 > 图片和视频**，管理员区域），默认开启（[`ENABLE_IMAGE_PROMPT_GENERATION`](/reference/env-configuration#enable_image_prompt_generation)）。要编辑模板，请修改 **图片提示词生成提示词**，该项位于 **提示词**部分（见 **设置 > 系统模型**，管理员区域）。也可设置 [`IMAGE_PROMPT_GENERATION_PROMPT_TEMPLATE`](/reference/env-configuration#image_prompt_generation_prompt_template)。
+
+## 为消息添加生成图片按钮 {#add-a-generate-image-button-to-messages}
+
+如需根据任意消息一键生成图片，例如在与助手完善提示词后使用，请导入社区的 **[生成图片操作](https://openwebui.com/posts/3fadc3ca-c955-4c9e-9582-7438f0911b62)**。在社区页面点击 **获取**，或将代码粘贴到你的实例中。随后确认 **生成图片**已在 **设置 > 函数**（管理员区域）中启用。消息操作栏会出现 **生成图片**图标。参阅 [函数](/features/functions/)。
+
+## 设置连接 {#set-up-a-connection}
+
+1. 打开 **设置 > 图片和视频**（管理员区域），按需开启 **图片生成**、**图片编辑**或同时开启（[`ENABLE_IMAGE_GENERATION`](/reference/env-configuration#enable_image_generation)、[`ENABLE_IMAGE_EDIT`](/reference/env-configuration#enable_image_edit)，两项默认均关闭）。
+2. 在 **管理图片连接**下点击 **+**（**添加连接**）。
+3. 选择 **连接类型**，填写 **名称**和 **URL**，并按后端要求填写密钥。点击 **验证连接**（位于 URL 旁）以检查服务器并获取建议的模型。
+4. 在 **能力**下，保留 **生成**、**编辑**或同时保留两项。只可开启后端支持的能力。AUTOMATIC1111 仅支持生成，ComfyUI 需要对应的工作流。
+5. 点击 **访问权限**，选择可以使用此连接的用户或群组，或将其公开。新连接默认只对管理员开放。未获访问权限的用户看不到该连接的模型。
+6. 点击 **保存**。
+
+| 连接类型 | 用途 | 支持编辑 |
+|---|---|---|
+| 兼容 OpenAI | [OpenAI、Azure OpenAI、LiteLLM、Image Router、Lumenfall](/features/images/openai-compatible)以及任何提供 OpenAI 格式图片 API 的服务器 | 是 |
+| Gemini | [Gemini 图片模型与 Imagen](/features/images/gemini)，通过 Gemini API 接入 | 仅限 Gemini 模型 |
+| ComfyUI | [你自己的 ComfyUI 工作流](/features/images/comfyui) | 需要提供编辑工作流 |
+| AUTOMATIC1111 | [本地 Stable Diffusion WebUI](#automatic1111) | 否 |
+
+同一个服务器同时支持生成和编辑时，只需添加一个连接。兼容 OpenAI 的连接具有与模型连接相同的 **认证**选项（密钥、会话、OAuth 或 Entra ID 转发、不认证），还支持自定义 **请求头**。其他连接类型只能使用密钥或无需认证。
+
+### 选择模型与默认值 {#choose-models-and-defaults}
+
+**模型 ID**列出连接提供的模型。如果留空，连接会提供默认模型：
+
+- 兼容 OpenAI：列出 LiteLLM 服务器标识为图片模型的所有模型；其他服务器默认提供 `gpt-image-2`。如果无法访问服务器的模型列表，则不会提供任何模型。
+- Gemini：默认使用 `imagen-3.0-generate-002`，这是较旧的 Imagen 3 模型。请务必为 **模型 ID**字段填写 Gemini 连接的模型。编辑图片时，必须设置 Gemini 模型 ID。
+- ComfyUI：使用工作流设置的模型。
+- AUTOMATIC1111：使用当前加载的检查点。
+
+如果服务器支持多个模型，可以添加多个模型 ID，例如同时添加 `gpt-image-1.5` 和 `gpt-image-2`。
+
+如果聊天和聊天模型均未选择图片模型，会使用 **默认模型**中的 **默认生成模型**和 **默认编辑模型**。**首个可用模型**会选择该用户能使用的第一个模型。聊天模型可在模型编辑器中设置自己的 **默认图片模型**。只有为该模型开启 **图片生成**且存在多个图片模型时，才会显示这一项。
+
+每个连接的 **高级**选项因连接类型而异，包括 **图片尺寸**（未设置时，要求尺寸的引擎使用 `512x512`）、**编辑图片尺寸**、**步数**（适用于 ComfyUI 和 AUTOMATIC1111）、**API 版本**、**请求头**和 **额外参数**（适用于兼容 OpenAI 的连接），以及 **端点方法**（适用于 Gemini）。各引擎的文档会列出所需选项。
+
+### AUTOMATIC1111 {#automatic1111}
+
+1. 启动 [AUTOMATIC1111](https://github.com/AUTOMATIC1111/stable-diffusion-webui)，开启 [API](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/API) 并在网络上监听：
+
+    ```bash
+    ./webui.sh --api --listen
+    ```
+
+2. 添加连接，将 **连接类型**设为 **AUTOMATIC1111**，填写 **URL** `http://<your_automatic1111_address>:7860/`。如果 Open WebUI 在同一宿主机的 Docker 中运行，请使用 `http://host.docker.internal:7860/`。
+3. 如果 AUTOMATIC1111 要求登录，请将 **认证**设为 **Basic**，然后输入 `username:password`。
+4. 可在 **高级 > 额外参数**下添加可选参数，例如 `{"cfg_scale": 7, "sampler_name": "Euler a"}`。
+5. 设置 **访问权限**，然后点击 **保存**。
+
+AUTOMATIC1111 同时只加载一个检查点。将 **模型 ID**留空以使用当前检查点。若在 **模型 ID**中填写检查点名称，用户选择尚未加载的检查点时，会切换同一服务器上所有用户所使用的检查点。

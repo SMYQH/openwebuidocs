@@ -5,7 +5,7 @@ title: "vLLM"
 
 ## 概览 {#overview}
 
-vLLM 提供**兼容 OpenAI 的 API**（聊天补全），因此可以很容易接入 Open WebUI。本指南将展示如何连接你的 vLLM 服务器。
+vLLM 提供 **OpenAI 兼容 API**（Chat Completions），可以方便地连接到 Open WebUI。
 
 :::tip
 Open WebUI 也支持实现了 [Open Responses](/getting-started/quick-start/connect-a-provider/starting-with-open-responses) 规范的提供商。
@@ -28,14 +28,13 @@ http://localhost:8000/v1
 ## 第 2 步：在 Open WebUI 中添加 API 连接 {#step-2-add-the-api-connection-in-open-webui}
 
 1. 转到 **Settings > Connections**（管理员区域）。
-2. 找到 **Manage OpenAI API Connections** 列表。
-3. 点击 **Add Connection**。
-4. 填写以下信息：
+2. 点击 **+**，选择 **OpenAI 兼容（Chat Completions）**。
+3. 填写以下内容：
    - **URL**：`http://localhost:8000/v1`（或你的 vLLM 服务器 URL）
      *   **Docker 用户：** 如果 Open WebUI 运行在容器中，请使用 `http://host.docker.internal:8000/v1`。
    - **Auth**：如果未配置密钥，请选择 **None**。否则，请选择 **Bearer** 并输入你的密钥。
    - **高级 > 提供商**：选择 **vLLM**，让已存储的推理在后续轮次回传给模型。参见[提供商设置](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible#the-provider-setting)
-5. 点击**保存**。
+4. 点击 **Save**。
 
 ---
 
@@ -52,6 +51,6 @@ http://localhost:8000/v1
 AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST=30
 ```
 
-如果你保存了一个不可达 URL，导致界面卡住，请查看 [模型列表加载问题](/troubleshooting/connection-error#model-list-loading-issues-slow-ui--unreachable-endpoints) 故障排查页面。
+如果你保存了一个不可达 URL，导致界面卡住，请查看 [模型列表加载问题](/troubleshooting/models-unreachable#model-list-loading-issues-slow-ui--unreachable-endpoints) 故障排查页面。
 
 :::

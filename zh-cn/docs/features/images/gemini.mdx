@@ -1,0 +1,35 @@
+---
+title: "Gemini"
+sidebar_position: 3
+---
+
+# Gemini {#gemini}
+
+可以用 Gemini 图片模型（Nano Banana）或 Imagen 生成和编辑图片，通过 Gemini API（也称为 Google AI Studio API）调用。
+
+## 连接 Gemini API {#connect-the-gemini-api}
+
+1. 从 [API 密钥页面（Google AI Studio）](https://aistudio.google.com/api-keys)获取密钥，或获取 Google Cloud API 密钥，前提是项目已启用 `Generative Language API`。Vertex AI 用户也可在 Google Cloud 中以相同方式创建密钥。免费方案不包含图片生成，项目必须登记付款方式。即使使用免费密钥，缺少付款方式也常导致配置错误。
+2. 在 **设置 > 图片和视频**（管理员区域）中添加连接，将 **连接类型**选为 **Gemini**。
+3. 将 **URL** 设为 `https://generativelanguage.googleapis.com/v1beta` 并输入密钥。
+4. 在 **模型 ID**中添加要用的模型，可以是 [Gemini 图片模型](https://ai.google.dev/gemini-api/docs/image-generation)或 [Imagen 模型](https://ai.google.dev/gemini-api/docs/imagen)。**验证连接**会列出当前密钥可访问的图片模型。请填写模型 ID，留空将回退到旧模型 `imagen-3.0-generate-002`。
+5. 打开 **高级**，将 **端点方法**设为与模型匹配的值。Gemini 模型需要 `generateContent`，Imagen 模型需要默认值 `predict`。如果设置错误，生成会失败并显示类似 `models/gemini-3-pro-image is not found for API version v1beta, or is not supported for predict` 的错误。
+6. 点击 **访问权限**，选择哪些用户可以使用此连接，然后点击 **保存**。
+
+| 模型 | 模型 ID | 端点方法 | 支持编辑 |
+| --- | --- | --- | --- |
+| Gemini 3 Pro Image (Nano Banana Pro) | `gemini-3-pro-image` | `generateContent` | 是 |
+| Gemini 3.1 Flash Image (Nano Banana 2) | `gemini-3.1-flash-image` | `generateContent` | 是 |
+| Imagen 4 | `imagen-4.0-generate-001` | `predict` | 否 |
+
+Open WebUI 调用 `<URL>/models/<model>:<method>`，例如 `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image:generateContent`。
+
+## 为什么 Gemini 连接无法编辑图片？ {#why-do-edits-fail-on-my-gemini-connection}
+
+图片编辑始终调用 `generateContent`，与 **端点方法**设置无关，因此只有 Gemini 图片模型支持编辑。Imagen 模型仅支持生成。
+
+**端点方法**适用于同一连接中的所有模型。如需用 Imagen 生成图片、用 Gemini 模型编辑，请添加两个连接。第一个连接使用 Imagen 模型和 `predict`，仅启用 **生成**这一项 **能力**。第二个连接使用 Gemini 模型和 `generateContent`。最后分别选择 **默认生成模型**和 **默认编辑模型**。
+
+## 使用 Gemini（通过 LiteLLM） {#use-gemini-through-litellm}
+
+若 LiteLLM 代理提供 Gemini 或 Imagen 模型，请添加 **OpenAI 兼容**连接。参阅 [LiteLLM](/features/images/openai-compatible#litellm)。

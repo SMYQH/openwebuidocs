@@ -1,0 +1,472 @@
+---
+sidebar_position: 5
+title: "运行缓慢或回复被截断"
+---
+
+本页涵盖实例运行缓慢、卡住、内存耗尽或拒绝长聊天的情况。要为健康的实例扩容或针对低配置硬件调优，请参见[性能调优](/getting-started/advanced-topics/performance-tuning)。
+
+## 整个应用卡住，但 CPU 和 RAM 看起来正常 {#thread-pool-size}
+
+阻塞操作（同步数据库调用、文件 I/O、同步路由处理器）在线程池中运行。线程池满后，后续请求都要排队。未设置 [`THREAD_POOL_SIZE`](/reference/env-configuration#thread_pool_size) 时，使用 AnyIO 的限制值 40，这对服务器来说明显过低：
+
+```bash
+THREAD_POOL_SIZE=500
+```
+
+切勿低于默认值。对于性能较弱的硬件（Raspberry Pi、小型 VPS 或 CPU 限额约为 250m 或 RAM 很少的容器），保留默认值或设为约 `100`。每项并发操作都使用一个带独立栈的真实系统线程，因此上限太高时，一波突发请求就可能耗尽 RAM。
+
+## 回复分批出现，或直到结束才出现 {#replies-arrive-in-bursts-or-only-when-finished}
+
+提供商发完一行后，Open WebUI 立即将每次文本更新发到聊天中，默认不会合并。请依次检查：
+
+1. **流式聊天回复已关闭。** 这时 Open WebUI 会请求一次性返回完整回复。此项可以在**工作空间 > 模型**中该模型的**高级参数**、聊天的**控制 > 高级参数**，以及**设置 > 个人资料 > 高级 > 高级参数**中设置。模型设置优先于聊天，聊天优先于**设置**。
+2. **调高了增量分块大小。** [`CHAT_RESPONSE_STREAM_DELTA_CHUNK_SIZE`](/reference/env-configuration#chat_response_stream_delta_chunk_size) 和仅管理员可设的**流式增量分块大小**会将指定数量的更新合并成一次。Open WebUI 取两者的较大值，模型设置优先于聊天。将环境变量设为 `1`、参数设为**默认**，即可在每次更新到达时看到它。
+3. **反向代理缓冲了数据流。** 参见[流式传输时回复乱码](/troubleshooting/broken-page-or-replies#garbled-markdown--streaming-response-corruption)。
+4. **提供商分块发送文本。** 提供商、网关或提供商侧的内容筛选器可能暂缓发送文本。启用流式传输，直接向提供商的 API 发送相同提示词。如果也分批返回，说明原因在 Open WebUI 之外。
+5. **安全软件扫描 HTTP 流量。** 防病毒软件、终端防护或 Web 过滤器可能在扫描期间暂停流式响应。请换一个网络或浏览器测试，或将 Open WebUI 地址排除在扫描范围之外。
+
+## 使用 OpenRouter 或其他大型提供商时，页面加载需要 10 至 15 秒 {#slow-page-load-with-many-models}
+
+未启用缓存时，每次加载页面都会向各提供商请求完整的模型列表。在**设置 > 模型 > 高级**中开启**缓存基础模型列表**，或设置 [`ENABLE_BASE_MODELS_CACHE=True`](/reference/env-configuration#enable_base_models_cache)。刷新机制见[缓存模型列表](/getting-started/advanced-topics/performance-tuning#cache-the-model-list)。
+
+如果模型列表仍然很慢，请检查操作或过滤器是否带有 base64 编码的图标。每次加载页面时，`/api/models` 都为每个模型嵌入图标数据。3 个操作各带一个 500 KB 的图标，共用于 20 个模型时，每次响应会多出 30 MB。请将图标托管为文件，并在 `icon_url` 或 `self.icon` 中通过 URL 引用（参见[操作函数的 `icon_url` 说明](/reference/plugins/functions#action-icon)）。如果模型选择器一直在加载，请参见[模型选择器持续加载](/troubleshooting/models-unreachable#model-list-loading-issues-slow-ui--unreachable-endpoints)。
+
+## 低配置硬件上页面缓慢且 API 超时 {#slow-performance-or-timeouts-on-low-spec-hardware}
+
+数据库会话共享会使 SQLite 和小型设备（Raspberry Pi、CPU 限额约为 250m 的容器）不堪重负，导致管理页面缓慢、API 超时和界面无响应。默认关闭。如果你开启过，请将它关闭：
+
+```bash
+DATABASE_ENABLE_SESSION_SHARING=false
+```
+
+硬件足够时，它可能有益于 PostgreSQL。参见 [`DATABASE_ENABLE_SESSION_SHARING`](/reference/env-configuration#database_enable_session_sharing)。
+
+## 本地速度快，在 AKS、EKS 或 GKE 上却很慢 {#cloud-infrastructure-latency}
+
+并发负载下健康检查响应缓慢，聊天也变慢，但 CPU 和内存占用看似很低。Open WebUI 每个请求都会进行多次数据库调用，因此每次查询 10 至 20 ms 的延迟累积起来可达数秒。请从 Pod 内测量：
+
+```bash
+# For PostgreSQL
+psql -h <db-host> -U <user> -c "SELECT 1" -d <database>
+
+# Or raw reachability
+nc -zv <db-host> 5432
+```
+
+目标是 1 至 2 ms。超过 5 ms 时，数据库很可能成为主要瓶颈。将 Open WebUI 和 PostgreSQL 放在同一个可用区或节点池中。「一键式」托管数据库通常增加较大延迟。启用[模型列表缓存](/getting-started/advanced-topics/performance-tuning#cache-the-model-list)，并将 [`DATABASE_USER_ACTIVE_STATUS_UPDATE_INTERVAL`](/reference/env-configuration#database_user_active_status_update_interval) 保持为 `60` 或更高。
+
+云环境中的其他原因：
+
+| 因素 | 影响 | 缓解方式 |
+|--------|--------|------------|
+| **突发型虚拟机**（Azure B 系列、AWS T 系列） | 持续负载下即使报告的用量较低，CPU 也会受限 | 使用标准或计算优化节点池 |
+| **DNS 解析** | 每个外部请求都有 CoreDNS 开销 | 扩容 CoreDNS，也可以考虑节点本地 DNS 缓存 |
+| **服务网格 sidecar** | Istio/Linkerd 代理会增加每个请求的延迟 | 检查 Pod 中是否有意外的 sidecar 容器 |
+| **网络策略** | CNI 处理开销 | 审查并简化网络策略 |
+| **跨区流量** | 产生延迟和出站流量费用 | 将服务固定在同一个可用区 |
+
+## `QueuePool limit of size 512 overflow 10 reached`，或 `/api/config` 耗时 10 至 20 秒 {#disk-io-latency-sqlite--storage}
+
+```
+sqlalchemy.exc.TimeoutError: QueuePool limit of size 512 overflow 10 reached,
+connection timed out, timeout 30.00
+```
+
+SQLite 位于网络存储或速度较慢的存储上。其他迹象包括 `/api/v1/chats/?page=1` 等列表端点在负载下卡住数分钟、OIDC/SSO 回调一直在加载、`PRAGMA journal_mode=WAL` 启动后迟迟不完成、DEBUG 日志中 `aiosqlite` 与 `httpcore` 的记录相隔数秒，以及 I/O 等待很高但 CPU 占用很低。单用户时正常，随并发量增加而迅速失效。
+
+SQLite 用 `fsync()` 确保持久写入，其延迟取决于文件所在位置：
+
+| 存储 | 典型 `fsync` 延迟 |
+| :--- | :--- |
+| 本地 NVMe | ~100 μs |
+| 本地 SATA SSD | 100 μs 到数 ms |
+| 本地 HDD | ~10 ms |
+| NFS / CephFS / Azure Files（SSD 后端） | 50 到 500 ms |
+| NFS（HDD 后端或高延迟） | 数百 ms 到数秒 |
+
+Open WebUI 的数据库调用是异步的，因此可以同时有多项调用正在进行。每项调用从 SQLite 池借出一个连接（未设置 `DATABASE_POOL_SIZE` 时为 512 个，另有 10 个溢出连接）。在网络存储上，每次刷盘都会占用连接数百毫秒，写入操作等待文件锁。连接池耗尽后，每个请求等待 `DATABASE_POOL_TIMEOUT`（30 秒）后失败。增大连接池只会推迟故障。WAL 模式还依赖用 `mmap` 映射的 `-shm` 文件。[SQLite 上游](https://www.sqlite.org/faq.html#q5)指出，该机制在 NFS 上不可靠，可能导致锁死和卡顿。
+
+SQLite 本身不支持将 SQLite 数据库放在 NFS、SMB/CIFS、Azure Files、GlusterFS、CephFS、对象存储的 FUSE 挂载、网络 PVC，或任何远程或低 IOPS 存储上，这样做还可能损坏数据库。这包括以上述文件系统为后端的 Docker 绑定挂载和 Kubernetes PVC。以下修复方法从最稳妥的开始：
+
+1. **迁移到 PostgreSQL。** 不在直连本地磁盘上的部署必须迁移。PostgreSQL 在自身存储上管理自己的 I/O，并支持并发写入。参见[数据库迁移](/getting-started/advanced-topics/database-migration)。
+
+   ```bash
+   DATABASE_URL=postgresql://user:password@host:5432/webui
+   ```
+
+2. **将 `webui.db` 移至本地 SSD/NVMe。** 仅适用于单用户或规模很小的部署，将宿主机本地磁盘上的目录绑定挂载到 `/app/backend/data`。
+3. 迁移期间的**临时解决方法**：
+
+   ```bash
+   DATABASE_POOL_SIZE=1
+   DATABASE_SQLITE_PRAGMA_BUSY_TIMEOUT=30000
+   ```
+
+   一个连接加 10 个溢出连接会大幅减少同时写入的数量，30 秒的忙等待超时则给较慢的存储留出授予锁的时间。仍可能卡顿或数据损坏。已经预热的连接池重启后可能看似正常，但在负载下可能再次出现故障。
+4. **使用云块存储时**，使用 SSD 后端的块存储类别（Azure Disks 的 `Premium_LRS`、AWS EBS 的 `gp3`、GCP 的 `pd-ssd`）。任何数据库都不得使用 `azurefile-csi` 等文件存储类别。
+
+在 PostgreSQL 上，`QueuePool limit reached` 表示池太小，参见[设置连接池大小](/getting-started/advanced-topics/performance-tuning#connection-pool-sizing)。
+
+## 编辑模型或知识库权限时，容器因内存耗尽被杀死 {#sqlite-memory-footprint-on-constrained-containers}
+
+即使 SQLite 位于高速本地磁盘上，也会发生此问题。未设置 `DATABASE_POOL_SIZE` 或设为 `0` 时，SQLite 池最多容纳 512 个连接，另有 10 个溢出连接（`DATABASE_POOL_MAX_OVERFLOW` 对 SQLite 无效）。每个连接都有独立的页面缓存，最多可增长到 [`DATABASE_SQLITE_PRAGMA_CACHE_SIZE`](/reference/env-configuration#database_sqlite_pragma_cache_size)（默认 `-65536`，约 64 MB），还会映射文件，大小受 [`DATABASE_SQLITE_PRAGMA_MMAP_SIZE`](/reference/env-configuration#database_sqlite_pragma_mmap_size) 限制（默认 256 MB，主要为虚拟内存，但驻留部分计入 cgroup 限制），并使用自己的系统线程。编辑访问控制后重新加载较长的模型列表时，可能同时打开数十个连接，单是页面缓存就能超过较低的内存限制。分析器（py-spy、memray）显示，几乎所有这些内存都归于 SQLite 异步驱动。
+
+对于限制在 1 至 2 GB 的容器，请设置：
+
+```bash
+DATABASE_POOL_SIZE=8                       # 8 connections plus 10 overflow instead of 512 plus 10
+DATABASE_SQLITE_PRAGMA_CACHE_SIZE=-2000    # ~2 MB page cache per connection instead of ~64 MB
+DATABASE_SQLITE_PRAGMA_MMAP_SIZE=0         # disable the per-connection mmap window
+```
+
+执行 RAG 或嵌入任务时，请给容器分配至少 2 GB，1 GB 太少。保持 `DATABASE_ENABLE_SESSION_SHARING=False`。多用户或规模不断扩大的部署应使用 PostgreSQL。
+
+## 流量突增后内存持续占用且不回落（退出码 `137`） {#memory-that-keeps-growing-with-a-large-thread-pool}
+
+达到容器的内存限制时，进程最终会被杀死，当时正在流式传输的回复也会一直卡在进行中。内存滞留在 glibc 中。glibc 为每个繁忙线程保留一个存放已释放内存的池（即使容器限制了 CPU，每个宿主机 CPU 核心也最多有 8 个池）。较大的内存块释放后，它会大幅提高自身阈值，几乎不归还内存。`THREAD_POOL_SIZE` 越高，池就越多。
+
+在使用 glibc 的 Linux 上（包括官方镜像），Open WebUI 默认通过两项设置归还这部分内存。两项都应保持开启，因为仅定期释放无法阻止内存增长：
+
+- [`MALLOC_RELEASE_THRESHOLD`](/reference/env-configuration#malloc_release_threshold)（默认 1 MB）：达到此大小的内存块一经释放就会归还给系统。
+- [`MALLOC_TRIM_INTERVAL`](/reference/env-configuration#malloc_trim_interval)（默认 30 秒）：每隔一个周期，将 glibc 仍保留的已释放内存归还给系统。
+
+如果内存仍在增长，请确认两项都不为 `0`。在内存极少的宿主机上，将 `MALLOC_RELEASE_THRESHOLD` 降至 `131072`（128 KB）可归还更多内存，但会牺牲一些速度。要统计持有内存池的线程：
+
+```bash
+PID=$(docker inspect -f '{{.State.Pid}}' open-webui)
+ls /proc/$PID/task | wc -l
+```
+
+## 每次上传文档都会增加内存占用 {#content-extraction-engine}
+
+默认的内容提取引擎使用 pypdf 等 Python 库。这些库会在摄取时泄漏内存，内存占用会一直增加，直到进程被杀死或重启。这是生产环境中内存不明原因增长最常见的原因。使用 [`CONTENT_EXTRACTION_ENGINE`](/reference/env-configuration#content_extraction_engine) 在进程之外提取，例如设置 `CONTENT_EXTRACTION_ENGINE=tika` 和 `TIKA_SERVER_URL=http://tika:9998`。所有引擎见[将内容提取移出进程](/getting-started/advanced-topics/performance-tuning#content-extraction-engine)。
+
+## 上传大文件时内存占用骤升 {#large-document-uploads}
+
+处理文档时，分块和嵌入向量在写入向量数据库期间会保留在内存中。
+
+- [`RAG_EMBEDDING_BUFFER_SIZE`](/reference/env-configuration#embedding_buffer_size)（默认 `1000`）：每批处理嵌入并保存的分块数。调低此值可降低小型设备上的峰值。
+- [`RAG_FILE_MAX_SIZE`](/reference/env-configuration#file_max_size)（单位 MB，默认未设置）：在提取之前拒绝超过限制的上传。
+
+如果大型 CSV、XLSX 或多文件上传在本地嵌入模型上处理缓慢，请提高**嵌入批大小**（参见[将嵌入任务交给外部服务](/getting-started/advanced-topics/performance-tuning#embedding-engine)）。
+
+## Open WebUI 在 Raspberry Pi 或小型 VPS 上耗尽内存 {#out-of-memory-on-small-hardware}
+
+应用[上面的 SQLite 设置](#sqlite-memory-footprint-on-constrained-containers)，再移除会把模型加载到进程中的功能。使用[精简镜像](/getting-started/advanced-topics/performance-tuning#use-the-slim-image)和浏览器语音转文字（`AUDIO_STT_ENGINE=web`），停用本地重排序和本地文字转语音，并保持自动补全关闭。参见[降低内存占用](/getting-started/advanced-topics/performance-tuning#cut-memory-use)。
+
+## 提供商卡住，导致请求一直未结束 {#aiohttp-client-timeouts}
+
+向模型提供商发送的请求默认无总超时，因此较长的补全不会被截断，但停止响应的提供商也会让请求一直挂起。设置 [`AIOHTTP_CLIENT_TIMEOUT`](/reference/env-configuration#aiohttp_client_timeout)（例如设为 `1800`）来限制整个请求的总耗时，或设置 [`AIOHTTP_CLIENT_STREAM_IDLE_TIMEOUT`](/reference/env-configuration#aiohttp_client_stream_idle_timeout)，在指定秒数内未收到新数据时结束请求，同时让仍在输出的流继续运行。如果 `AIOHTTP_CLIENT_TIMEOUT` 不是整数，则回退到 `300`。
+
+## `The prompt is too long` 或 `maximum context length` {#prompt-too-long}
+
+常见错误包括：
+
+- `The prompt is too long: 207601, model maximum context length: 202751`
+- `This model's maximum context length is 128000 tokens. However, your messages resulted in …`
+- `Input is too long for the model`
+- `context length exceeded`
+
+这些错误来自模型提供商（OpenAI、Anthropic、Google、你自己的 Ollama 服务器等），表示请求超出了模型的上下文窗口。每条消息都会发送整个对话，包括系统提示词、完整聊天历史、直接放入上下文的附件（无需通过 RAG 检索）、工具定义和之前的工具结果、由过滤器、RAG、网络搜索或记忆注入的上下文，以及你的新消息。较大的附件或较长的工具结果可能在一轮内填满窗口。未使用压缩或过滤器时，用户只能新建聊天。
+
+### 开启上下文压缩 {#the-built-in-option-context-compaction}
+
+Open WebUI 的内置方案会在聊天超出 token 阈值时总结较早的消息，然后依据摘要和最新消息继续对话。默认关闭。在**设置 > 功能**中开启并调整：
+
+- **上下文压缩**：开启或关闭（[`ENABLE_CONTEXT_COMPACTION`](/reference/env-configuration#enable_context_compaction)）。
+- **上下文压缩模型**：撰写摘要的模型（[`CONTEXT_COMPACTION_MODEL`](/reference/env-configuration#context_compaction_model)）。**当前模型**使用该聊天自己的模型。
+- **Token 阈值**：估算的上下文大小高于此值时压缩较早的消息（默认 `80000`，见 [`CONTEXT_COMPACTION_TOKEN_THRESHOLD`](/reference/env-configuration#context_compaction_token_threshold)）。将它设在模型的实际窗口大小以下。模型可以在其高级参数里设置自己的**上下文压缩阈值**，但不得超过 **Token 上限**（[`CONTEXT_COMPACTION_TOKEN_CAP`](/reference/env-configuration#context_compaction_token_cap)）。该上限默认等于阈值，因此可提高它，让某个模型比全局默认值更晚进行压缩。
+- **保留消息**：原样保留的近期消息百分比（默认 `40`，见 [`CONTEXT_COMPACTION_RETENTION_PERCENTAGE`](/reference/env-configuration#context_compaction_retention_percentage)）。超出 `10` 至 `50` 的值会被限制在此范围内。由于切分发生在对话轮次的边界，实际比例是近似值。
+- **上下文压缩提示词**：可选的自定义摘要提示词（[`CONTEXT_COMPACTION_PROMPT_TEMPLATE`](/reference/env-configuration#context_compaction_prompt_template)），支持 `{{COMPACTED_MESSAGES}}` 和 `{{RECENT_MESSAGES}}`。留空时使用内置默认值。
+- **设置 > 系统模型**的**模型**下的**系统模型参数**（[`SYSTEM_MODEL_PARAMS`](/reference/env-configuration#system_model_params)）：摘要请求本身没有输出上限。如需限制，请在此处填入 `max_tokens`。标题、标签和其他后台任务也共用这一参数，参见[系统模型](/features/models/model-settings#system-model)。
+
+运行方式：
+
+- **在服务器端逐个请求处理。** 完整对话仍会保存并显示。出现**上下文已压缩**的行标示较早消息的摘要位置，点击即可查看摘要。
+- **滚动检查点。** 超过阈值时，将当前窗口中最早的约 60% 总结为摘要，保留最新的约 40%（至少两条消息），且从不分离助手的工具调用与其结果。摘要作为检查点保存在消息上。后续轮次从此继续，再次超过阈值时，将前一份摘要合并到新摘要中。
+- **也在工具调用轮次间检查。** 原生工具长循环中，每轮工具结果返回后都会检查阈值。开启 [`ENABLE_RESPONSES_API_STATEFUL`](/reference/env-configuration#enable_responses_api_stateful) 时，提供商保留循环历史，因此跳过此检查。
+- **打开已压缩的聊天**会跳到最新消息。若聊天停在检查点，首次打开时会向前跳转。
+- **模型选择。** 如果压缩模型不可用，则回退到聊天模型，始终不查阅系统模型。在没有过滤器或 Pipe 的情况下，聊天模型生成摘要时会重发聊天请求，并附加摘要提示词，使提供商可以从提示词缓存中读取历史。
+- **保留系统提示词、工具和技能。** 每次请求都会重建模型、工作空间和文件夹的系统提示词、工具、技能，以及 RAG、网络搜索或记忆上下文。只有被压缩区块中较早的工具结果才会纳入摘要。
+- **失败时安全回退。** 摘要为空时，回退到简单的自动摘要（上一份摘要加截断的摘录）。如果压缩出错，会记录错误并发送完整历史。
+- **可能跳过一次请求。** 在轮次开始时，切分点放在一条用户消息处。如果没有足够早的用户消息（例如单轮对话特别长），该请求会直接发送，既不压缩也不提示，下一轮再尝试。在连续多次调用工具期间，仍可在轮次之间切分。因此请求可能超过阈值。如需硬性限制，请使用过滤器。
+
+在聊天中，`/status` 会显示**上下文**行及其相对于阈值的用量。聊天页眉的**状态**按钮中还有一个**压缩**按钮，可以立即压缩。
+
+### 用过滤器裁剪历史 {#trim-the-history-with-a-filter}
+
+若要采用其他策略，请使用[过滤器函数](/reference/plugins/functions#filter)。其 `inlet()` 会在请求发送到模型之前收到完整的 `body`，其中包括 `body["messages"]`。常见策略按从简单到复杂排列，包括在 `len(body["messages"]) > N` 时拒绝请求、保留系统提示词和最近 N 轮、按模型的 token 预算裁剪最早的消息、将最早的区块总结成一条消息，或优先移除较早轮次中的大文件内容和工具结果。
+
+正式部署时，请先从 [Open WebUI 社区](https://openwebui.com/)选用经过测试的上下文管理过滤器并配置其阀门。如果不完全适用，可复制到**设置 > 函数**中编辑。以下简化示例展示最容易忽略的部分：修复工具调用。调用工具的 `assistant` 消息会与具有相同 `tool_call_id` 的 `tool` 消息配对。若在两者之间切分，提供商会返回 `400`。修复逻辑会删除未配对的消息，使窗口从完整的边界开始。
+
+**保留最新的 N 条消息。** 在**设置 > 函数**中全局启用，或在模型编辑器的**过滤器**中对单个模型启用。`max_turns` 阀门适用于运行该过滤器的每个模型。
+
+<details>
+<summary>Show the full filter code (keeps the last N non-system messages)</summary>
+
+```python
+from pydantic import BaseModel, Field
+
+
+class Filter:
+    class Valves(BaseModel):
+        priority: int = Field(
+            default=0,
+            description="Run before other filters that depend on the final message list.",
+        )
+        max_turns: int = Field(
+            default=20,
+            description="Maximum number of non-system messages to keep (older are dropped).",
+        )
+
+    def __init__(self):
+        self.valves = self.Valves()
+
+    async def inlet(self, body: dict) -> dict:
+        messages = body.get("messages", [])
+        if not messages:
+            return body
+
+        system_msgs = [m for m in messages if m.get("role") == "system"]
+        other_msgs = [m for m in messages if m.get("role") != "system"]
+
+        if len(other_msgs) > self.valves.max_turns:
+            other_msgs = other_msgs[-self.valves.max_turns :]
+
+            # Tool-call repair: after slicing, the new leading messages
+            # might be orphaned tool-call results or an assistant whose
+            # tool_calls reference tool messages that got dropped.
+            # Providers (OpenAI, Anthropic and others) 400 on those, so prune
+            # until the window starts on something the provider accepts.
+            while other_msgs and other_msgs[0].get("role") == "tool":
+                other_msgs.pop(0)
+
+            if (
+                other_msgs
+                and other_msgs[0].get("role") == "assistant"
+                and other_msgs[0].get("tool_calls")
+            ):
+                expected = {tc.get("id") for tc in other_msgs[0]["tool_calls"]}
+                seen = {
+                    m.get("tool_call_id")
+                    for m in other_msgs[1:]
+                    if m.get("role") == "tool"
+                }
+                if not expected.issubset(seen):
+                    other_msgs.pop(0)
+
+        body["messages"] = system_msgs + other_msgs
+        return body
+```
+
+</details>
+
+**按模型的 token 预算裁剪。** 按轮数统计在实际使用中并不准确。40 轮单行对话可以装入 8k token，带有一份 200 页 PDF 的 5 轮对话却装不下。此版本的做法如下：
+
+- 使用 Open WebUI 自带的 [`tiktoken`](https://github.com/openai/tiktoken) 计数。如果编码无法加载，则回退为字符数除以 4。tiktoken 只有 OpenAI 的编码，因此 Claude、Gemini、Qwen、DeepSeek 和新的 OpenAI 模型使用 `tiktoken_encoding` 回退值（默认为 `cl100k_base`），在留有余量时估算足够准确。`cl100k_base` 已预先缓存，可以离线使用。`o200k_base` 首次使用时才获取，因此隔离网络中的机器需将其存放在 `TIKTOKEN_CACHE_DIR` 中，否则回退到 `cl100k_base`。
+- 每张图片统一计入 `tokens_per_image`（默认 `1600`），以容纳高细节的 4K 上传（OpenAI 上限约为 1445，Claude 约为 1590）。Gemini 使用高分辨率分块时请提高此值。音频和文件部分按零计。
+- 从 `model_budgets_json` 读取预算，按前缀匹配（`claude-sonnet-5-20260514` 使用 `claude-sonnet-5`，最长的键优先），其他模型使用 `default_budget_tokens`。
+- 为回复预留 `response_headroom_tokens`。如果预留量超过预算，则原样传递请求。
+
+<details>
+<summary>Show the full filter code (per-model token-budget trimmer)</summary>
+
+```python
+import json
+import os
+from pydantic import BaseModel, Field
+
+try:
+    import tiktoken  # ships with Open WebUI, no extra install needed
+except ImportError:
+    tiktoken = None
+
+
+class Filter:
+    class Valves(BaseModel):
+        priority: int = Field(
+            default=0,
+            description="Run before other filters that depend on the final message list.",
+        )
+        default_budget_tokens: int = Field(
+            default=8000,
+            description="Fallback input-token budget for any model not listed in model_budgets.",
+        )
+        response_headroom_tokens: int = Field(
+            default=2000,
+            description="Tokens to reserve for the model's reply. Trimmed from the budget before fitting.",
+        )
+        tiktoken_encoding: str = Field(
+            default=os.getenv("TIKTOKEN_ENCODING_NAME", "cl100k_base"),
+            description=(
+                "Fallback tiktoken encoding when the model's own is unknown. "
+                "cl100k_base ships pre-cached with Open WebUI and works offline; "
+                "o200k_base covers recent OpenAI models but is fetched on first use."
+            ),
+        )
+        tokens_per_image: int = Field(
+            default=1600,
+            description=(
+                "Worst-case tokens charged per image part (assume a 4K, high-detail "
+                "upload). OpenAI high-detail tops out near 1445, Claude near 1590; "
+                "raise it for Gemini high-resolution tiling, lower it for low-detail."
+            ),
+        )
+        model_budgets_json: str = Field(
+            default=(
+                '{\n'
+                '  "gpt-5.6-sol": 1000000,\n'
+                '  "claude-opus-5": 1000000,\n'
+                '  "claude-sonnet-5": 1000000,\n'
+                '  "gemini-3.6-flash": 1000000,\n'
+                '  "qwen3.6": 262144,\n'
+                '  "deepseek-v4": 1000000\n'
+                '}'
+            ),
+            description="JSON mapping of model id (or prefix) to input-token budget.",
+        )
+
+    def __init__(self):
+        self.valves = self.Valves()
+        self._encoders = {}  # cache loaded tiktoken encoders
+
+    # ---- helpers -----------------------------------------------------------
+
+    def _encoder(self, model_id: str):
+        # Cached per-model encoder; None if tiktoken or the vocab can't load.
+        if tiktoken is None:
+            return None
+        key = model_id or self.valves.tiktoken_encoding
+        if key not in self._encoders:
+            enc = None
+            try:
+                enc = tiktoken.encoding_for_model(model_id)
+            except Exception:
+                try:
+                    enc = tiktoken.get_encoding(self.valves.tiktoken_encoding)
+                except Exception:
+                    enc = None
+            self._encoders[key] = enc
+        return self._encoders[key]
+
+    def _estimate_tokens(self, content, model_id: str = "") -> int:
+        if content is None:
+            return 0
+        if isinstance(content, str):
+            enc = self._encoder(model_id)
+            if enc is not None:
+                # disallowed_special=() so literal "<|endoftext|>" text can't raise.
+                return len(enc.encode(content, disallowed_special=()))
+            return max(1, len(content) // 4)  # fallback if tiktoken can't load
+        # Some providers deliver multimodal content as a list of parts.
+        if isinstance(content, list):
+            total = 0
+            for part in content:
+                if not isinstance(part, dict):
+                    continue
+                if part.get("type") == "image_url" or "image_url" in part:
+                    total += self.valves.tokens_per_image  # worst-case per image
+                else:
+                    total += self._estimate_tokens(part.get("text", ""), model_id)
+            return total
+        return 0
+
+    def _message_tokens(self, msg: dict, model_id: str = "") -> int:
+        # Content + a small per-message overhead for role/formatting.
+        tokens = self._estimate_tokens(msg.get("content"), model_id)
+        # Tool calls carry arguments in JSON; count them too.
+        for tc in msg.get("tool_calls") or []:
+            args = tc.get("function", {}).get("arguments", "")
+            tokens += self._estimate_tokens(args, model_id)
+        return tokens + 4
+
+    def _budget_for(self, model_id: str) -> int:
+        try:
+            budgets = json.loads(self.valves.model_budgets_json or "{}")
+        except Exception:
+            budgets = {}
+        if model_id in budgets:
+            return int(budgets[model_id])
+        # Prefix match: "claude-sonnet-5-20260514" uses the "claude-sonnet-5"
+        # budget. Longest key first so "gpt-5.6-sol-pro" beats "gpt-5.6-sol".
+        for key, value in sorted(budgets.items(), key=lambda kv: -len(kv[0])):
+            if model_id.startswith(key):
+                return int(value)
+        return self.valves.default_budget_tokens
+
+    @staticmethod
+    def _repair_tool_calls(other_msgs: list[dict]) -> list[dict]:
+        while other_msgs and other_msgs[0].get("role") == "tool":
+            other_msgs.pop(0)
+        if (
+            other_msgs
+            and other_msgs[0].get("role") == "assistant"
+            and other_msgs[0].get("tool_calls")
+        ):
+            expected = {tc.get("id") for tc in other_msgs[0]["tool_calls"]}
+            seen = {
+                m.get("tool_call_id")
+                for m in other_msgs[1:]
+                if m.get("role") == "tool"
+            }
+            if not expected.issubset(seen):
+                other_msgs.pop(0)
+        return other_msgs
+
+    # ---- inlet -------------------------------------------------------------
+
+    async def inlet(self, body: dict) -> dict:
+        messages = body.get("messages", [])
+        if not messages:
+            return body
+
+        model_id = body.get("model", "") or ""
+        budget = self._budget_for(model_id) - self.valves.response_headroom_tokens
+        if budget <= 0:
+            return body  # Misconfigured: don't mangle the request, let the provider reject.
+
+        system_msgs = [m for m in messages if m.get("role") == "system"]
+        other_msgs = [m for m in messages if m.get("role") != "system"]
+
+        used = sum(self._message_tokens(m, model_id) for m in system_msgs + other_msgs)
+
+        # Drop oldest non-system messages one at a time until we're under budget
+        # or nothing is left to drop. System messages stay put; if they alone
+        # already exceed the budget, the provider will reject the request and
+        # that's the right signal (the admin needs to shrink the system prompt).
+        while used > budget and other_msgs:
+            dropped = other_msgs.pop(0)
+            used -= self._message_tokens(dropped, model_id)
+
+        other_msgs = self._repair_tool_calls(other_msgs)
+
+        body["messages"] = system_msgs + other_msgs
+        return body
+```
+
+</details>
+
+使用此过滤器时应注意两点：
+
+- 在 `model_budgets_json` 中**使用模型选择器里显示的确切模型 ID**。连接使用 **ID 前缀**时，ID 为 `{prefix}.{raw_id}`（`openai.gpt-5.6-sol`），多模型 Pipe 使用 `{pipe.id}.{sub_id}`（`anthropic.claude-sonnet-5-20260514`），工作空间模型可有任意 ID，通常是 UUID。错误的 ID 会直接使用 `default_budget_tokens`，且不提示。
+- **为之后添加的内容留出空间。** `inlet()` 在 RAG 检索和附加原生工具定义之前运行。因此知识库和大型工具规范（网络搜索、记忆、代码解释器、MCP）会在裁剪后增加 token。请提高 `response_headroom_tokens` 以覆盖这些内容。
+
+### `tool_use ids were found without tool_result blocks` {#tool-use-ids-without-tool-result}
+
+如果已保存的历史中存在缺少对应结果的调用，或只有结果却没有相应调用（例如调用中断，或聊天过程中更改知识库），要求严格的提供商（Anthropic、AWS Bedrock Converse）会返回 `400 ... tool_use ids were found without tool_result blocks` 或相反的错误。Open WebUI 重建对话时会丢弃未配对的 `tool_use` 或 `tool_result` 条目，每个调用只与同一回复中的对应结果保留，让聊天得以继续。保存的聊天保持原样。如果仍看到此错误，说明裁剪历史的过滤器在这一步之后产生了新的未配对条目。请加入上面所示的工具调用修复。
+
+## SQLite 报 `database is locked` 或 `QueuePool limit of size N overflow M reached`（多个副本） {#database-is-locked}
+
+其他表现包括在一个实例中保存的数据未在另一个实例中出现，`/api/config`、聊天列表和 OIDC 回调卡住数秒到数分钟，以及日志显示 `PRAGMA journal_mode=WAL` 已启动但始终未完成。原因是多个副本共享 SQLite，或单个副本的 `webui.db` 位于网络文件系统（NFS、CIFS、CephFS、Azure Files 或网络 PVC）上。SQLite 锁在[网络文件系统上不可靠](https://www.sqlite.org/faq.html#q5)，而缓慢的 `fsync` 会一直占用池中的连接，直至耗尽。
+
+1. 迁移到 PostgreSQL，多个副本必须这样做。参见[第 1 步](/getting-started/advanced-topics/scaling#step-1-switch-to-postgresql)和[数据库迁移](/getting-started/advanced-topics/database-migration)。
+2. 单实例：将 `webui.db` 移至本地 SSD 或 NVMe（宿主机绑定挂载或节点本地卷）。上传文件仍可放在共享存储中。
+3. 迁移期间的权宜措施：设置 `DATABASE_POOL_SIZE=1` 和 `DATABASE_SQLITE_PRAGMA_BUSY_TIMEOUT=30000`。较大的池会使问题加重。
+
+## PostgreSQL 报 `QueuePool limit` 或 `too many clients already`（多个副本） {#postgres-pool}
+
+某个进程的连接池无法满足负载，或所有连接池的总量超过 PostgreSQL 的 `max_connections`。每个副本都有自己的连接池。按进程调整 `DATABASE_POOL_SIZE` 和 `DATABASE_POOL_MAX_OVERFLOW`，并按照[第 1 步](/getting-started/advanced-topics/scaling#step-1-switch-to-postgresql)核对总量。如果应用卡住，但 CPU 和 RAM 看起来正常，请提高 `THREAD_POOL_SIZE`（参见[性能调优](/getting-started/advanced-topics/performance-tuning)）。
+
+## 处理实时更新的副本 CPU 占用很高（多个副本） {#use-the-faster-json-encoder}
+
+每个 Socket.IO 事件都经由 Redis 编码和解码，使 JSON 处理成为最大的开销之一。请保留 [`ENABLE_ORJSON=True`](/reference/env-configuration#enable_orjson)（默认值），使整个应用使用内置的 orjson。orjson 拒绝的数据会回退到标准库处理。仍存在两处差异：响应体中的 `NaN` 和 `Infinity` 会变成 `null`（标准库会报错），输出也会直接携带 UTF-8 字符而非 `\uXXXX` 转义序列，这只影响对编码后的 JSON 计算校验和的系统。切换无需迁移。

@@ -253,192 +253,88 @@
   ],
   "exceptions": [
     {
-      "fingerprint": "a0938d208b5e5bfd259b9b9739d7edc386aa4c2a18b96f7b2884c46fdfa03610",
-      "reason": "The added bracket pair labels a link to the Tether integration settings used for personal oikb connections."
-    },
-    {
-      "fingerprint": "f306ce72b1c35c20097a3f99f9b61a2970fbd124f09ba77e08aca46e06d9abf2",
-      "reason": "The extra Tether mention identifies the app that owns the personal Integrations settings. The upstream Tether guide places personal OpenAPI connections there."
-    },
-    {
-      "fingerprint": "750da4fdb1b762f7c0ed1e6880e3881e67566763c773e5a80f2fa37709284ff6",
-      "reason": "The added local link points to the Tether guide's Bring Your Own Models and Tools section, which documents the personal OpenAPI connection path."
-    },
-    {
-      "fingerprint": "2a15086f1f7aa9bb4186ae176ccf59a2c1f7d350bd964f64aba4143d858db476",
-      "reason": "Caddy: the contents list adds one entry for the existing top-level security-headers section. All other block structure matches."
-    },
-    {
-      "fingerprint": "facf569ba311897a25541e1047144fab27c46e7c24ea3d7b6c245563ff9c7587",
-      "reason": "Caddy: the additional list marker belongs only to the contents entry for the existing security-headers section."
-    },
-    {
-      "fingerprint": "849643c1387b8f3464ef908254d0925aeb52c4dae4f6c61f5bffff69e7131262",
-      "reason": "Caddy: the extra bracket pair belongs only to the contents link for the existing security-headers section."
-    },
-    {
-      "fingerprint": "d1b24e3fd25ba18f235441e7843d40f739620442962a715fb83c0ed48e87abaa",
-      "reason": "Caddy: four upstream OpenWebUI spellings in two headings and their contents labels are corrected to Open WebUI. The matching fragments are unchanged."
-    },
-    {
-      "fingerprint": "596adbd85be5161caf05f527051ef9a1b89bf139fd725fae25d4b42203358c02",
-      "reason": "Caddy: the extra destination links to the existing security-headers section on the same page. No upstream destination changed."
-    },
-    {
-      "fingerprint": "0efd529de854c29555f6a9432cc98475e983e8570e62d2191b46f194d13846cf",
-      "reason": "Azure OpenAI overview: the requirement for 0.6.30 or later uses the standard Open WebUI spelling where upstream writes OpenWebUI. No product mention was added."
-    },
-    {
-      "fingerprint": "1b61337fe97a6ccab02bbc15eeed41270a2db1fc07fb3b9b6a7f2ce1bcd04399",
-      "reason": "Kokoro Web: four upstream OpenWebUI spellings in the setup heading, settings step, and two closing statements are normalized to Open WebUI. All ten mentions refer to the same product."
-    },
-    {
       "fingerprint": "c0bd78bea53fba4933a11a204dba2de5dd69edba362669aace1ed7c970def6a4",
       "reason": "Sponsorships: the alt text identifies the GitHub Sponsors badge instead of repeating its generic upstream label. The badge and its link are unchanged."
-    },
-    {
-      "fingerprint": "4e77101868b01ea4ff27f84731233bddfa7f77b8f71cbafba94fd743613b1787",
-      "reason": "Azure CLI authentication: Windows is present as lowercase windows in the upstream credentials bullet. This is a capitalization correction, not a new platform or an extra mention."
-    },
-    {
-      "fingerprint": "b9523ab93fcba7c373ff1f78e528edfce2b7d2e311187f27d415bb3bebec399c",
-      "reason": "Email processing: the unchanged screenshot shows five urgent action items in deadline order and states that all five are overdue. The localized alt text includes the visible count for accessibility; it does not change a number in the workflow."
-    },
-    {
-      "fingerprint": "3726b6da3be4acb47e74bddd0f02fc830cb5c01eded3f6bd82b6c96fa0ef370b",
-      "reason": "Keycloak: the upstream env fence at EOF lacks its closing delimiter. The Chinese file closes it and every fenced code body matches."
-    },
-    {
-      "fingerprint": "ef600f982a7f664cfec81be8d72d7ee77934fbabcf0de64176980d84cf05727b",
-      "reason": "The new link documents short-lived IP address certificates, available since January 15, 2026. The domain-only requirement still applies to this guide's unchanged setup."
-    },
-    {
-      "fingerprint": "67b3f17ddbdbabbeb9970079e3be83516226c522518d9e424943df5d58ec583e",
-      "reason": "The official Let's Encrypt January 15, 2026 announcement corrects the source's obsolete assertion that no IP certificates are available. This guide's domain name setup remains unchanged."
-    },
-    {
-      "fingerprint": "4f065d43dbebe6d9f3808d0b89274bfe1de8781eee14ef14b2f62126460a90c2",
-      "reason": "The translated Windows Firewall instruction uses the correct Windows capitalization; upstream writes 'windows firewall' in lowercase. The installation and firewall instructions match."
-    },
-    {
-      "fingerprint": "705f80d97a4dbda533fecf140007ca2a5e87bffba8102dea2a2a36b2eb6f7038",
-      "reason": "The service verification step formats the unchanged filename docker-compose.yml as inline code. Upstream leaves the filename bare, so the scanner counts its docker prefix as prose terminology."
-    },
-    {
-      "fingerprint": "82035265ed6b9a9b504694a642fca82ae89619aff24df86eed90550369c514c2",
-      "reason": "The one added pair of Markdown brackets labels a link to Dify's native app API documentation in the integration section."
-    },
-    {
-      "fingerprint": "902b27d37e333b2eff48c9fc3409639e8b74dcda95b38a4f335985c5283913f5",
-      "reason": "The integration section, recommendation, and both FAQs replace the repeated direct OpenAI-compatibility claim with the adapter requirement. Dify documents its own chat and workflow routes, not a drop-in Chat Completions API. Counts reflect the corrected procedure."
-    },
-    {
-      "fingerprint": "69fc9b4c83a4a3009b0c7441065ac85a55ebb67e01fbdb8c0b092416e4bd6c62",
-      "reason": "The added Dify API quickstart is first-party evidence for the distinction between Dify apps' native API and the OpenAI-compatible service that an adapter must expose."
-    },
-    {
-      "fingerprint": "f8472ae1c27f41c2366ca8d46d5f263b960a94b2be2db985cfe278076d299573",
-      "reason": "The Onyx access-control table and FAQ distinguish one self-hosted SSO provider from paid multi-provider SSO and group-level controls. The cloud paragraph distinguishes Google OAuth from OIDC/SAML per the linked pricing page. Group permissions remain explicit even where the RBAC acronym is not repeated."
-    },
-    {
-      "fingerprint": "883e29b8740240abe11526f84397505bcfdc911556c70551b4379455db654d5f",
-      "reason": "The Prerequisites heading uses the product name Open WebUI instead of upstream's OpenWebUI. It retains the original openwebui fragment and introduces no additional product reference."
-    },
-    {
-      "fingerprint": "e3bb76001ad618ab0e7096974fd2245a61b0b150fd68748e55793d03ede072db",
-      "reason": "Nginx: the local MD060 directive allows the editor's table formatting and does not change rendered content."
-    },
-    {
-      "fingerprint": "bee73982b0e0ef9120f813ece16a30a8a83c4c4d905da9c40c4fbf47e101d022",
-      "reason": "Nginx Proxy Manager: the Chinese file moves the single-line DuckDNS assignment into its own fence. All eight code bodies match the upstream text in order."
-    },
-    {
-      "fingerprint": "366c7e2c3e3bd6f17bbadff39f1c9ead134bdc0993f5bcbe02e0c3055fc6aeb1",
-      "reason": "Nginx Proxy Manager: the Chinese file adds a Bash fence for the single-line DuckDNS assignment. Existing fence metadata is retained."
-    },
-    {
-      "fingerprint": "18bb96c59c5d05eecaa36452df81c90ef3458f5dcbca987daa000a10386dcc78",
-      "reason": "The translation repeats HTTPS to clarify the mobile browser requirement, explicitly locates Settings in Open WebUI, and uses a straight apostrophe in Let's Encrypt where upstream uses a curly apostrophe."
-    },
-    {
-      "fingerprint": "b372925902666f78b232d753f82007a707554cd304647024bd5ee31a6d2f1aeb",
-      "reason": "The Encryption table cell contains one additional local cross-reference to storage encryption guidance. The original advice to encrypt backup data at rest remains."
-    },
-    {
-      "fingerprint": "7fb359b0933e1efc637b09868ec73fb5a2e1ddca86c33f26d887a28dc35f0ce5",
-      "reason": "The extra reference points to the existing database encryption section explaining supported encrypted storage and that SQLCipher is not supported."
-    },
-    {
-      "fingerprint": "78b2aed2b94f2ff95bd7e2d627fe60e53c5756158d1d57612965a6edb68fe0aa",
-      "reason": "LDAP: the upstream Bash fence at EOF lacks its closing delimiter. The Chinese file closes it and every fenced code body matches."
-    },
-    {
-      "fingerprint": "e1bfbe9f31449865a9889d8f7c7f9cff002c642fbc3c379b928a31ac37fe34c2",
-      "reason": "The sidebar label names the Pi agent product, which stays in English like the other agent product names."
-    },
-    {
-      "fingerprint": "ddc636655cdcdafc216ed7498ebdde37ceca96dd9382510367bd1ede17555456",
-      "reason": "HAProxy: the upstream file leaves its first code fence unterminated, so one block swallows the rest of the page. The Chinese file splits the merged block into separate fences; every command and configuration line matches the upstream text verbatim."
-    },
-    {
-      "fingerprint": "3aa5c07c9f27e56ff3ea42661e3fe9b11a50dbacc17478be3e0d91b869bb1d62",
-      "reason": "HAProxy: the upstream fence delimiters are broken, so the Chinese file restores them and keeps the shell and configuration language metadata."
-    },
-    {
-      "fingerprint": "fc382a49a12b41e6d4ddca596122b4116077ed46d336ecec5c69618066877145",
-      "reason": "HAProxy: the Red Hat and Debian samples retain the haproxy package name verbatim; the repair moves each command from a malformed inline span into a Bash block."
-    },
-    {
-      "fingerprint": "b9f835a88d7643decc80f33b002b0a544a48de94d11bc74c07e441fc92ed17e0",
-      "reason": "HAProxy: the Red Hat and Debian samples retain the haproxy package name verbatim; the repair moves each command from a malformed inline span into a Bash block."
-    },
-    {
-      "fingerprint": "95278fab2cc031fc01aab35671820a6ad2e45698bb83a63e7e0d689b7e1304fb",
-      "reason": "Monitoring: retain the published authentication-setup-for-api-key- fragment next to the API key setup guidance. The anchor is empty, and the built page exposes the ID."
-    },
-    {
-      "fingerprint": "494b6b87829790effaa336a681385544749a59e96e502381d5f3f41369f275ce",
-      "reason": "The Chinese Knowledge and RAG overview adds one link to its own oikb guide. The source table, feature links, and original knowledge-base link are retained."
-    },
-    {
-      "fingerprint": "71bcf5047dd94552e9c2239ee1af61834382a5d6ca6f99943b6cfb8eddcb7c6b",
-      "reason": "The extra Git mention is in the local oikb cross-reference; the pinned upstream Knowledge Base Sync guide lists Git among its supported connectors."
-    },
-    {
-      "fingerprint": "88a0810e0df0f49e57f6d142fa3aacffd32c911013d2307cf9751fa956b81613",
-      "reason": "The added local oikb guide explains how to keep knowledge bases synchronized with folders, Git repositories, wikis, and storage buckets."
     },
     {
       "fingerprint": "373391e4f5f8a466f8ee8f2a1537bba77647e4409a26f05d27eac004bf47922a",
       "reason": "Open Terminal Docker tab: the editor-only MD041 directive permits a tab fragment without a standalone title. It does not change rendered content."
     },
     {
-      "fingerprint": "4102a5e6df793404c64f930d99bea1821e3ebe1c6e23db499fd70dea172c2f62",
-      "reason": "OpenTelemetry: the local MD060 directive allows the editor's table formatting and does not change rendered content."
+      "fingerprint": "85d0c1f79fc811c8c70aff824d0042dd4671c3d28349880295cf2eaf3826a409",
+      "reason": "The one added pair of Markdown brackets labels a link to Dify's native app API documentation in the integration section."
     },
     {
-      "fingerprint": "8e5637e1b414e14a108004f5d286e0e8e777733b3338d5639c227ce5208bc214",
-      "reason": "The community-support bullet keeps the upstream Discord and Reddit wording and adds the GitHub Discussions link; the extra bracket pair belongs to that link."
+      "fingerprint": "daddbcbc5c497eb70f161864e324e098d9793ec2683052120cfadfcd597332aa",
+      "reason": "The added Dify API quickstart is first-party evidence for the distinction between Dify apps' native API and the OpenAI-compatible service that an adapter must expose."
     },
     {
-      "fingerprint": "f55a723a082ab9b8cfbad657633e01add03ff81ad589e267cbf8bd2996b384e7",
-      "reason": "The community-support bullet adds the GitHub Discussions link because the upstream Discord and Reddit links are removed under the site's external-link policy."
+      "fingerprint": "a2ec31805779cb9918410ab5db74e022a447da2ef2802869b6bd69cc5a59d8b1",
+      "reason": "The extra Tether mention identifies the app that owns the personal Integrations settings. The upstream Tether guide places personal OpenAPI connections there."
     },
     {
-      "fingerprint": "dc18296815b4c9ced735942f72a9e3640f5a5654154de520d38cb9340c287858",
-      "reason": "Firefox sidebar: the bare upstream documentation URL becomes a labeled link to the same page on the localized site."
+      "fingerprint": "c2ae2475b264c14d95d41f6845e7009cae3ca82689aef5448d640eb6127368a0",
+      "reason": "The added local link points to the Tether guide's Bring Your Own Models and Tools section, which documents the personal OpenAPI connection path."
     },
     {
-      "fingerprint": "e34439d1cfe353cbc31b1095497e5b3ac80856ee24b4aa14d9369b92226521da",
+      "fingerprint": "dcce7ecdf0cc2fd9b8e6a8ac57ff332f95da1dcf50131f44f8e65b54cf8c7f7f",
+      "reason": "LDAP: the upstream Bash fence at EOF lacks its closing delimiter. The Chinese file closes it and every fenced code body matches."
+    },
+    {
+      "fingerprint": "f8320fac78dde1ca0f8e50f4dd92e5c95bf30874b26b3c2c20b0c7bf15744d78",
+      "reason": "Keycloak: the upstream env fence at EOF lacks its closing delimiter. The Chinese file closes it and every fenced code body matches."
+    },
+    {
+      "fingerprint": "ce1532f73fc69770bd48651f288f7cce6fb97388e7f8ce1925d91349a7fe074d",
       "reason": "The Chinese homepage keeps its translation-status notice and its link to the English source; the extra bold delimiters belong to that notice."
     },
     {
-      "fingerprint": "692965be7b2a481af51be98252b2a86be85eb7542902fcaba885470b506cbe73",
+      "fingerprint": "9f269063bd9acf205fec45d26470689e51d499fbc20f82bb62f91770b970da0b",
       "reason": "The Chinese translation Beta notice directs readers to the official English documentation because translated content may be out of date or incomplete."
     },
     {
-      "fingerprint": "ce5dde2f8f201bec97462ab88a5ac0bc09f8fe036500103d8bd8077cc7586fd8",
-      "reason": "The first base URL in the OpenAI-compatible audio settings is defined as 基础 API 端点（Base URL） per the Chinese API terminology convention. All three Base URL references and the API key reference are retained."
+      "fingerprint": "0d77d4c81803bfeda541fcfc1524d9b8070c3a27e9a70c26db8dacb9eb2c272e",
+      "reason": "The additional permitted link labels GitHub Discussions in the community support list after removal of the policy-listed Discord and Reddit links."
+    },
+    {
+      "fingerprint": "9d79cb0177eb89c56f2780d2b612c701b0e4004a43fd8a52c0b4e787cc186847",
+      "reason": "GitHub Discussions provides a community support destination after removal of the policy-listed Discord and Reddit links."
+    },
+    {
+      "fingerprint": "a33f706378def609fbf4fd1536eafee4aea9de95f4eb5bc42c0c8762d79d8f6b",
+      "reason": "Azure CLI authentication: Windows is present as lowercase windows in the upstream credentials bullet. This is a capitalization correction, not a new platform or an extra mention."
+    },
+    {
+      "fingerprint": "c59dde03e6275e92d9773742d12aa58f68cacaec1f751842fd9aa6a25ea3b201",
+      "reason": "The Encryption table cell contains one additional local cross-reference to storage encryption guidance. The original advice to encrypt backup data at rest remains."
+    },
+    {
+      "fingerprint": "e68e4c739ef5785dbc3831ba038db3af5ec9412cb551bcbdab6576823eb7d3a4",
+      "reason": "The integration instructions and FAQ describe Dify's native app API and the OpenAI-compatible adapter it requires. The term counts reflect the corrected connection procedure."
+    },
+    {
+      "fingerprint": "0c7c09c1a0af0651321ec5e2c9381a0dfa9f315d2ba57c2247c1d7d8a5a176dd",
+      "reason": "The comparison distinguishes one self-hosted SSO provider from paid multi-provider SSO and group-level controls. Its cloud paragraph distinguishes Google OAuth from OIDC and SAML. The connector guidance distinguishes periodic indexing from paid source permission sync."
+    },
+    {
+      "fingerprint": "ed0d502d76b37e3c4b80a595791a7254f6b93110d97877295cd9ab13ca1d0981",
+      "reason": "The additional brackets and bold delimiters belong to the local Tether integration link and the settings path for personal OpenAPI connections."
+    },
+    {
+      "fingerprint": "85abe8f0d4aa88ae833c55f714e9d4ba41799383d40de93bb225d226ea61b7b7",
+      "reason": "The upstream page title and its endpoint section both use chats. Chinese gives the page title chats-overview and retains the endpoint section’s explicit chats anchor."
+    },
+    {
+      "fingerprint": "55b792fd7e3938e9a2f57707a79dfb3cf1258d1a0af3414358fe6c4742f43c33",
+      "reason": "Open WebUI remains in the introductory paragraph of the chat reference. The upstream page title collides with the endpoint section’s chats anchor, so the checker attributes this introductory text to the wrong section."
+    },
+    {
+      "fingerprint": "56362b32aa1b3de2f925685c09a1100aa486bc60989f725386346228f394dfbb",
+      "reason": "The Prerequisites heading uses the official Open WebUI spelling for upstream's OpenWebUI and retains the original openwebui fragment."
+    },
+    {
+      "fingerprint": "404790b72e502a58411e9b11b85e4dbc605f12c2bd073a946c1622e4ce46b7b9",
+      "reason": "The additional link points to the database schema page's encryption section. This supplements the unchanged advice to encrypt backups at rest."
     }
   ]
 }

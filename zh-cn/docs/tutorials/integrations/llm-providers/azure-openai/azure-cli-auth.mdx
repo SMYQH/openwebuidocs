@@ -2,18 +2,12 @@
 title: "Azure CLI 认证"
 ---
 
-:::warning
-
-本教程由社区贡献，Open WebUI 团队不提供支持。它仅演示如何根据你的使用场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-
-:::
-
-本指南说明如何通过 Azure CLI 和 Entra ID 认证，让 Open WebUI 对 Azure OpenAI 完成认证。
+本指南说明如何配置 Open WebUI，使其通过 Azure CLI 和 Entra ID 向 Azure OpenAI 进行身份验证。
 
 ## 前提条件 {#prerequisites}
 
 - **Azure CLI**：从 [Microsoft Learn](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) 安装
-- **Open WebUI**：版本 0.6.30 或更高
+- **Open WebUI**：需要运行中的实例，参见[快速开始](/getting-started/quick-start)。
 - **Azure 订阅**：拥有 Azure OpenAI 资源访问权限
 - **RBAC 角色**：你的用户或用户组必须对 Azure OpenAI 实例拥有 `Cognitive Services OpenAI User` 角色
 
@@ -31,7 +25,7 @@ az login
 
 ### 2. 验证 RBAC 权限 {#2-verify-rbac-permissions}
 
-请确保你的用户账号或用户组已经对 Azure OpenAI 资源分配了 `Cognitive Services OpenAI User` 角色。可在 Azure 门户中确认：
+请确认你的用户账号或用户组已获授 Azure OpenAI 资源的 `Cognitive Services OpenAI User` 角色。可在 Azure 门户中核对：
 
 1. 打开你的 Azure OpenAI 资源
 2. 进入 **Access control (IAM)**
@@ -39,7 +33,7 @@ az login
 
 ## Docker 配置 {#docker-configuration}
 
-### Dockerfile {#dockerfile}
+### Dockerfile
 
 创建或修改 Dockerfile，以便安装 Azure CLI：
 
@@ -49,7 +43,7 @@ RUN pip install azure-cli
 CMD [ "bash", "start.sh"]
 ```
 
-### Docker Compose {#docker-compose}
+### Docker Compose
 
 配置 `docker-compose.yml`，将 Azure CLI 配置目录挂载到容器内，并设置相应环境变量：
 
@@ -81,7 +75,7 @@ services:
     environment:
       - 'OLLAMA_BASE_URL=http://ollama:11434/'
       - AZURE_CONFIG_DIR=/app/.azure # THIS IS THE IMPORTANT BIT*
-      - 'WEBUI_SECRET_KEY='
+      - 'WEBUI_SECRET_KEY=<a long random string>'
     extra_hosts:
       - host.docker.internal:host-gateway
     restart: unless-stopped
@@ -96,9 +90,7 @@ volumes:
 - 设置 `AZURE_CONFIG_DIR` 环境变量，使 Open WebUI 能在容器中找到这些凭证
 
 ### 启动 Compose 栈 {#start-the-compose-stack}
-
 通过以下命令启动 docker compose 服务：
-
 ```bash
 docker compose up
 ```
@@ -107,9 +99,9 @@ docker compose up
 
 当 Docker 容器启动后：
 
-1. 前往 **管理面板** → **连接**
-2. 点击 **添加连接**
-3. 选择 **Azure OpenAI** 作为提供商
+1. 前往**设置 > 连接**（管理区）。
+2. 点击 **+**，选择**OpenAI 兼容（Chat Completions）**。
+3. 在**高级**中，将**提供商**设为 **Azure OpenAI**。
 4. 选择 **Entra ID** 作为认证类型
 5. 配置 Azure OpenAI 端点和部署信息
 6. 点击保存

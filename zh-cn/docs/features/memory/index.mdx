@@ -1,0 +1,114 @@
+---
+title: "记忆"
+sidebar_position: 1
+---
+
+import ThemedImage from '@theme/ThemedImage';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+# 记忆 {#memory}
+
+<ThemedImage
+  alt="记忆：三个叠放的抽屉，中间那个被拉了出来"
+  sources={{
+    light: useBaseUrl('/images/banners/chat-conversations-memory-light.svg'),
+    dark: useBaseUrl('/images/banners/chat-conversations-memory-dark.svg'),
+  }}
+  style={{ width: '100%', margin: '0.25rem 0 1.75rem' }}
+/>
+
+记忆让模型能在不同聊天中记住你和你的工作。每条记忆都是一则简短的记录，例如“后端任务首选 Python”或“网站项目每周五部署”。打开**记忆**开关即可启用此功能，开关位于**设置 > 个性化**。你可以在这里添加、编辑和删除记忆。将**函数调用**设为**原生**后，模型也能在聊天时自行保存和更新记忆。
+
+## 开启记忆并管理记忆条目 {#turn-on-memory-and-manage-your-memories}
+
+打开**设置 > 个性化**，开启**记忆**。开关的初始状态由管理员为所有用户统一设置。
+
+- 开关开启时，**已保存的记忆**会列出你的记忆。使用搜索框筛选，或用各条目上的按钮编辑和删除。
+- 选择**添加记忆**。此选项位于列表上方的**操作**菜单。填写记忆文本和[类型](#user-or-context)，也可以填写路径。
+- 同一菜单中的**清除记忆**会删除账户中的所有记忆，包括被搜索框筛掉的条目。此操作无法撤销。若只想删除一部分，请逐条删除。
+
+关闭开关后，列表会隐藏，聊天也不会再收到记忆。原有记忆仍会保留，重新开启开关即可恢复使用。
+
+如果设置中没有**个性化**，说明实例关闭了记忆功能，或你的角色缺少**记忆**权限。参见[为所有用户开启或关闭记忆](#turn-memory-on-or-off-for-everyone)。
+
+## 选择用户记忆还是上下文记忆？ {#user-or-context}
+
+每条记忆都属于以下两种类型之一。
+
+- **用户**：与你有关的事实、偏好或指令。每次聊天都会将这类记忆提供给模型，最多 2000 个字符。
+- **上下文**：其他值得保留的信息，例如项目细节或过往决定。仅当聊天涉及这些信息时才会提供给模型，另有 2000 字符的上限。
+
+把应该影响每次回答的信息放在**用户**中，把特定主题的细节放在**上下文**中。上下文记忆有独立的字符预算，可以保留许多条。
+
+记忆还可以设置**路径**。这是一个可选地址，例如 `work/website`，用于归类相关记忆。模型保存记忆时会选择类型和路径。手动添加时，可在对话框中选择。
+
+## 模型何时会看到哪些记忆 {#what-the-model-sees-and-when}
+
+每次回复前，Open WebUI 都会将以下记忆添加到请求中：
+
+- 所有**用户**记忆。
+- 与最近七条消息语义匹配的**上下文**记忆。
+- 消息提到某条路径中的词时，加入该路径下的**上下文**记忆。例如，提到“website”时匹配 `work/website`。
+
+使用**原生**函数调用时，记忆作为隐藏的 `recall_memories` 工具结果附在消息之后。聊天已收到的记忆不会重发，因此未涉及新记忆的消息不会添加内容。旧版模式则在每轮都把记忆附到消息末尾。两种模式都要求模型启用**记忆**能力。
+
+记忆按字母顺序排列，优先按路径排序。超出字符预算的文字会直接截断，系统不会发出提示。**用户**记忆过多时，排在最后的条目始终无法送达模型。
+
+语义匹配采用**相关性阈值**，可在管理区的**设置 > 文档**中调整，也可用 [`RAG_RELEVANCE_THRESHOLD`](/reference/env-configuration#retrieval_relevance_threshold) 配置。设置值大于 `0` 时，低于阈值的匹配项会被直接丢弃。记忆不会经过重排序，即使关闭**混合搜索**，这个阈值也仍然生效。因此，按重排序分数调出的阈值可能导致所有上下文记忆都无法匹配。如果模型始终收不到上下文记忆，请降低阈值或设为 `0`。
+
+记忆的保存和检索效果取决于模型。前沿模型通常能妥善管理记忆，小型本地模型保存或检索记忆的表现可能不稳定。
+
+## 让模型自行保存记忆 {#let-the-model-save-memories-itself}
+
+将**函数调用**设为**原生**后，模型会获得记忆工具，自行决定要保存、修正或查找什么。它可能会说*“我会记住你的界面项目偏好深色模式”*，并在后台保存这条记忆。模型添加的每条记忆都会出现在**设置 > 个性化**中，可在此编辑或删除。
+
+| 工具 | 模型用它做什么 |
+| --- | --- |
+| `update_memory` | 一次调用即可批量添加、替换、移动或移除记忆。替换可以修正事实，同时避免保留重复条目。 |
+| `search_memories` | 按内容、路径、类型或精确的 `id` 查找或浏览记忆。默认返回 5 条结果，每条都带有对应的 `id`。 |
+| `list_memories` | 列出聊天可以使用的记忆，附带内容和时间戳。聊天位于[文件夹](#folder-memory)中时，列表也包含该文件夹的记忆。 |
+| `list_memory_paths` | 列出已保存的路径，供模型写入前确认相关记忆的位置。 |
+| `read_memory_path` | 读取指定路径的记忆，也包括邻近的父路径和子路径。 |
+
+使用工具需满足以下全部条件：
+
+1. 实例和你的角色都已启用记忆（见[下文](#turn-memory-on-or-off-for-everyone)），且你已打开**记忆**开关。
+2. 模型的**函数调用**设为默认的**原生**。参见[工具](/features/tools/)。
+3. 开启模型的**记忆**能力、**内置工具**能力，以及**记忆**工具类别。该类别位于**内置工具**下。这些选项默认均已开启，可在管理区的**设置 > 模型**中查看。对于你自己的模型，请在**工作区 > 模型**中查看。参见[模型设置](/features/models/model-settings)。
+
+模型必须能判断哪些事实值得保存。无需前沿模型，**GPT-5.6 Luna**、**Gemini 3.5 Flash-Lite**、**MiniMax M3**，或本地运行的 **Qwen 3.6 27B** 或 **Muse Glimmer 30B** 已达到最低要求。近期发布且擅长调用工具的模型也能胜任，只有非常小的模型会遇到困难。完整清单见[内置工具](/features/tools/built-in-tools)。
+
+[自动化任务](/features/automations/)在同样的条件下获得记忆工具，前提是所有者已开启记忆。这取决于所有者的**记忆**开关。如果从未设置，则采用默认界面设置；没有默认界面设置时，采用实例级的**记忆**设置。
+
+:::warning 记忆操作后回复为空
+记忆工具使用原生工具调用，因此连接的流式输出必须符合 OpenAI 架构。如果端点的流式工具调用省略了 `index` 字段，例如 Google 的 OpenAI 兼容层，系统会丢弃调用，该轮会返回空的助手消息，日志中也没有记录。模型自行决定何时调用 `list_memories` 或 `update_memory`，所以只会偶尔出现空回复。参见[模型使用工具时回复为空](/troubleshooting/broken-page-or-replies#blank-replies-when-the-model-uses-a-tool)。
+:::
+
+## 将记忆限制在一个文件夹内 {#folder-memory}
+
+在[文件夹](/features/folders/)的聊天中保存的记忆属于该文件夹。文件夹内的聊天可收到该文件夹的记忆以及账户记忆，外部聊天始终看不到该文件夹的记忆。每个文件夹各自保留记忆，子文件夹的聊天不会收到上级文件夹的记忆。这样，客户约定或代码库特性等项目细节就不会进入其他对话。
+
+若要管理这些记忆，请打开文件夹的**编辑**对话框，选择**个性化**。这里列出了文件夹的记忆，可通过**添加记忆**添加条目，也可调整**记忆**设置：
+
+- **默认**：文件夹中的聊天使用该文件夹的记忆和你的账户记忆。
+- **仅文件夹**：文件夹中的聊天仅使用该文件夹的记忆。聊天搜索工具只会查找此文件夹自己的历史聊天，其他位置的聊天也无法查找此文件夹中的聊天。
+
+即使文件夹由他人共享给你，其中的记忆也归你个人所有。**设置 > 个性化**将这些记忆与账户记忆一并列出，并标注各条所属的文件夹。删除文件夹也会删除它及其子文件夹的记忆，即使保留聊天。文件夹的**用户**记忆像账户中的用户记忆一样提供给聊天，但会优先计入上下文预算，然后才计入匹配到的上下文记忆。因此，文件夹的用户记忆越多，匹配项可用的空间就越少。
+
+## 记忆存在哪里？ {#where-are-memories-stored}
+
+记忆存放在 Open WebUI 数据库中，按账户隔离。系统还会使用配置的嵌入模型在向量数据库中索引记忆文本，因此添加记忆或更改文本需要可用的嵌入模型和向量数据库。精简镜像需要外部嵌入引擎和 PostgreSQL，后者需配合 pgvector 使用。如果添加或编辑记忆时返回 `Configure PGVECTOR_DB_URL for remote vector storage`，请配置向量数据库连接。参见[精简镜像省略的内容](/getting-started/quick-start#what-slim-leaves-out)和[切换到外部向量数据库](/getting-started/advanced-topics/scaling#step-4-switch-to-an-external-vector-database)。
+
+## 为所有用户开启或关闭记忆 {#turn-memory-on-or-off-for-everyone}
+
+- **记忆**开关控制整个实例的记忆功能。可在**聊天**部分找到此开关，路径为管理区的**设置 > 功能**。也可通过 [`ENABLE_MEMORIES`](/reference/env-configuration#enable_memories) 配置，默认开启。关闭后，所有用户都看不到**个性化**，也不能访问记忆 API 端点。已存储的记忆不会再送达模型，模型也不会获得记忆工具。
+- **记忆**权限对各角色或群组起相同作用。可在**功能**下找到此权限，路径为管理区的**设置 > 群组**。也可通过 [`USER_PERMISSIONS_FEATURES_MEMORIES`](/reference/env-configuration#user_permissions_features_memories) 配置，默认开启。每次聊天请求都会在服务器上检查权限。因此，即使个人的**记忆**开关仍处于开启状态，或者 API 客户端发送了 `features: {"memory": true}`，请求也不会收到记忆。管理员不受此限制。参见[权限](/features/authentication-access/rbac/permissions)。
+
+### 停止向每条提示自动添加记忆 {#memory-system-context}
+
+**记忆系统上下文**位于**记忆**下，路径为管理区的**设置 > 功能**。也可通过 [`ENABLE_MEMORY_SYSTEM_CONTEXT`](/reference/env-configuration#enable_memory_system_context) 配置，默认开启。它控制[模型何时会看到哪些记忆](#what-the-model-sees-and-when)一节所述的自动检索行为。关闭后，系统不会自动向提示添加记忆，但模型仍可用工具读取、添加、更新和删除记忆。
+
+### 字符预算与后台审查 {#budgets-and-background-review}
+
+- [`MEMORIES_USER_CHAR_LIMIT`](/reference/env-configuration#memories_user_char_limit) 和 [`MEMORIES_CONTEXT_CHAR_LIMIT`](/reference/env-configuration#memories_context_char_limit)（默认均为 `2000`）分别限制每个请求可添加的**用户**记忆和**上下文**记忆的字符数。提高上限可以让模型收到更多内容，已保存的记忆始终保留完整文本。界面中没有相关开关，实例启动后，已保存的值优先于修改后的环境变量，除非 [`ENABLE_PERSISTENT_CONFIG`](/reference/env-configuration#enable_persistent_config) 为 `False`。也可使用 `memories.user_char_limit` 和 `memories.context_char_limit`，通过配置导入 API 修改已保存的值。
+- [`ENABLE_MEMORY_BACKGROUND_REVIEW`](/reference/env-configuration#enable_memory_background_review)（默认关闭）让聊天所用的模型每隔 [`MEMORIES_REVIEW_INTERVAL_TURNS`](/reference/env-configuration#memories_review_interval_turns) 轮（默认 `10` 轮）审查近期对话，自行添加、替换、移动或移除任一类型的记忆，无需完全依赖工具调用。

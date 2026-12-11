@@ -34,11 +34,9 @@ volumes:
 
 :::
 
-
-
 ### 运行预发布镜像 {#running-the-pre-release-image}
 
-`:dev` 是 Open WebUI 的预发布通道，实际上就是每夜构建：每项改动都会先进入 `dev` 分支，然后才会进入其他地方，而发布当天的 `dev` 就是即将发布的版本。在第二个实例上运行它可以让你提前看到那个版本，你反馈的问题也会在正式发布之前而不是之后得到修复。
+`:dev` 是 Open WebUI 的预发布通道，实际采用每日构建方式。所有改动都会先合并到 `dev` 分支，下个正式版本就是发布当天的 `dev`。在第二个实例上运行它，可以提前试用下个版本，并在正式发布前报告发现的问题。
 
 更改标签，并且重要的是，给它一个**独立的数据卷和独立的端口**：
 
@@ -63,7 +61,7 @@ volumes:
 开发构建可能会迁移数据库，而正式发布的镜像可能无法读取迁移后的数据库。因此，共用数据卷可能导致你无法退回 `:main`。请像上面那样，让 `open-webui-dev` 使用独立的数据卷。
 :::
 
-把它作为第二个服务与你的常规服务并列添加，两者就会同时运行，分别占用 3000 和 3001 端口。若发现任何看起来不对的地方，请在 [GitHub](https://github.com/open-webui/open-webui/issues) 上反馈。预发布的测试充分程度取决于有多少人选择安装它，因此这是运维人员能够贡献的最有价值的一件事。
+将其作为第二项服务添加到常用服务旁，两项服务便可分别在 3000 和 3001 端口上同时运行。如果发现异常，请在 [GitHub](https://github.com/open-webui/open-webui/issues) 上报告。
 
 ### 使用 Compose 支持 GPU {#gpu-support-with-compose}
 
@@ -83,13 +81,13 @@ deploy:
           capabilities: [gpu]
 ```
 
-这样，应用就能使用可用的 GPU 资源。`:cuda` 镜像会在 GPU 上运行 Open WebUI 自己的本地模型，包括嵌入、重排序和 Whisper 语音转文字。只有给 Ollama 容器分配 GPU 后，Ollama 的模型才会使用它。`driver: nvidia` 预留需要主机上安装 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)，与 [GPU 支持](#gpu-support-nvidia) 中的 `--gpus all` 一样。如果没有检测到 GPU，镜像会回退到 CPU 并记录 `CUDA unavailable (USE_CUDA_DOCKER=true), falling back to CPU`。预发布通道对应的标签是 `:dev-cuda`。
+`:cuda` 镜像会将 Open WebUI 自带的本地模型（嵌入、重排序和 Whisper 语音转文字模型）移到 GPU 上运行。只有 Ollama 容器获分配 GPU 时，Ollama 模型才会使用它。`driver: nvidia` 设备预留需要在主机上安装 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)，与 [GPU 支持](#gpu-support-nvidia)中的 `--gpus all` 要求相同。如果容器看不到 GPU，镜像会回退到 CPU，并记录 `CUDA unavailable (USE_CUDA_DOCKER=true), falling back to CPU`。预发布通道的镜像标签为 `:dev-cuda`。
 
 ### 辅助脚本 {#helper-scripts}
 
 代码库中附带了一组辅助脚本，用于简化常见的 Docker 工作流：
 
-- `docker-compose-launcher.sh` —— 交互式 Compose 启动器，具备 GPU 自动检测、可配置的 WebUI/API 端口、用于存放 Ollama 模型的宿主机数据卷挂载以及可选的 Playwright 支持。它运行的是仓库自带的 `docker-compose.yaml`，而不是上面的文件；后者会在 Open WebUI 旁边再启动一个 Ollama 容器。该 Ollama 不会在你的机器上发布任何端口；`--enable-api` 会加上 `docker-compose.api.yaml` 并在 `11435` 端口发布它。`--build` 会从你的检出目录构建镜像，而不是拉取镜像。运行 `./docker-compose-launcher.sh --help` 查看完整参数列表。使用 `--drop` 可以停止并移除 Compose 项目。含方括号的选项要用引号括起来，例如 `./docker-compose-launcher.sh '--enable-gpu[count=1]'`，否则 zsh（macOS 的默认 shell）会报 `no matches found`。
+- `docker-compose-launcher.sh`：交互式 Compose 启动脚本，支持自动检测 GPU、自定义 WebUI 和 API 端口、为 Ollama 模型挂载主机目录，并可选用 Playwright。它运行仓库自带的 `docker-compose.yaml`，在 Open WebUI 之外启动第二个容器运行 Ollama。这一 Ollama 容器不在主机上发布端口。`--enable-api` 会添加 `docker-compose.api.yaml`，将服务发布到端口 `11435`。`--build` 会从当前检出的源码构建镜像。运行 `./docker-compose-launcher.sh --help` 查看全部参数。使用 `--drop` 拆除项目。包含方括号的选项需要加引号，例如 `./docker-compose-launcher.sh '--enable-gpu[count=1]'`，否则 zsh（macOS 的默认 Shell）会报 `no matches found` 并停止。
 - `docker-cleanup.sh` —— 停止 Compose 项目，并用 `docker compose down -v` **删除所有卷**，包括你的聊天记录以及存放所有已下载模型的 Ollama 卷。销毁数据前会要求确认。
 - `docker-run.sh` —— 构建 Open WebUI 镜像并运行单容器，通过 `OPEN_WEBUI_PORT`（默认 `3000`）对外暴露。它不会设置 `WEBUI_SECRET_KEY`，因此在把该容器用于快速测试之外的场景前，请先在其 `docker run` 命令行中补上一个。
 - `docker-ollama.sh` —— 拉取并运行官方 Ollama 容器，支持可选的 GPU 透传，通过 `OLLAMA_PORT`（默认 `11434`）对外暴露。
@@ -97,7 +95,10 @@ deploy:
 
 ---
 
+
 ## 卸载 {#uninstall}
+
+
 
 1.  **停止并删除服务：**
     在包含 `docker-compose.yml` 的目录中运行：

@@ -7,11 +7,12 @@ title: "扩展 Open WebUI"
 
 Open WebUI 可以从单用户扩展到全组织部署。它采用**无状态、容器优先的架构**，扩展方式与其他现代 Web 应用相同：先将状态迁移到共享服务，再在负载均衡器后增加实例。
 
-本指南概述扩展步骤。各变量的详细说明见[环境变量参考](/reference/env-configuration)。单实例调优请参见[优化、性能与内存占用](/troubleshooting/performance)。扩展后的部署出现问题时，请参见[扩缩容与高可用故障排查](/troubleshooting/multi-replica)。
+本指南概述扩展步骤。各变量的详细说明见[环境变量参考](/reference/env-configuration)。单实例调优请参见[优化、性能与内存占用](/troubleshooting/slow-or-cut-off)。扩展后的部署出现问题时，请参见[扩缩容与高可用故障排查](/troubleshooting/broken-page-or-replies#several-replicas)。
 
 ---
 
 ## 了解默认配置 {#understanding-the-defaults}
+
 Open WebUI 默认是**自包含的单实例部署**。标准 Docker 镜像包含：
 
 - **内嵌 SQLite**，通过持久化卷保存应用数据
@@ -30,6 +31,7 @@ PostgreSQL 保存文件元数据和存储路径，向量数据库保存嵌入向
 ---
 
 ## 第 1 步——切换到 PostgreSQL {#step-1-switch-to-postgresql}
+
 **何时需要：** 你计划运行不止一个 Open WebUI 实例，或者你的 SQLite 文件位于本地直连的 SSD/NVMe 之外的任何介质上。
 
 :::tip 如果你是本地磁盘上的单副本部署，就不需要这一步
@@ -53,7 +55,7 @@ DATABASE_URL=postgresql://user:password@db-host:5432/openwebui
 - Open WebUI **不会**在数据库之间迁移数据，因此在 SQLite 中已有生产数据之前就要规划好这一步。
 - **连接池。** 未设置 [`DATABASE_POOL_SIZE`](/reference/env-configuration#database_pool_size) 时，每个进程使用 SQLAlchemy 默认的 5 个连接加 10 个溢出连接。一旦设置了 `DATABASE_POOL_SIZE`，溢出连接默认值会降为 `0`，因此还要设置 [`DATABASE_POOL_MAX_OVERFLOW`](/reference/env-configuration#database_pool_max_overflow)。`DATABASE_POOL_SIZE=0` 会禁用连接池。对于繁忙实例，`DATABASE_POOL_SIZE=15` 配 `DATABASE_POOL_MAX_OVERFLOW=20` 是一个不错的起点。
 - **按数据库服务器规划连接数。** 启用 PostgreSQL 池后，每个工作进程各有一个同步和一个异步应用连接池。当 `VECTOR_DB=pgvector` 且未设置 `PGVECTOR_DB_URL` 时，后者默认使用 `DATABASE_URL`。即使它指向同一台服务器，pgvector 也会针对该 URL 创建独立引擎。统计连接到每台服务器的连接池，再乘以所有副本的工作进程总数。示例见 [PostgreSQL 连接池容量](/reference/env-configuration#database_pool_size)。
-- 单实例的连接池调优请参见[连接池大小](/troubleshooting/performance#connection-pool-sizing)。
+- 单实例的连接池调优请参见[连接池大小](/getting-started/advanced-topics/performance-tuning#connection-pool-sizing)。
 
 凭据处理和静态加密请参见[加固指南的数据库一节](/getting-started/advanced-topics/hardening#database)。
 
@@ -61,11 +63,12 @@ DATABASE_URL=postgresql://user:password@db-host:5432/openwebui
 
 在 NFS、CephFS、Azure Files 或网络支撑的 Kubernetes PVC 上，SQLite 在低负载时还能正常工作，一旦并发上来就会失败：连接池超时、`database is locked`，以及简单查询卡住数秒甚至数分钟。每次提交都要等待一次缓慢的网络 `fsync`，而 SQLite 的文件锁定[在网络文件系统上并不可靠](https://www.sqlite.org/faq.html#q5)。把连接池调得更大只会让情况更糟。
 
-只要 SQLite 仍留在网络存储上，就没有哪个配置能解决这个问题。请切换到 PostgreSQL（本步骤），或者在单节点部署中把 `webui.db` 移到本地 SSD/NVMe。上传文件与 RAG 文件仍可留在共享文件系统上。机制层面的说明见[磁盘 I/O 延迟](/troubleshooting/performance#disk-io-latency-sqlite--storage)；症状与临时缓解办法见[数据库损坏 / “锁定”错误](/troubleshooting/multi-replica#4-database-corruption--locked-errors)。
+只要 SQLite 仍留在网络存储上，就没有哪个配置能解决这个问题。请切换到 PostgreSQL（本步骤），或者在单节点部署中把 `webui.db` 移到本地 SSD/NVMe。上传文件与 RAG 文件仍可留在共享文件系统上。机制层面的说明见[磁盘 I/O 延迟](/troubleshooting/slow-or-cut-off#disk-io-latency-sqlite--storage)；症状与临时缓解办法见[数据库损坏 / “锁定”错误](/troubleshooting/slow-or-cut-off#database-is-locked)。
 
 ---
 
 ## 第 2 步——加入 Redis {#step-2-add-redis}
+
 **何时需要：** 你运行不止一个 Open WebUI 实例。
 
 Redis 让所有实例能够协同工作。它有两个作用：
@@ -88,34 +91,35 @@ Open WebUI 使用的是普通 Redis 命令，因此像 [**Valkey**](/tutorials/i
 
 **需要了解的关键点：**
 
-- 单实例部署在没有 Redis 时也能工作，但此时**登出不会吊销会话令牌**：它会一直有效直到过期（默认 4 周）。修改密码和**登出所有设备**在没有 Redis 时也照常可用。对于生产环境或敏感数据，请添加 Redis 或缩短 `JWT_EXPIRES_IN`。参见[令牌吊销](/getting-started/advanced-topics/hardening#token-revocation)。
+- 单实例可在没有 Redis 时运行，但**登出后会话令牌会保持有效**，直至到期（默认 4 周）。即使没有 Redis，修改密码和**登出所有设备**也能使用。对于生产环境或敏感数据，请添加 Redis 或缩短 `JWT_EXPIRES_IN`。参见[令牌吊销](/getting-started/advanced-topics/hardening#token-revocation)。
 - [Tether](/ecosystem/tether) 连接在 [`UVICORN_WORKERS`](/reference/env-configuration#uvicorn_workers) 大于 1 时需要 Redis。参见它的[要求](/ecosystem/tether#requirements)。
 - **Redis Sentinel：** 设置 [`REDIS_SENTINEL_HOSTS`](/reference/env-configuration#redis_sentinel_hosts) 和 [`WEBSOCKET_SENTINEL_HOSTS`](/reference/env-configuration#websocket_sentinel_hosts)（websocket 管理器只读取后者）。`REDIS_URL` 的主机部分应为 master 的服务名。设置 `REDIS_SOCKET_CONNECT_TIMEOUT=5`，避免故障转移时长时间挂起。
 - **Redis Cluster**（例如以集群模式运行的 AWS ElastiCache）：设置 [`REDIS_CLUSTER=true`](/reference/env-configuration#redis_cluster)。websocket 管理器会遵循该设置。
 - 设置 Redis 服务器的 `timeout`（例如 `1800`）以及足够高的 `maxclients`（10000+），以防止连接耗尽。
-- 对于大流量流式输出，请提高 Redis 的 Pub/Sub 输出缓冲区限制；参见 [WebSocket Pub/Sub 缓冲区限制](/tutorials/integrations/redis#websocket-pubsub-buffer-limits)。
+- 对于高负载的流式输出，请提高 Redis 的 Pub/Sub 输出缓冲区限制。参见 [WebSocket Pub/Sub 缓冲区限制](/tutorials/integrations/redis#websocket-pubsub-buffer-limits)。
 - 所有实例必须使用相同的 [`WEBSOCKET_REDIS_ROOM_CHANNELS`](/reference/env-configuration#websocket_redis_room_channels) 值。参见[按房间分配的 Redis 频道](#per-room-redis-channels)。
-- 对于绝大多数部署，即使有数千名用户，**单个 Redis 实例**也足够。在考虑 Redis Cluster 之前，请先排查可修复的配置问题（参见[常见错误模式](/troubleshooting/performance#common-anti-patterns)）。
+- 对于绝大多数部署，即使有数千名用户，**单个 Redis 实例**也足够。在考虑 Redis Cluster 之前，请先排查可修复的配置问题（参见[常见错误模式](/getting-started/advanced-topics/performance-tuning#common-anti-patterns)）。
 
-如需完整的 Redis 搭置（Docker Compose、Sentinel、Cluster、验证），请参阅 [Redis WebSocket 支持](/tutorials/integrations/redis) 教程。若需处理反向代理后的 WebSocket 和 CORS 问题，请参见[连接错误](/troubleshooting/connection-error#https-tls-cors--websocket-issues)。
+完整的 Redis 配置（Docker Compose、Sentinel、Cluster 和验证）见 [Redis WebSocket 支持](/tutorials/integrations/redis)。排查反向代理后的 WebSocket 和 CORS 问题，参见[连接错误](/troubleshooting/broken-page-or-replies#https-tls-cors--websocket-issues)。
 
 ---
 
 ## 第 3 步——运行多个实例 {#step-3-run-multiple-instances}
+
 **何时需要：** 你需要服务更多用户，或希望获得高可用性。
 
 在共享状态就绪之后，在**负载均衡器**后面按需运行任意数量的相同实例。
 
 :::warning
-请先完成**第 1、2、4、5 步**。所有副本还必须使用相同的 `WEBUI_SECRET_KEY`，否则用户会遇到[登录循环和 401 错误](/troubleshooting/multi-replica#1-login-loops--401-unauthorized-errors)。关于如何生成、保存和轮换该密钥（以及 `OAUTH_SESSION_TOKEN_ENCRYPTION_KEY`），参见[密钥](/getting-started/advanced-topics/hardening#secret-key)。预检查清单参见[核心要求检查表](/troubleshooting/multi-replica#core-requirements-checklist)。
+请先完成**第 1、2、4、5 步**。所有副本还必须使用相同的 `WEBUI_SECRET_KEY`，否则用户会遇到[登录循环和 401 错误](/troubleshooting/sign-in#login-loops-or-401-unauthorized-across-replicas)。关于如何生成、保存和轮换该密钥（以及 `OAUTH_SESSION_TOKEN_ENCRYPTION_KEY`），参见[密钥](/getting-started/advanced-topics/hardening#secret-key)。预检查清单参见[核心要求检查表](/troubleshooting/broken-page-or-replies#several-replicas)。
 :::
 
 每个实例保持一个 worker（[`UVICORN_WORKERS=1`](/reference/env-configuration#uvicorn_workers)，默认值），通过调整副本数来扩展。这样每个副本都有自己的内存上限，也可以单独重启。
 
-- **Docker Compose**（单主机）：在 Open WebUI 服务上设置 `deploy.replicas`，或运行 `docker compose up -d --scale open-webui=3`。请移除该服务上固定的主机端口映射（如 `3000:8080`），因为只有一个容器能绑定主机端口。在同一个 Compose 项目中放置一个反向代理（Nginx、Traefik 或 Caddy），并将其指向 `open-webui:8080`；Docker 的 DNS 会为该服务名返回所有副本，代理再以轮询方式把请求分摊到它们。启用 WebSocket（默认开启）时，普通的轮询即可；粘性会话何时有帮助请参见[会话亲和性](/troubleshooting/multi-replica#session-affinity-sticky-sessions)。Nginx 只在启动时解析该名称，因此修改副本数后需要重新加载它。
+- **Docker Compose**（单主机）：在 Open WebUI 服务上设置 `deploy.replicas`，或运行 `docker compose up -d --scale open-webui=3`。删除该服务固定的宿主机端口映射（如 `3000:8080`），因为同一宿主机端口只有一个容器能绑定。在同一个 Compose 项目中放置反向代理（Nginx、Traefik 或 Caddy），将其指向 `open-webui:8080`。Docker 的 DNS 会为该服务名返回所有副本，代理再以轮询方式将请求分摊给它们。WebSocket 开启时（默认），普通轮询即可。粘性会话何时有用，参见[会话亲和性](/troubleshooting/broken-page-or-replies#session-affinity-sticky-sessions)。Nginx 仅在启动时解析该名称，因此修改副本数后需重新加载。
 - **Docker Swarm** 或 **Kubernetes**（多主机）：设置服务或 Deployment 的副本数，或交给自动扩缩容机制管理。参见 [Docker Swarm](/deployment/docker-swarm) 和 [Kubernetes](/deployment/kubernetes)。
 
-只让一个进程执行数据库迁移；参见[更新与迁移](/troubleshooting/multi-replica#updates-and-migrations)。Compose 会给每个副本相同的设置，因此 `ENABLE_DB_MIGRATIONS` 无法自行挑选其中一个。升级时先缩容到一个副本（`docker compose up -d --scale open-webui=1`），等待其健康后再扩回去。
+只让一个进程运行数据库迁移。参见[更新与迁移](/troubleshooting/wont-start#updates-and-migrations)。Compose 为每个副本提供相同的设置，因此 `ENABLE_DB_MIGRATIONS` 无法只选中某个副本。升级时先缩容到一个副本（`docker compose up -d --scale open-webui=1`），等待其通过健康检查后再扩容。
 
 ### 将 HTTP 压缩卸载给负载均衡器 {#offload-http-compression-to-the-load-balancer}
 
@@ -137,7 +141,7 @@ UVICORN_WS_PER_MESSAGE_DEFLATE=false
 
 在较大规模下还有两项设置很重要：
 
-- **心跳。** [`WEBSOCKET_HEARTBEAT_INTERVAL=60`](/reference/env-configuration#websocket_heartbeat_interval) 会把每个打开标签页的心跳流量减半（默认每 30 秒一次）。其代价参见 [WebSocket 心跳](/troubleshooting/performance#websocket-heartbeats)。
+- **心跳。** [`WEBSOCKET_HEARTBEAT_INTERVAL=60`](/reference/env-configuration#websocket_heartbeat_interval) 会把每个打开标签页的心跳流量减半（默认每 30 秒一次）。其代价参见 [WebSocket 心跳](/getting-started/advanced-topics/performance-tuning#websocket-heartbeats)。
 - **残留的流。** 流式响应会保存在 Redis 中，以便重新连接的浏览器能够继续接收，并在完成时删除。[`REDIS_RESPONSE_STREAM_TTL`](/reference/env-configuration#redis_response_stream_ttl)（默认 `3600` 秒）会清理副本在流式传输中途被杀死时留下的条目。
 
 #### 在代理层配合静态资源缓存 {#pair-it-with-static-asset-caching-at-the-proxy}
@@ -148,7 +152,7 @@ UVICORN_WS_PER_MESSAGE_DEFLATE=false
 
 以 Nginx 为例：
 
-``` nginx
+```nginx
 proxy_cache_path /var/cache/nginx/openwebui levels=1:2 keys_zone=OPENWEBUI_STATIC:10m
                  max_size=1g inactive=7d use_temp_path=off;
 
@@ -167,13 +171,13 @@ location ^~ /_app/immutable/ {
 ```
 
 - `immutable` 可以阻止浏览器在重新加载时重新验证。`max-age=2592000, immutable`（30 天）效果几乎一样。
-- HTML 外壳和 `/_app/version.json` 应保持不缓存或只缓存几分钟，否则用户会错过升级。除非设置了 [`CACHE_CONTROL`](/reference/env-configuration#cache_control)，否则 Open WebUI 会以 `Cache-Control: no-cache` 发送 HTML 外壳；请在代理层保留该头部。
-- `proxy_cache` 让每个资源在每个缓存生命周期内只从某个副本获取一次，而不是每个用户获取一次。
+- HTML 外壳和 `/_app/version.json` 应保持不缓存或只缓存几分钟，否则用户会错过升级。除非设置了 [`CACHE_CONTROL`](/reference/env-configuration#cache_control)，否则 Open WebUI 会以 `Cache-Control: no-cache` 发送 HTML 外壳。请在代理侧保留该标头。
+- 使用 `proxy_cache` 后，所有用户共用缓存，每个资源在每次缓存有效期内仅从副本获取一次。
 - Nginx 会对每个响应都进行压缩（它的缓存保存的是未压缩的响应体），因此请使用适中的级别：`gzip_comp_level 4;` 或 brotli 质量 4 到 5，并加上 `gzip_min_length 1000;`。
 
 ### 将 JSON 编码器切换为 orjson {#switch-the-json-encoder-to-orjson}
 
-在有多个实例时，每一次实时更新都会穿过 Redis 并以 JSON 编码和解码。[`ENABLE_ORJSON`](/reference/env-configuration#enable_orjson)（默认 `True`）会为这一环节以及应用其余部分使用快得多的 [orjson](https://pypi.org/project/orjson/) 库。请保持它开启。行为差异参见[使用更快的 JSON 编码器](/troubleshooting/multi-replica#use-the-faster-json-encoder)。
+在有多个实例时，每一次实时更新都会穿过 Redis 并以 JSON 编码和解码。[`ENABLE_ORJSON`](/reference/env-configuration#enable_orjson)（默认 `True`）会为这一环节以及应用其余部分使用快得多的 [orjson](https://pypi.org/project/orjson/) 库。请保持它开启。行为差异参见[使用更快的 JSON 编码器](/troubleshooting/slow-or-cut-off#use-the-faster-json-encoder)。
 
 ### 按房间划分的 Redis 频道 {#per-room-redis-channels}
 
@@ -201,11 +205,12 @@ WEBSOCKET_REDIS_ROOM_CHANNELS=True
 AIOHTTP_CLIENT_ASYNC_DNS_RESOLVER=True
 ```
 
-它是可选开启的，因为 c-ares 读取的名称来源比操作系统少。之后的测试项参见 [DNS 解析器](/troubleshooting/performance#dns-resolver)。
+它是可选开启的，因为 c-ares 读取的名称来源比操作系统少。之后的测试项参见 [DNS 解析器](/getting-started/advanced-topics/performance-tuning#use-the-c-ares-dns-resolver)。
 
 ---
 
 ## 第 4 步——切换到外部向量数据库 {#step-4-switch-to-an-external-vector-database}
+
 **何时需要：** 你运行不止一个副本。**这是必需的。**
 
 :::danger 多进程设置下默认的 ChromaDB 会导致崩溃
@@ -213,12 +218,13 @@ AIOHTTP_CLIENT_ASYNC_DNS_RESOLVER=True
 默认的 ChromaDB 以嵌入方式运行在 Open WebUI 进程内部，并把数据存放在 `DATA_DIR/vector_db` 下的本地 SQLite 文件中。只有一个进程可以写入这些文件。当存在多个副本时，并发写入（例如在上传文档期间）会导致进程崩溃：
 
 ```
-save_docs_to_vector_db:1619 - adding to collection file-id
 INFO:     Waiting for child process [pid]
 INFO:     Child process [pid] died
 ```
 
-参见[文档上传期间 worker 崩溃](/troubleshooting/multi-replica#6-worker-crashes-during-document-upload-chromadb--multi-worker)。
+将 [`GLOBAL_LOG_LEVEL`](/reference/env-configuration#global_log_level) 设为 `DEBUG` 后，这些日志之前会出现一行来自 `save_docs_to_vector_db` 的 `adding to collection file-id`。
+
+参见[文档上传期间 worker 崩溃](/troubleshooting/feature-not-working#the-worker-dies-during-document-upload)。
 
 :::
 
@@ -248,9 +254,9 @@ VECTOR_DB=pgvector
 :::
 
 :::tip
-**PGVector** 是最省事的选择，如果你已经在为主数据库运行 PostgreSQL：不需要额外基础设施。
+如果主数据库已经使用 PostgreSQL，**PGVector** 最容易部署，无需额外基础设施。
 
-**Milvus** 和 **Qdrant** 都有多租户模式，我们建议在使用它们时一律开启。不开启的话，每个文件、知识库、用户记忆和网页搜索都会拥有自己的集合，在稍大一些的实例上很快就会遇到扩展问题。开启后，所有数据共享少数几个集合。Qdrant 默认开启（[`ENABLE_QDRANT_MULTITENANCY_MODE`](/reference/env-configuration#enable_qdrant_multitenancy_mode)），Milvus 默认关闭（[`ENABLE_MILVUS_MULTITENANCY_MODE`](/reference/env-configuration#enable_milvus_multitenancy_mode)），因此 Milvus 需要手动开启。请在首次启动前决定；之后再切换需要重建索引。
+**Milvus** 和 **Qdrant** 均支持多租户模式，使用其中任一种时都建议开启。关闭时，每个文件、知识库、用户记忆和 Web 搜索各有一个独立的集合，大型实例很快会遇到扩展问题。开启后，所有数据共享少数几个集合。Qdrant 默认开启（[`ENABLE_QDRANT_MULTITENANCY_MODE`](/reference/env-configuration#enable_qdrant_multitenancy_mode)），Milvus 默认关闭（[`ENABLE_MILVUS_MULTITENANCY_MODE`](/reference/env-configuration#enable_milvus_multitenancy_mode)），因此 Milvus 需手动开启。请在首次启动前决定。此后切换需要重建索引。
 :::
 
 slim 镜像只支持 PGVector，也就是它默认的 `VECTOR_DB`。
@@ -261,10 +267,11 @@ slim 镜像只支持 PGVector，也就是它默认的 `VECTOR_DB`。
 
 **何时需要：** 当你运行多个实例时。要让附件、知识库文档和生成的图片在各副本上正常使用，**所有副本都必须能访问同一批上传文件**。
 
-默认情况下，Open WebUI 会把上传文件存到 `DATA_DIR`（通常是 `/app/backend/data`）下的本地文件系统。在多实例环境中，每个实例都必须能访问同一批文件。没有共享存储时，当请求打到不同副本上，你会看到[上传文件和 RAG 知识不可访问](/troubleshooting/multi-replica#5-uploaded-files-or-rag-knowledge-inaccessible)。
+默认情况下，Open WebUI 会把上传文件存到 `DATA_DIR`（通常是 `/app/backend/data`）下的本地文件系统。在多实例环境中，每个实例都必须能访问同一批文件。没有共享存储时，当请求打到不同副本上，你会看到[上传文件和 RAG 知识不可访问](/troubleshooting/broken-page-or-replies#files-missing-across-replicas)。
 
 ### 我一定需要云存储（S3）吗？ {#do-i-need-cloud-storage-s3}
-**要求的是共享的文件访问能力，对象存储只是实现方式之一。** 你可以使用 S3、GCS 或 Azure Blob，也可以保持 `STORAGE_PROVIDER=local`，并在每个副本上以相同路径挂载同一个共享文件系统。
+
+**必须能够共享访问文件。对象存储是实现这一点的方式之一。** 可以使用 S3、GCS 或 Azure Blob，也可以保留 `STORAGE_PROVIDER=local`，并在每个副本的相同路径挂载同一共享文件系统。
 
 **你的可选方案：**
 
@@ -278,10 +285,11 @@ slim 镜像只支持 PGVector，也就是它默认的 `VECTOR_DB`。
 :::
 
 ### 方案 A：共享文件系统（最简单） {#option-a-shared-filesystem-simplest}
+
 保持 `STORAGE_PROVIDER=local`，并在所有实例上以相同路径挂载同一目录：
 
 **Kubernetes 示例：**
-``` yaml
+```yaml
 volumes:
   - name: data
     persistentVolumeClaim:
@@ -289,7 +297,7 @@ volumes:
 ```
 
 **Docker Compose 示例：**
-``` yaml
+```yaml
 volumes:
   - /opt/data/openwebui-data:/app/backend/data
 ```
@@ -303,6 +311,7 @@ volumes:
 数据目录共享之后，请收紧其中可以落盘的内容：大小、数量和扩展名限制参见[文件上传限制](/getting-started/advanced-topics/hardening#file-upload-limits)，文件系统权限和备份参见[数据目录](/getting-started/advanced-topics/hardening#data-directory)。
 
 ### 方案 B：云对象存储 {#option-b-cloud-object-storage}
+
 在**每个副本**上设置 `STORAGE_PROVIDER` 以及存储桶或容器和凭据。所有副本必须使用同一个目标位置，包括在设置了 `S3_KEY_PREFIX` 时使用相同的前缀，并拥有读、写和删除文件的权限。
 
 **支持的提供方：**
@@ -313,7 +322,7 @@ volumes:
 | Google Cloud Storage | `gcs` |
 | Microsoft Azure Blob Storage | `azure` |
 
-``` bash
+```bash
 STORAGE_PROVIDER=s3
 S3_BUCKET_NAME=my-openwebui-bucket
 S3_REGION_NAME=us-east-1
@@ -335,13 +344,14 @@ S3_REGION_NAME=us-east-1
 
 ### 切换已有部署 {#switching-an-existing-deployment}
 
-更改 `STORAGE_PROVIDER` **不会**迁移已有文件，也不会改写它们存储时的路径。切换前请规划好已有对象及其文件记录的迁移方案；把文件复制进存储桶是不够的。请先备份数据库和文件。
+更改 `STORAGE_PROVIDER` **不会**迁移现有文件，也不会改写已存储的路径。切换前请规划现有对象及其文件记录的迁移。仅将文件复制到存储桶还不够。请先备份数据库和文件。
 
 在把生产流量发往多个副本之前，先通过一个副本上传文件，再通过另一个副本下载它。知识库文档和生成的图片也要一并检查，然后在替换上传副本后重复一次。
 
 ---
 
-## 第 6 步——修复内容提取与 Embeddings 默认配置 {#step-6-fix-content-extraction--embeddings}
+## 第 6 步：调整内容提取和嵌入配置 {#step-6-fix-content-extraction--embeddings}
+
 **何时需要：** 你在生产环境中经常处理文档（RAG、知识库）。
 
 默认的内容提取器（pypdf）和默认的本地嵌入模型（SentenceTransformers）都运行在每个 Open WebUI 进程内部，因此它们的内存开销会在每个副本上重复出现，而提取器也是内存增长的一个常见来源。请把两者都迁移到外部服务。
@@ -355,7 +365,7 @@ CONTENT_EXTRACTION_ENGINE=tika
 TIKA_SERVER_URL=http://tika:9998
 ```
 
-若要把不同文件类型路由到不同后端，请运行你自己的服务并设置 `CONTENT_EXTRACTION_ENGINE=external`。参见[外部文档提取](/features/chat-conversations/rag/document-extraction/external)。
+若要把不同文件类型路由到不同后端，请运行你自己的服务并设置 `CONTENT_EXTRACTION_ENGINE=external`。参见[外部文档提取](/features/knowledge/external-extraction)。
 
 2. **把嵌入引擎**切换到外部提供方：
 
@@ -367,13 +377,14 @@ RAG_EMBEDDING_ENGINE=ollama
 
 **需要了解的关键点：**
 
-- 详情和可选项参见[内容提取引擎](/troubleshooting/performance#content-extraction-engine)和[嵌入引擎](/troubleshooting/performance#embedding-engine)。
+- 详情和可选项参见[内容提取引擎](/getting-started/advanced-topics/performance-tuning#content-extraction-engine)和[嵌入引擎](/getting-started/advanced-topics/performance-tuning#embedding-engine)。
 - slim 镜像不包含本地嵌入或重排模型，因此必须使用外部嵌入引擎。
 - 外部的 Tika、Docling 或嵌入端点都是新增的外发目的地。请仅通过内部网络访问它们，并查阅加固指南中的[网络与外发请求](/getting-started/advanced-topics/hardening#network-and-outbound-requests)（`AIOHTTP_CLIENT_ALLOW_REDIRECTS=false`、`WEB_FETCH_FILTER_LIST`）。
 
 ---
 
 ## 第 7 步——加入可观测性 {#step-7-add-observability}
+
 **何时需要：** 你想监控性能并排查大规模部署中的问题。
 
 Open WebUI 通过 **OpenTelemetry** 向 Grafana、Datadog、New Relic 等平台导出链路追踪、指标和日志。打开总开关以及你需要的每种信号：
@@ -385,7 +396,7 @@ ENABLE_OTEL_METRICS=true
 OTEL_EXPORTER_OTLP_ENDPOINT=http://your-collector:4317
 ```
 
-完整配置请参见 [OpenTelemetry 监控](/reference/monitoring/otel)。日志级别参见[记录 Open WebUI 日志](/getting-started/advanced-topics/logging)。结构化日志和审计日志参见加固指南中的[可观测性](/getting-started/advanced-topics/hardening#observability)和[审计日志](/getting-started/advanced-topics/hardening#audit-logging)。
+完整配置请参见 [OpenTelemetry 监控](/getting-started/advanced-topics/monitoring/otel)。日志级别参见[记录 Open WebUI 日志](/getting-started/advanced-topics/logging)。结构化日志和审计日志参见加固指南中的[可观测性](/getting-started/advanced-topics/hardening#observability)和[审计日志](/getting-started/advanced-topics/hardening#audit-logging)。
 
 ---
 
@@ -393,7 +404,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://your-collector:4317
 
 一个可用于生产的扩展型部署通常会长这样：
 
-``` mermaid
+```mermaid
 flowchart TD
     %% Main Flow
     LB["Load Balancer<br/>(Nginx, HAProxy, Cloud LB)"]
@@ -431,10 +442,11 @@ flowchart TD
     Storage -.-> StoreNote
 ```
 
-**遇到问题？** 登录循环、WebSocket 故障、数据库锁和上传时崩溃等问题，请参见[扩缩容与高可用故障排查](/troubleshooting/multi-replica)。
+**遇到问题？** 登录循环、WebSocket 故障、数据库锁和上传时崩溃等问题，请参见[扩缩容与高可用故障排查](/troubleshooting/broken-page-or-replies#several-replicas)。
 
 ### 扩展部署的最小环境变量集合 {#minimum-environment-variables-for-scaled-deployments}
-``` bash
+
+```bash
 # Same value on every replica
 WEBUI_SECRET_KEY=your-shared-secret
 
@@ -470,7 +482,7 @@ RAG_EMBEDDING_ENGINE=openai
 ENABLE_DB_MIGRATIONS=false
 
 # Room for blocking work (DB calls, file I/O); the default limit is 40
-THREAD_POOL_SIZE=2000
+THREAD_POOL_SIZE=500
 
 # Only if your load balancer, ingress or CDN compresses responses
 # ENABLE_COMPRESSION_MIDDLEWARE=false
@@ -489,14 +501,15 @@ AIOHTTP_CLIENT_ASYNC_DNS_RESOLVER=True
 ```
 
 :::warning 不要跳过 THREAD_POOL_SIZE
-Open WebUI 把阻塞型工作（数据库调用、文件 I/O、同步处理函数）放在线程池中执行，默认最多并发 **40** 个操作。一旦有 40 个在执行中，后续请求就会排队，应用看起来像是卡住了，而 CPU 和内存看起来都很正常。`THREAD_POOL_SIZE` 可以提高这个上限。线程只在需要时才创建，因此取值较大是安全的。参见[线程池大小](/troubleshooting/performance#thread-pool-size)。
+Open WebUI 在线程池中运行阻塞操作（数据库调用、文件 I/O 和同步处理程序），默认最多并发 **40** 个操作。一旦有 40 个操作正在进行，其他请求就会排队。即使 CPU 和内存看起来正常，应用也可能像是卡死。`THREAD_POOL_SIZE` 可提高这一上限。先设为 `500`，如果请求仍排队，再提高。参见[线程池大小](/troubleshooting/slow-or-cut-off#thread-pool-size)。
 :::
 
 ### 大规模场景下需要重新审视的安全默认值 {#security-defaults-to-revisit-at-scale}
+
 有些在单用户评估场景下合理的默认值，一旦真实用户通过 SSO 登录就变得更重要。完整讨论见[加固指南](/getting-started/advanced-topics/hardening)。最常被忽略的几项：
 
-- **用 `ENABLE_PROFILE_IMAGE_URL_FORWARDING=false` 关闭外部头像重定向。** 默认情况下，头像端点会重定向到 `profile_image_url` 所持有的任意外部 URL，因此每个显示该头像的浏览器都会把自己的 IP、User-Agent 和 Referer 发送到那个来源。只有当你希望显示由 IdP 托管的头像（例如来自 `OAUTH_PICTURE_CLAIM` 的 Google 或 Gravatar URL）时才保留默认值；`data:` URI 头像无论如何都存放在本地。参见[SSO 配置](/features/authentication-access/auth/sso)。
-- **把 `WEBUI_SECRET_KEY` 设置为每个副本上相同的值。** `OAUTH_SESSION_TOKEN_ENCRYPTION_KEY` 默认取它的值；如果你单独设置了该变量，它也必须在所有地方保持一致。否则会话会跨副本失效，由某个 Pod 存储的 OAuth 令牌也无法被另一个 Pod 解密。
+- **用 `ENABLE_PROFILE_IMAGE_URL_FORWARDING=false` 关闭外部头像重定向**。默认情况下，头像端点会重定向到 `profile_image_url` 中的任意外部 URL，因此每个显示该头像的浏览器都会向该源发送自己的 IP、User-Agent 和 Referer。只在需要显示 IdP 托管的头像时保留默认值，例如来自 `OAUTH_PICTURE_CLAIM` 的 Google 或 Gravatar URL。`data:` URI 头像始终保存在本地。参见 [SSO 配置](/features/authentication-access/auth/sso)。
+- **将 `WEBUI_SECRET_KEY` 设为**所有副本上的同一个值。`OAUTH_SESSION_TOKEN_ENCRYPTION_KEY` 默认使用该值。如果单独设置了该变量，也必须在所有副本上保持一致。否则，会话无法跨副本使用，其他 Pod 也无法解密某个 Pod 保存的 OAuth 令牌。
 - **如果你的部署涉及敏感数据，请调低 `JWT_EXPIRES_IN`**（默认四周），尤其是在没有 Redis 做登出吊销的情况下。参见[令牌吊销](/getting-started/advanced-topics/hardening#token-revocation)。
 - **设置 `ENABLE_OAUTH_ID_TOKEN_COOKIE=false`。** 默认情况下，原始的 IdP id_token 也会作为 Cookie 发送到浏览器。Open WebUI 会把 id_token 保存在服务端的 OAuth 会话中，并在登出时使用该副本。
 
@@ -517,7 +530,7 @@ Open WebUI 把阻塞型工作（数据库调用、文件 I/O、同步处理函�
 
 </div>
 
-† 没有 Redis 时，登出**不会**撤销会话令牌：它会一直有效直到 `JWT_EXPIRES_IN` 到期（默认 4 周）。参见[令牌吊销](/getting-started/advanced-topics/hardening#token-revocation)。
+†没有 Redis 时，会话令牌在登出后仍保持有效，直至 `JWT_EXPIRES_IN` 到期（默认 4 周）。参见[令牌吊销](/getting-started/advanced-topics/hardening#token-revocation)。
 
 :::note 关于“外部向量数据库”
 客户端-服务端数据库（PGVector、Milvus、Qdrant、Pinecone 等），或作为独立 HTTP 服务运行的 ChromaDB。参见[第 4 步](#step-4-switch-to-an-external-vector-database)。

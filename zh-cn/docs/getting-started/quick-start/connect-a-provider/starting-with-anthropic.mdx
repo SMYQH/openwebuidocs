@@ -1,17 +1,17 @@
 ---
 sidebar_position: 3
-title: "Anthropic（Claude）"
+title: "Anthropic (Claude)"
 
 ---
 
 ## 概览 {#overview}
 
-Open WebUI 原生支持 **Anthropic 的 Claude 模型**，方式是使用其兼容 OpenAI 的端点。只需填入 API 密钥，就可以直接开始聊天——无需中间层、无需 pipe、无需额外配置。
+Open WebUI 原生支持通过 OpenAI 兼容端点连接 **Anthropic 的 Claude 模型**。输入 API 密钥即可聊天，无需中间件、管道或额外设置。
 
-Open WebUI 会识别 Anthropic URL，即任何包含 `api.anthropic.com` 的 URL，并自动获取这些连接的模型。它使用 `x-api-key` 分页请求原生模型列表，并转换为 OpenAI 列表格式。聊天请求使用 Bearer 认证，原样发送到 Anthropic 兼容 OpenAI 的 `/v1/chat/completions`。Open WebUI 还提供自己的 Anthropic Messages 端点 `/api/v1/messages`。当连接指向 `api.anthropic.com` 时，这些请求绕过聊天处理流程，直接转发到 `/v1/messages`。
+Open WebUI 会识别 Anthropic URL（任何包含 `api.anthropic.com` 的 URL）并自动发现模型。它使用 `x-api-key` 分页获取原生模型列表，再转换为 OpenAI 的列表格式。聊天请求本身会通过 Bearer 认证原样发送到 Anthropic 的 OpenAI 兼容端点 `/v1/chat/completions`。
 
 :::warning Anthropic 兼容性声明
-Anthropic 说明其兼容 OpenAI 的 API 用于**评估与测试**，不用于生产工作负载。实际使用中，包括工具调用在内的功能均可正常工作，但请留意官方的适用范围。如果需要完整的 Claude 原生功能（PDF 处理、引用、扩展思考和提示词缓存），Anthropic 建议使用原生 `/v1/messages` API。可以通过 [Pipe 函数](/features/extensibility/plugin/functions/pipe)或 [LiteLLM](https://docs.litellm.ai/) 等代理接入。
+Anthropic 表示，其 OpenAI 兼容 API **仅用于评估和测试**。实际使用中，工具调用等功能可以正常工作，但请留意这一官方说明。要使用 PDF 处理、引用、扩展思考和提示词缓存等 Claude 原生功能，Anthropic 建议使用原生 `/v1/messages` API，可通过[管道函数](/reference/plugins/functions#pipe)或 [LiteLLM](https://docs.litellm.ai/) 等代理接入。
 :::
 
 ---
@@ -27,8 +27,8 @@ Anthropic 说明其兼容 OpenAI 的 API 用于**评估与测试**，不用于�
 ## 第 2 步：在 Open WebUI 中添加连接 {#step-2-add-the-connection-in-open-webui}
 
 1. 在浏览器中打开 Open WebUI。
-2. 在管理员区域打开**设置 > 连接**，找到**管理 OpenAI API 连接**列表。
-3. 点击 ➕ **添加连接**。
+2. 进入 **设置 > 连接**（管理员区域），点击 **+**。
+3. 选择 **OpenAI 兼容（Chat Completions）**。
 4. 填写以下内容：
 
 | 设置项 | 值 |
@@ -73,4 +73,4 @@ Anthropic 说明其兼容 OpenAI 的 API 用于**评估与测试**，不用于�
 ## 了解更多 {#learn-more}
 
 - **[兼容 OpenAI 的提供商](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible)** —— 协议设计理念，以及其他提供商的配置方式
-- **[Pipe 函数](/features/extensibility/plugin/functions/pipe)** —— 通过 pipe 函数使用 Anthropic 原生 API 并获得完整功能支持
+- **[Pipe 函数](/reference/plugins/functions#pipe)** —— 通过 pipe 函数使用 Anthropic 原生 API 并获得完整功能支持

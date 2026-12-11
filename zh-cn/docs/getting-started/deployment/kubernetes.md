@@ -11,7 +11,7 @@ description: "使用 Helm 在 Kubernetes 上部署 Open WebUI，从单个持久�
 
 如需企业版许可部署，请参阅[企业版 Helm 部署指南](/enterprise/deployment/kubernetes-helm)。
 
-Open WebUI 会连接到已有的模型服务器或 API。本指南中的示例不会安装 Ollama、Pipelines 或 Terminals，也不要求 Open WebUI Pod 具备 GPU。
+Open WebUI 会连接到现有的模型服务器或 API。示例只部署 Open WebUI，其 Pod 不使用 GPU。
 
 ## 选择部署方式 {#choose-your-deployment}
 
@@ -20,7 +20,7 @@ Open WebUI 会连接到已有的模型服务器或 API。本指南中的示例�
 | [单副本](#single-replica) | 一个应用 Pod，并为数据库和文件挂载持久卷。 | 你希望在适合 SQLite 的存储上进行简单安装。 |
 | [生产环境](#production) | 一个或多个应用 Pod，使用共享的 PostgreSQL、Redis 和对象存储。 | 你需要共享服务、多个副本，或存储不适合 SQLite。 |
 
-企业版许可适用于这两条路径中的任意一条。仅凭用户数量并不能决定副本数；请根据并发聊天、文档处理和模型延迟来估算。
+两种方案都能使用企业版许可。请根据并发聊天、文档处理和模型延迟确定副本数量。
 
 **请按顺序执行第 1–5 步。** 在第 3 步中选择一条部署路径。许可、品牌定制、扩缩容与维护将在之后讲解。
 
@@ -50,7 +50,7 @@ helm repo update
 openssl rand -hex 32
 ```
 
-在 Git 之外的私有目录中创建 `secrets.env`。在填入真实凭据之前，将其权限设置为 `600`。替换其中的两个占位符；使用不带引号的单行值。
+在 Git 仓库之外的私有目录中创建 `secrets.env`。输入实际凭据前，将权限设为 `600`。替换两处占位符。值应为单行，外部不要加引号。
 
 ```ini title="secrets.env"
 WEBUI_SECRET_KEY=REPLACE_WITH_GENERATED_KEY
@@ -69,7 +69,7 @@ kubectl -n openwebui create secret generic openwebui-secrets \
 将以下内容保存为 `values-common.yaml`。把 `https://models.example.com/v1` 替换为你自己的 OpenAI 兼容 API 基础 URL。你的 Pod 必须能够访问它，并且它的模型列表中必须包含一个聊天模型。
 
 <details>
-<summary>显示 values-common.yaml</summary>
+<summary>Show values-common.yaml</summary>
 
 ```yaml title="values-common.yaml"
 fullnameOverride: openwebui
@@ -132,9 +132,9 @@ extraEnvVars:
 
 </details>
 
-这些配置为应用提供了可预期的资源名称，通过 Secret 引用凭据，并配置健康探针。应用完成启动，且数据库与 Redis（如果已配置）能响应后，`/ready` 才会返回就绪。更新部署时，`Recreate` 会先停止旧的应用 Pod，再启动新 Pod。资源请求与上限只是起点；请根据实际用量进行调整。
+这些值使应用的资源名称可预测，通过 Secret 引用其凭据，并配置健康探针。启动完成、数据库及 Redis（如已配置）均能响应后，`/ready` 才会响应。发布期间，`Recreate` 会先停止旧应用 Pod，再启动替代 Pod。资源请求和限制仅供初始配置，后续应根据实测用量调整。
 
-该 chart 支持映射式的 `extraEnvVars`，此处用于跨文件合并配置。Helm 3 可能报告合并警告，因为 chart 的默认值是一个列表；安装前请在渲染出的 manifest 中确认环境变量与 Secret 引用。
+Chart 支持映射形式的 `extraEnvVars`，这里用它合并多个文件中的设置。Chart 默认使用列表，因此 Helm 3 可能报告合并警告。安装前，在渲染后的清单中确认环境变量和 Secret 引用。
 
 ## 3. 选择存储配置 {#3-choose-a-storage-configuration}
 
@@ -176,11 +176,11 @@ extraEnvVars:
 
 该 PVC 会在 `/app/backend/data` 下保存 SQLite、本地向量数据、上传文件和模型缓存。副本数与工作进程数都请保持为 1。keep 注解会在 Helm 卸载时保留这个 PVC。
 
-首次启动时可能会下载本地嵌入模型。请允许下载模型所需的网络访问，或提前准备好这些文件。此方案中 Redis 是可选的；将此方案用于生产环境之前，请先了解[令牌吊销](/getting-started/advanced-topics/hardening#token-revocation)。
+本地嵌入模型可能在首次启动时下载。请允许模型下载所需的访问，或提前准备这些文件。此方案可选用 Redis。用于生产前，请阅读[令牌吊销](/getting-started/advanced-topics/hardening#token-revocation)。
 
 ### 生产环境 {#production}
 
-安装前请先准备好下列服务。下面的 chart 配置会连接它们，但不会创建它们。
+安装前请先预配这些服务。下方 Chart 配置会连接到它们。
 
 | 服务 | 需要准备的内容 |
 | :--- | :--- |
@@ -196,7 +196,7 @@ PGVector 会取代默认的 ChromaDB，因为后者的本地 SQLite 存储无法
 在应用网络内，验证数据库登录与向量扩展、Redis 访问、存储桶的上传/下载/删除、模型响应、嵌入请求以及 Tika 访问。按需为这些服务配置网络策略与私有 CA 信任。
 
 :::warning 已有安装
-这些配置面向全新的数据库与存储桶。设置 PostgreSQL URL 并不会迁移已有的 SQLite 用户、聊天或设置。在已有数据的安装上更换后端之前，请先规划数据迁移、文件迁移以及向量迁移或重新索引。
+这些值适用于新建的数据库和存储桶。现有 SQLite 用户、聊天和设置仍保留在 SQLite 数据库中。对于已有数据的部署，更换后端前请规划数据迁移、文件传输以及向量迁移或重建索引。
 :::
 
 创建一个私有的 `backends.env`，像保护 `secrets.env` 一样保护它，并替换其中的占位符。对数据库与 Redis 凭据中的特殊字符进行 URL 编码。请使用你的数据库服务商所要求的 [TLS 参数](/reference/env-configuration#database_url)。
@@ -216,10 +216,10 @@ kubectl -n openwebui create secret tls openwebui-tls \
   --cert=/path/to/tls.crt --key=/path/to/tls.key
 ```
 
-将以下内容保存为 `values-production.yaml`。替换主机名、ingress class、存储桶、区域和嵌入模型。让 `WEBUI_URL` 与你的 ingress 主机名保持一致；即使在禁用 ingress 的情况下，它在首次启动时也必须正确。
+将下方内容保存为 `values-production.yaml`。替换主机名、Ingress 类、存储桶、区域和嵌入模型。让 `WEBUI_URL` 与 Ingress 主机名保持一致。即使 Ingress 仍处于关闭状态，首次启动时也必须使用正确的值。
 
 <details>
-<summary>显示 values-production.yaml</summary>
+<summary>Show values-production.yaml</summary>
 
 ```yaml title="values-production.yaml"
 replicaCount: 3
@@ -272,9 +272,9 @@ extraEnvVars:
 
 </details>
 
-该 chart 使用同一个 Secret 设置应用与 WebSocket 的 Redis URL。PostgreSQL 保存应用记录与向量（除非你设置了 [`PGVECTOR_DB_URL`](/reference/env-configuration#pgvector_db_url)，否则 PGVector 使用 `DATABASE_URL`）；存储桶保存上传的文件。在这套配置下 `/app/backend/data` 是临时的，因此位于这些共享后端之外的本地缓存和特定功能文件不会在 Pod 被替换后保留。
+Chart 使用同一个 Secret 设置应用和 WebSocket 的 Redis URL。PostgreSQL 保存应用记录和向量（除非设置了 [`PGVECTOR_DB_URL`](/reference/env-configuration#pgvector_db_url)，否则 PGVector 使用 `DATABASE_URL`）。存储桶保存上传文件。此配置中的 `/app/backend/data` 是临时的，因此替换 Pod 时，保存在这些共享后端之外的本地缓存和特定功能文件会丢失。
 
-如果生产环境只需要一个副本，请在此文件中设置 `replicaCount: 1`。更多副本需要足够的数据库连接容量和共享服务；当需要抵御节点故障的韧性时，请把它们分散到不同节点。参见[扩缩容指引](/getting-started/advanced-topics/scaling)。
+仅运行一个生产副本时，在此文件中设置 `replicaCount: 1`。更多副本需要足够的数据库连接容量及共享服务。需要抵御单节点故障时，将副本部署在不同节点上。参见[扩展指南](/getting-started/advanced-topics/scaling)。
 
 slim 镜像支持这套配置用到的所有服务，因此使用它时可以设置 `image.tag: v0.13.0-slim`，获得体积小得多的镜像而不含本地机器学习栈。参见[slim 镜像省略了哪些内容](/getting-started/quick-start#what-slim-leaves-out)。
 
@@ -339,11 +339,11 @@ kubectl -n openwebui get pods,ingress
 
 这会在所有副本上禁用迁移、应用期望的副本数，并启用 ingress。预期会短暂重启。请把 DNS 指向你的 ingress controller，然后打开你的 HTTPS 主机名。
 
-请为你的 controller 配置 WebSocket、无缓冲的流式响应、合适的请求/空闲超时，以及你所需的上传大小。Socket.IO 在 `/ws/socket.io/` 下提供服务，因此基于路径的 ingress 必须转发该前缀并带上 upgrade 头。参见[连接故障排查](/troubleshooting/connection-error)。
+请为你的 controller 配置 WebSocket、无缓冲的流式响应、合适的请求/空闲超时，以及你所需的上传大小。Socket.IO 在 `/ws/socket.io/` 下提供服务，因此基于路径的 ingress 必须转发该前缀并带上 upgrade 头。参见[连接故障排查](/troubleshooting/broken-page-or-replies)。
 
-在设置 **Max Upload Size**（`RAG_FILE_MAX_SIZE`）或知识库文件大小上限之前，Open WebUI 本身没有上传大小限制，它自己的 `413` 提示信息是 `Oops! The file you're trying to upload is too large.`。知识库上传时的其他 `413` 来自 ingress controller 或它前面的其他代理，例如服务网格或 CDN。请按[关键配置说明](/reference/https#key-configuration-notes)中的描述提高它的 body size 上限。在 NGINX Ingress Controller 上，这对应 [`nginx.ingress.kubernetes.io/proxy-body-size`](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#custom-max-body-size) 注解，或在 ConfigMap 中为所有 Ingress 规则设置 `proxy-body-size`。
+只有在设置**最大上传大小**（`RAG_FILE_MAX_SIZE`）或知识库文件限制后，Open WebUI 才会执行大小限制。它返回的 `413` 会带有消息 `Oops! The file you're trying to upload is too large.`。知识库上传时的其他 `413` 来自 Ingress 控制器或其前方的其他代理，例如服务网格或 CDN。按[关键配置说明](/getting-started/advanced-topics/https/requirements#which-open-webui-settings-go-with-the-proxy)提高请求体大小限制。在 NGINX Ingress Controller 上，请使用 [`nginx.ingress.kubernetes.io/proxy-body-size`](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/annotations/#custom-max-body-size) 注解，或在其 ConfigMap 中设置适用于所有 Ingress 规则的 `proxy-body-size`。
 
-会话亲和性在启用 WebSocket 时是可选的，但在设置 [`ENABLE_WEBSOCKET_SUPPORT=false`](/reference/env-configuration#enable_websocket_support) 时是必需的；参见[会话亲和性](/troubleshooting/multi-replica#session-affinity-sticky-sessions)。亲和性不能替代 Redis。在 NGINX Ingress Controller 上，请把以下注解添加到 Ingress 资源中：
+开启 WebSocket 时可选用会话亲和性，设置 [`ENABLE_WEBSOCKET_SUPPORT=false`](/reference/env-configuration#enable_websocket_support) 时则必须启用。参见[会话亲和性](/troubleshooting/broken-page-or-replies#session-affinity-sticky-sessions)。在 NGINX Ingress Controller 上，将以下注解添加到 Ingress 资源：
 
 ```yaml
 metadata:
@@ -361,12 +361,12 @@ metadata:
 - **生产环境的文档检索：** 上传一份包含容易辨认的事实的小文档。确认索引完成，再就该事实提问，验证能否检索到正确的来源。检查上传的对象是否存在于存储桶中。
 - **多副本：** 在不同本地端口上分别端口转发两个不同的 Pod，分别登录，并验证两者都能访问同一份已保存的会话和同一个上传文件。同时也要通过 ingress 测试。运行在被替换 Pod 上的流式响应可能需要重试。
 
-就绪的 Pod 只是连上了数据库与 Redis；模型 API、存储和许可仍需按上面的检查项验证。许多应用设置在首次启动后会被持久化保存，因此之后修改环境变量可能无法覆盖它们。参见[配置持久化](/reference/env-configuration#important-note-on-configvar-environment-variables)。
+就绪的 Pod 已连接到数据库和 Redis。模型 API、存储和许可还需通过上面的检查。许多应用设置会在首次启动后持久保存，因此后续环境变量更改可能无法覆盖它们。参见[配置持久化](/reference/env-configuration)。
 
 ## 企业许可与品牌定制 {#enterprise-licensing-and-branding}
 
 <details>
-<summary>添加企业版许可</summary>
+<summary>Add an enterprise license</summary>
 
 创建一个私有且权限受限的 `license.env`，其中包含 `LICENSE_KEY=YOUR_ISSUED_KEY`，然后为它创建 Secret：
 
@@ -385,12 +385,12 @@ kubectl -n openwebui create secret generic openwebui-license \
         key: LICENSE_KEY
 ```
 
-请在安装之前创建该 Secret，或者使用下面的更新流程来应用这项变更。Secret 的环境变量变更需要替换 Pod。请在应用的管理界面中确认预期的企业状态与许可用户上限；仅有就绪状态并不能证明许可已激活。
+安装前创建 Secret，或按下文更新步骤应用更改。变更作为环境变量注入的 Secret 需要替换 Pod。在应用的管理界面中确认企业版状态及许可用户上限符合预期。
 
 </details>
 
 <details>
-<summary>使用你自己的品牌镜像或托管品牌定制</summary>
+<summary>Use your own branding image or managed branding</summary>
 
 对于内部维护的品牌定制，请构建你获得许可的分支镜像并推送到你的镜像仓库。修改 `values-common.yaml` 中已有的镜像设置，并添加拉取 Secret 引用：
 
@@ -412,13 +412,13 @@ kubectl -n openwebui create secret generic openwebui-registry \
 
 请使用不可变的镜像标签，并通过下面的更新流程进行部署。在运行中的 Pod 内部所做的修改，会在 Pod 被替换后丢失。
 
-托管品牌定制通过许可配置来提供。[许可实现](https://github.com/open-webui/open-webui/blob/v0.13.0/backend/open_webui/utils/auth.py)会尝试在启动时通过 `api.openwebui.com` 与 `licenses.api.openwebui.com` 以 HTTPS 方式获取许可。请为该流程放行 DNS 解析与出站 HTTPS。自定义品牌镜像本身并不能免除许可的网络要求。对于离线部署，请向你的企业联系人获取受支持的离线许可发放说明；仅设置 `OFFLINE_MODE` 并不能发放许可。
+托管品牌定制通过许可配置下发。[许可实现](https://github.com/open-webui/open-webui/blob/v0.13.0/backend/open_webui/utils/auth.py)会尝试在启动时通过 HTTPS 从 `api.openwebui.com` 和 `licenses.api.openwebui.com` 获取配置。请允许此流程所需的 DNS 解析和出站 HTTPS。自定义品牌图像仍需要上述许可网络访问。对于断网部署，请向企业联络人获取受支持的离线许可预配说明。
 
 </details>
 
 ## 更新与恢复 {#updates-and-recovery}
 
-请安排一个维护窗口。`Recreate` 可避免 Deployment 更新期间新旧 Pod 同时运行，但不能确保多个新副本逐个执行迁移。
+请在维护窗口操作。常规 Deployment 发布期间，`Recreate` 可防止新旧 Pod 同时运行。每次仅启动一个启用了迁移的工作进程。
 
 1. 记录已部署的镜像、chart 与配置值，保留你的签名密钥，并准备好备份。停止入口流量，并暂停任何可能重启应用 Pod 的自动扩缩容器或 GitOps 协调流程。
 2. 停止**所有**共享该数据库的应用实例，并等待它们终止：
@@ -445,14 +445,14 @@ kubectl -n openwebui logs deployment/openwebui -c open-webui --tail=100
 
 5. 使用端口转发验证启动情况与已有数据。对于生产环境，请运行**完成生产环境安装**一节中的命令，恢复正常的副本数，重新启用 ingress，并禁用迁移。单副本配置会在它唯一的工作进程上保持迁移启用。在恢复正常流量与控制器之前，请重复执行上述验证检查。
 
-更换 chart 版本时，还应查看其发布说明并更新命令中的 `--version`。如果初始化失败，请保持其他副本处于停止状态并加以排查。Helm 回滚（包括 `--atomic`）无法撤销数据库迁移。恢复到不兼容的旧版本应用，需要还原兼容的数据库与存储状态。参见[备份与恢复](/getting-started/updating#backup--restore)。
+更换 Chart 版本时，还要阅读其发行说明，并更新命令中的 `--version`。初始化失败时，停止其他副本并调查。Helm 回滚（包括使用 `--atomic`）仅撤销 Kubernetes 资源的更改。已应用的数据库迁移会保留。要恢复到不兼容的旧应用，必须恢复兼容的数据库和存储状态。参见[备份与恢复](/getting-started/updating#backup--restore)。
 
 ## 可选：自动扩缩容 {#optional-autoscaling}
 
 <details>
-<summary>在生产环境部署正常运行后添加 HPA 和 PodDisruptionBudget</summary>
+<summary>Add an HPA and PodDisruptionBudget after the production deployment works</summary>
 
-Chart 18.0.0 不会通过专门的配置项创建这些资源。请把下面这些独立资源保存为 `scaling.yaml`。HPA 需要可用的 metrics API 和 CPU requests；请先确认 `kubectl top pods -n openwebui` 可以正常工作。
+将下列独立资源保存为 `scaling.yaml`。HPA 需要可用的指标 API 及 CPU 资源请求。先确认 `kubectl top pods -n openwebui` 可正常运行。
 
 ```yaml title="scaling.yaml"
 apiVersion: autoscaling/v2
@@ -488,9 +488,9 @@ spec:
       app.kubernetes.io/name: open-webui
 ```
 
-使用 `kubectl -n openwebui apply -f scaling.yaml` 应用。这些阈值只是示例，并不代表用户容量保证。请按最大副本数预留数据库连接，并避免 GitOps 与 HPA 对 `spec.replicas` 的修改相互冲突。每个工作进程都有一个同步数据库引擎和一个异步数据库引擎，每个都可以打开 `DATABASE_POOL_SIZE` + `DATABASE_POOL_MAX_OVERFLOW` 个连接（未设置 `DATABASE_POOL_SIZE` 时为 SQLAlchemy 默认的 5 + 10）。使用 `VECTOR_DB=pgvector` 时，PGVector 会打开自己的连接池，大小为 `PGVECTOR_POOL_SIZE` + `PGVECTOR_POOL_MAX_OVERFLOW`（未设置时同样是 5 + 10），即使它使用的是 `DATABASE_URL`。Helm 升级也可能重置副本数。
+使用 `kubectl -n openwebui apply -f scaling.yaml` 应用配置。这些阈值是用于初始配置的示例，请根据实际负载调整。按最大副本数规划数据库连接，避免 GitOps 覆盖 HPA 对 `spec.replicas` 的修改。每个工作进程都有同步和异步数据库引擎，每个引擎都能打开 `DATABASE_POOL_SIZE` + `DATABASE_POOL_MAX_OVERFLOW` 个连接（未设置 `DATABASE_POOL_SIZE` 时使用 SQLAlchemy 的 5 + 10）。使用 `VECTOR_DB=pgvector` 时，PGVector 会创建自己的连接池，容量为 `PGVECTOR_POOL_SIZE` + `PGVECTOR_POOL_MAX_OVERFLOW`（未设置时同样为 5 + 10），即使它使用的是 `DATABASE_URL`。Helm 升级也可能重置副本数。
 
-在更新之前，请使用 `kubectl -n openwebui delete hpa openwebui` 删除该 HPA，并暂停任何会重新创建它的控制器。只有在验证恢复后的部署之后，才重新应用它。PDB 会限制诸如节点排空这类自愿驱逐；它不会阻止 Deployment 缩容，也不会阻止上文所述的维护停机。
+更新前，使用 `kubectl -n openwebui delete hpa openwebui` 移除此 HPA，暂停任何会重新创建它的控制器。仅在验证恢复后的部署后，重新应用该 HPA。PDB 仅限制节点排空等主动驱逐。
 
 </details>
 
@@ -515,7 +515,7 @@ kubectl -n openwebui logs deployment/openwebui -c open-webui --tail=100
 | 缺少许可 | 已发放的许可、Secret 引用、Pod 替换，以及许可端点访问。 |
 | OOMKilled 或启动超时 | 应用日志、内存占用、模型下载，以及数据库延迟。 |
 
-更多诊断信息请参阅[多副本故障排查](/troubleshooting/multi-replica)。
+更多诊断信息请参阅[多副本故障排查](/troubleshooting/broken-page-or-replies#several-replicas)。
 
 ## 卸载时避免误删数据 {#uninstall-without-accidentally-deleting-data}
 
@@ -525,10 +525,10 @@ kubectl -n openwebui logs deployment/openwebui -c open-webui --tail=100
 helm uninstall openwebui --namespace openwebui
 ```
 
-单副本配置的 **keep 注解**会保留它的 PVC。请用 `kubectl -n openwebui get pvc openwebui` 进行确认；不要想当然地认为所有 chart 配置都会保留 PVC。若要复用它，请设置 `persistence.existingClaim: openwebui` 并复用签名密钥。
+单副本配置的**保留注解**会保留其 PVC。使用 `kubectl -n openwebui get pvc openwebui` 验证。请勿假设所有 Chart 配置都会保留 PVC。要复用它，请设置 `persistence.existingClaim: openwebui` 并复用签名密钥。
 
-release 不会删除外部的生产数据库与对象存储。单独创建的 Secret 同样会保留。请按你的恢复策略保留备份与凭据。
+卸载这项发布后，外部生产数据库、对象存储和单独创建的 Secret 仍会保留。按恢复策略保留备份和凭据。
 
 :::danger 有意删除数据
-删除命名空间会同时删除其中的 Secret 和 PVC。只有当你不再需要这些数据并且已有所需备份时，才删除保留的 `openwebui` PVC；它的回收策略也可能删除底层存储。
+删除命名空间将删除其中的 Secret 和 PVC。仅在无需这些数据且已做好必要备份后，才删除保留的 `openwebui` PVC。其回收策略也可能删除底层存储。
 :::

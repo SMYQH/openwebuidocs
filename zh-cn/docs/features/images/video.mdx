@@ -1,0 +1,72 @@
+---
+title: "视频"
+sidebar_position: 5
+---
+
+# 视频 {#video}
+
+可在聊天中用文字提示词或起始图片生成短视频。要开启 **视频**功能，请使用消息输入框的 **+** 菜单，然后描述要制作的片段。生成的视频会在回复中播放。每个片段需要几分钟，因此普通用户须等管理员 [完成设置](#set-up-video-generation)后才能使用视频生成。
+
+## 在聊天中创建视频 {#create-a-video-in-chat}
+
+1. 开启 **视频**功能，入口在消息输入框的 **+** 菜单。如果有多个可用视频模型，也可以在同一菜单中选择。
+2. 描述视频并发送。要使用图像作为第一帧，请先附加该图像。
+3. 提供商生成完成后，视频会出现在回复中。
+
+视频由内置工具生成，因此聊天模型需要支持 **原生**函数调用，参阅 [工具](/features/tools/)。和生成 [图片](/features/images/#generate-an-image-in-chat)一样，请继续使用平时选用的聊天模型。
+
+如果没有找到 **视频**选项，请检查 **+** 菜单对应的设置。确认已启用 **视频生成**（位于 **视频**区域，路径为 **设置 > 图片和视频**，管理员区域）。还需确认你的角色具有 **视频生成**权限，且模型已开启 **视频生成**功能。
+
+## 设置视频生成 {#set-up-video-generation}
+
+1. 打开 **设置 > 图片和视频**（管理员区域），滚动到 **视频**区域，开启 **视频生成**（[`ENABLE_VIDEO_GENERATION`](/reference/env-configuration#enable_video_generation)，默认关闭）。
+2. 在 **管理视频连接**下点击 **+**，填写连接信息并保存。
+3. 可选配 **默认视频模型**。聊天和聊天模型均未指定视频模型时，会使用此模型。
+4. 为用户授权。在 **设置 > 群组**（管理员区域）或默认权限中开启 **视频生成**，该开关位于 **功能**下。默认关闭（[`USER_PERMISSIONS_FEATURES_VIDEO_GENERATION`](/reference/env-configuration#user_permissions_features_video_generation)），管理员始终拥有此权限。参阅 [权限](/features/authentication-access/rbac/permissions)。
+5. 对每个需要生成视频的模型，打开 **工作区 > 模型 > 编辑**，开启 **视频生成**（位于 **功能**下），并保持 **视频生成**类别在 **内置工具**中开启。若有多个可用视频模型，可在 **默认视频模型**一栏为此聊天模型指定视频模型。参阅 [模型设置](/features/models/model-settings)。
+
+### 视频连接 {#video-connections}
+
+每个连接对应一个提供视频 API 的提供商。支持三种类型：
+
+- **兼容 OpenAI** 的服务器，例如 OpenAI 或 LiteLLM。
+- **OpenRouter**，提供 Veo、Kling、Seedance 等视频模型。Open WebUI 会为 `openrouter.ai` URLs 自动选择此提供商。其他地址请手动将 **提供商**设为 **OpenRouter**，该选项位于 **高级**下。
+- **ComfyUI**，可运行你自己的视频工作流。参阅 [ComfyUI 视频连接](#comfyui-video-connections)。
+
+| 字段 | 用途 |
+| :--- | :--- |
+| **URL** 和 **认证** | 提供商的基础 URL 和认证方式（API 密钥、会话或 OAuth 转发、Entra ID 或无），可选配额外的 **请求头**。使用 **验证连接**可测试配置。 |
+| **模型 ID** | 用户可选择的视频模型。留空可实时列出提供商的视频模型。对于 ComfyUI，留空表示使用工作流加载的模型。 |
+| **视频尺寸**和**视频时长** | 每次请求发送的默认值，例如 `1280x720` 和 `8` 秒。 |
+| **API 版本** | 发给提供商的 API 版本查询参数。OpenRouter 不使用此字段。 |
+| **额外参数** | 每次请求时原样传给提供商的额外 JSON。 |
+| **访问** | 哪些用户和群组可以使用该连接的模型。 |
+
+Open WebUI 最多等待 15 分钟，每隔 5 秒检查一次视频生成进度。可通过 [`VIDEO_GENERATION_TIMEOUT`](/reference/env-configuration#video_generation_timeout) 和 [`VIDEO_GENERATION_POLL_INTERVAL`](/reference/env-configuration#video_generation_poll_interval) 分别调整。
+
+### ComfyUI 视频连接 {#comfyui-video-connections}
+
+选择 **ComfyUI** 作为 **连接类型**，即可使用自己的工作流生成视频，例如 Wan、LTX-Video 或 HunyuanVideo。按 [ComfyUI](/features/images/comfyui#make-comfyui-reachable) 中的说明确保服务器可访问，然后将其地址填入 **URL**。
+
+1. 在 ComfyUI 中，[将视频工作流导出为 API 格式](/features/images/comfyui#export-a-workflow-in-api-format)。工作流必须能保存视频，例如使用 **Save Video**、**SaveWEBM**或 **Video Combine**节点。
+2. 在连接的**视频工作流**下使用**上传**，或选择**编辑**并粘贴。
+3. 映射工作流节点。每行填写输入 **键**及其所属的 **节点 ID**，详见 [映射工作流节点](/features/images/comfyui#map-the-workflow-nodes)。仅 **提示词**为必填项。
+4. 保存连接。
+
+每次请求都会为已映射的节点填值。未映射或请求中未指定的输入会保留工作流中保存的值。
+
+| 字段 | 默认键 | 接收的值 |
+| :--- | :--- | :--- |
+| **提示词** | `text` | 聊天中的提示词。 |
+| **Negative_prompt** | `text` | 不接收聊天数据，保留工作流中的值。 |
+| **模型** | `unet_name` | 设置了 **模型 ID**后，使用在聊天中选择的模型。 |
+| **图像** | `image` | 聊天中的附加图像，用作第一帧。 |
+| **宽度**和**高度** | `width`、`height` | 视频尺寸。 |
+| **长度** | `length` | 设置**视频时长**时的视频帧数。 |
+| **帧率** | `fps` | 如果连接配置了**帧率**，则使用该值。 |
+| **步数** | `steps` | 不接收聊天数据，保留工作流中的值。 |
+| **种子** | `seed` | 每次请求使用新的随机种子。 |
+
+**长度**以帧为单位，将 **视频时长**的秒数乘以帧率，取最接近的 8 的倍数后加 1，符合视频模型预期。例如，8 秒、每秒 24 帧的视频会发送 193 帧作为长度。优先使用连接中的 **帧率**。未设置时，使用工作流中已映射的 **帧率**节点的值。两者均未设置时，使用 24。
+
+将 **模型 ID**留空可使用工作流已加载的模型。要选择 ComfyUI 服务器上的其他模型，请先映射 **模型**节点，再点击 **验证连接**，并将模型添加到 **模型 ID**。

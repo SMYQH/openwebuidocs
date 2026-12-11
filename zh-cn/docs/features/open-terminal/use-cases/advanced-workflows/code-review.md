@@ -5,15 +5,15 @@ title: "代码审查"
 
 # 🔍 自动化代码审查 {#automated-code-review}
 
-让 AI 审查拉取请求、分支变更或文件，获得详细的代码审查报告——包括安全漏洞、性能问题、风格问题和改进建议。
+将拉取请求、分支差异或文件交给 AI，获取详细的代码审查结果，包括安全问题、性能问题、代码风格问题及改进建议。
 
-> **你：** $Code Reviewer <br/>
+> **你：** $Code Reviewer<br/>
 > 审查 `feature/auth-refactor` 分支相对于 `main` 的变更。
 
 ## AI 的工作流程 {#what-the-ai-does}
 
 1. 运行 `git diff main..feature/auth-refactor` 查看所有变更
-2. 阅读每个修改过的文件，结合完整上下文理解变更，而非只查看差异
+2. 通读每个有改动的文件，了解每处更改的上下文
 3. 对发现进行分类：安全、性能、正确性、风格、文档
 4. 按优先级排列问题，从严重缺陷到可选的细节改进
 5. 提出带代码片段的具体修复建议
@@ -27,7 +27,7 @@ title: "代码审查"
 
 将下面的内容复制到**工作区 → 技能 → 创建**：
 
-``` markdown
+```markdown
 ---
 name: code-reviewer
 description: Reviews code changes for security, performance, correctness, and style issues

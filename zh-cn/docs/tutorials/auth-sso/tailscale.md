@@ -88,7 +88,7 @@ Tailscale 可以为你的 tailnet 主机名自动配置受信任的 Let's Encryp
 
 完整 HTTPS 配置步骤（包括证书生成、`tailscale serve`、`WEBUI_URL` 配置等），请参阅专门的参考指南：
 
-👉 [**使用 Tailscale 启用 HTTPS**](/reference/https/tailscale)
+👉 [**使用 Tailscale 启用 HTTPS**](/getting-started/advanced-topics/https/tailscale)
 
 简要版本如下：
 
@@ -217,6 +217,6 @@ Funnel 会让你的 Open WebUI 对**整个互联网**开放。启用前，请务
 
 ## 相关页面 {#related-pages}
 
-- [使用 Tailscale 启用 HTTPS](/reference/https/tailscale)：HTTPS 和 TLS 配置参考
+- [使用 Tailscale 启用 HTTPS](/getting-started/advanced-topics/https/tailscale)：HTTPS 和 TLS 配置参考
 - [SSO（受信任请求头）](/features/authentication-access/auth/sso#tailscale-serve)：受信任请求头的通用配置
 - [共享 Open WebUI](/getting-started/sharing)：各类共享方式的总览

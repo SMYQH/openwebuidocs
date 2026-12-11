@@ -1,0 +1,27 @@
+---
+title: "兼容 OpenAI 的图片 APIs"
+sidebar_position: 2
+---
+
+import Anchor from '@site/src/components/Anchor';
+
+# 兼容 OpenAI 的图片 APIs {#openai-compatible-image-apis}
+
+OpenAI、Azure OpenAI、LiteLLM、Image Router、Lumenfall 及任何提供 OpenAI 格式图片 API 的服务器都使用同一种连接类型。进入 **设置 > 图片和视频**（管理员区域），添加连接，将 **连接类型**选为 **OpenAI 兼容**，再参考下表中提供商对应的行填写信息。最后配置 **访问权限**并点击 **保存**，详见 [设置连接](/features/images/#set-up-a-connection)。
+
+| 提供商 | URL | 密钥 | 模型 ID | 备注 |
+| --- | --- | --- | --- | --- |
+| <Anchor id="openai" />OpenAI | `https://api.openai.com/v1` | [OpenAI API 密钥](https://platform.openai.com/api-keys) | 留空时使用 `gpt-image-2`。可添加 `gpt-image-1.5` 等其他模型。 | GPT-Image 模型支持的 **图片尺寸**包括 `auto`、`1024x1024`、`1536x1024` 和 `1024x1536`。 |
+| <Anchor id="azure-openai" />Azure OpenAI | `https://<resource>.openai.azure.com/openai/deployments/<deployment>/` 或 `https://<instance-id>.cognitiveservices.azure.com/openai/deployments/<model>/`，可从 Azure AI Foundry 获取 | 从 Azure AI Foundry 获取密钥，或将 **认证**设为 **Entra ID** | 已部署模型的名称，例如 `gpt-image-1.5` | 将 **API 版本**（位于 **高级**下）设为 Foundry 显示的值，例如 `2025-04-01-preview`。你可以复制部署的目标 URI，并删除部署名称后的内容，例如将 `https://test.openai.azure.com/openai/deployments/gpt-image-1/images/generations?api-version=2025-04-01-preview` 改成 `https://test.openai.azure.com/openai/deployments/gpt-image-1/`。对于 `gpt-image-1.5`，可将 **图片尺寸**设为 `1024x1024`。 |
+| <Anchor id="litellm" />LiteLLM | `https://<your-litellm-url>:<port>/v1` | 你的 LiteLLM API 密钥 | 留空时实时列出 LiteLLM 服务器上的全部图片模型。若只提供部分模型，请添加相应 ID。 | 将 **API 版本**留空。URL 和密钥与 LiteLLM 模型连接的配置相同，见 **设置 > 连接**（管理员区域）。也可通过 LiteLLM 代理在此类连接中使用 Gemini 或 Imagen 模型。 |
+| <Anchor id="image-router" />Image Router | `https://api.imagerouter.io/v1/openai` | [Image Router API 密钥](https://imagerouter.io/api-keys) | 从 [模型列表](https://imagerouter.io/models)中选择想用的模型并填写其 ID。留空时使用 `gpt-image-2`。 | [开源](https://github.com/DaWe35/image-router)代理，通过一个 API 提供多种图片模型。 |
+| <Anchor id="lumenfall" />Lumenfall | `https://api.lumenfall.ai/openai/v1` | 从 [Lumenfall 控制台](https://lumenfall.ai/app/api_keys)获取密钥（免费账号即可） | 要使用的模型，例如 `gemini-3.1-flash-image`、`gpt-image-2` 或 `flux.2-max`，见 [lumenfall.ai/models](https://lumenfall.ai/models) | 媒体网关，提供多个提供商的图片模型，包括免费模型。支持的 **图片尺寸**取决于模型。`gpt-image-2` 等支持编辑的模型可用于图片编辑。参阅 [Lumenfall 指南](https://docs.lumenfall.ai/integrations/openwebui)。 |
+| <Anchor id="other" />其他服务器 | 基础 URL，包含版本路径（`/v1`） | 按服务器的 **认证**要求填写，可使用密钥、会话或 OAuth 转发、Entra ID，也可以不使用认证 | 服务器接受的图片模型名称 | Open WebUI 调用 `<URL>/images/generations` 和 `<URL>/images/edits`。如服务器有要求，请添加自定义 **请求头**（在 **高级**下）。 |
+
+## 会发送哪些数据 {#what-gets-sent}
+
+生成时，提示词、模型和尺寸会发送到 `<URL>/images/generations`，同时发送 **额外参数**中的所有内容（JSON 对象，位于 **高级**下，例如 `{"quality": "high"}`）。编辑时不会发送 **额外参数**。编辑操作通过 multipart 上传将图片发送到 `<URL>/images/edits`，并在设置了 **编辑图片尺寸**时使用该尺寸。
+
+两条正则表达式决定如何处理 `gpt-image` 系列模型。匹配 [`IMAGE_AUTO_SIZE_MODELS_REGEX_PATTERN`](/reference/env-configuration#image_auto_size_models_regex_pattern)（默认为 `^gpt-image`）的模型会使用 `auto`，因为它们不接受旧的默认尺寸 `512x512`。向匹配 [`IMAGE_URL_RESPONSE_MODELS_REGEX_PATTERN`](/reference/env-configuration#image_url_response_models_regex_pattern)（默认值相同）的模型发送请求时，不会要求 `response_format: b64_json`。如果服务器上的其他模型也拒绝某个字段，可修改相应的正则表达式。
+
+编辑前，如果 JPEG 或 MPO 图片带有 EXIF 旋转、包含多帧或采用非标准色彩模式，会重新编码成 API 接受的格式。可通过 [`ENABLE_OPENAI_IMAGE_EDIT_NORMALIZATION`](/reference/env-configuration#enable_openai_image_edit_normalization) 关闭此功能。

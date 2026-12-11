@@ -5,17 +5,7 @@ title: "使用 Entra ID 的 Azure OpenAI"
 
 # 使用 Entra ID 的 Azure OpenAI {#azure-openai-with-entraid}
 
-:::warning
-
-本教程由社区贡献，Open WebUI 团队不提供支持。它仅演示如何针对你的使用场景自定义 Open WebUI。想投稿？请查看教程投稿指南。
-
-:::
-
-本节介绍如何通过 Azure Entra ID（原 Azure AD）将 Open WebUI 与 Azure OpenAI 集成。无需管理静态 API 密钥，即可利用 Azure 的身份和访问管理来提高安全性。
-
-:::warning
-要使用该能力，Open WebUI 版本必须为 0.6.30 或更高。
-:::
+本节介绍如何将 Open WebUI 与 Azure OpenAI 集成，并通过 Azure Entra ID（原 Azure AD）进行安全的无密钥身份验证。访问由 Azure 的身份和访问管理机制控制，无需静态 API 密钥。
 
 ## 概览 {#overview}
 
@@ -31,12 +21,12 @@ Open WebUI 支持通过 **Entra ID 认证** 集成 Azure OpenAI，无需存储 A
 Open WebUI 支持 [`DefaultAzureCredential`](https://learn.microsoft.com/en-us/python/api/azure-identity/azure.identity.defaultazurecredential?view=azure-python) 所支持的全部 Azure OpenAI 认证方式。
 
 :::warning
-默认情况下，`DefaultAzureCredential` 会尝试开发和生产环境的各类 Azure 凭证。如果你已经明确要用哪种认证方式，默认行为未必合适，原因如下：
-- `DefaultAzureCredential` 会在**每一次请求**时依次尝试大部分认证方式，直到找到可用项
+默认情况下，`DefaultAzureCredential` 会尝试开发和生产环境的各类 Azure 凭证。如果已经明确要使用哪种认证方式，可以缩小尝试范围，原因如下：
+- `DefaultAzureCredential` 会在**每次请求**中依次尝试大部分认证方式，直到找到可用项。
 - 某些认证方式会带来额外性能开销
 - 如果系统会去尝试你并未配置的认证方式，日志中可能会出现很多无意义的报错
 
-为解决此问题，**从 0.6.31 版起**可将环境变量 `AZURE_TOKEN_CREDENTIALS` 设为下列值之一：
+要解决此问题，请将环境变量 `AZURE_TOKEN_CREDENTIALS` 设为下列值之一：
 - `EnvironmentCredential`
 - `WorkloadIdentityCredential`
 - `ManagedIdentityCredential`
@@ -88,7 +78,6 @@ Azure CLI 认证使用你本机上的 Azure 凭证来访问 Azure OpenAI。
 无论你选择哪种认证方式，都需要以下条件：
 
 - **Azure 订阅**：拥有 Azure OpenAI 资源访问权限
-- **Open WebUI**：版本为 0.6.30 或更高
 - **Azure RBAC 角色**：你的身份需要被分配 `Cognitive Services OpenAI User` 角色
 - **Azure OpenAI 资源**：已经部署好的 Azure OpenAI 实例
 

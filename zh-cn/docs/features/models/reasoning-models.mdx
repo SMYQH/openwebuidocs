@@ -1,0 +1,141 @@
+---
+sidebar_position: 4
+title: "推理与思考模型"
+sidebar_label: "推理模型"
+---
+
+# 推理与思考模型 {#reasoning--thinking-models}
+
+DeepSeek R1、Qwen3 和 OpenAI 的 o 系列等模型会先推理再回答。Open WebUI 将推理显示在答案上方可折叠的**思考**块中，让聊天易于阅读，也方便随时点开查看推理。
+
+Open WebUI 通过两种方式获取推理内容：
+
+- **从单独的字段读取。** Ollama（开启 `think` 时）以及发送 `reasoning_content`、`reasoning` 或 `thinking` 字段的服务商会分别返回推理和答案。
+- **从文本中的标签提取。** 模型如果在答案中用 `<think>...</think>` 等标签包裹推理，系统会在流式输出中检测标签，提取文本并移入思考块。
+
+如果推理以纯文本形式出现在答案中，请参阅[推理与思考模型故障排查](/troubleshooting/feature-not-working#reasoning-models)。
+
+## 在哪里配置推理 {#where-the-reasoning-settings-live}
+
+以下设置都位于**高级参数**中，可在三个层级配置：
+
+- **单个聊天：** 输入框旁的**模型控制 > 控制 > 高级参数**。
+- **自己创建的模型：** 在**工作区 > 模型**中编辑模型，打开**高级参数**。凡是可以访问工作区模型页的用户，都能为自己创建的模型设置。
+- **任意模型（管理员）：** 在管理区的**设置 > 模型**中选择模型，再打开**高级参数**。
+
+层级优先级见[系统提示词与参数](/features/models/system-prompts-and-parameters)。
+
+## 会检测哪些标签？ {#reasoning-tags}
+
+**推理标签**设置决定如何解析文本中的标签：
+
+| 选项 | 用途 |
+|---|---|
+| **默认** | 检测下方列表中的所有标签对 |
+| **启用** | 与**默认**相同，检测下方列表中的所有标签对 |
+| **禁用** | 关闭标签检测。带标签的文本保留在答案中 |
+| **自定义** | 仅检测你输入的**开始标签**和**结束标签**，以替代下方列表 |
+
+内置标签列表如下：
+
+- `<think>`, `</think>`
+- `<thinking>`, `</thinking>`
+- `<reason>`, `</reason>`
+- `<reasoning>`, `</reasoning>`
+- `<thought>`, `</thought>`
+- `<Thought>`, `</Thought>`
+- `<|begin_of_thought|>`, `<|end_of_thought|>`
+- `◁think▷`, `◁/think▷`
+
+请使用**自定义**配置含有本地化标签（例如 `[思考]...[/思考]`）的模型，或带有自定义标记的微调模型。因为**自定义**会替换列表，所以模型如果还会写入 `<think>`，应把 `<think>` 填为自定义标签对。
+
+该设置保存为 `reasoning_tags` 参数。它是 Open WebUI 控件，发送请求给服务商前会移除，因此不会影响拒绝未知参数的服务商。保存或导出聊天时，推理块可能以 HTML `<details type="reasoning">` 标签的形式出现。
+
+## 开启或关闭思考 {#turn-thinking-on-or-off}
+
+### Ollama: `think (Ollama)` {#ollama-think-ollama}
+
+`think (Ollama)` 位于**高级参数**中，可设为 `true`、`false`，也可设为 `low`、`medium` 或 `high` 等级别。未设值时由 Ollama 决定，并为支持思考的模型开启思考。GPT-OSS 只接受级别，不接受 `true`。Ollama 在单独的 `thinking` 字段中返回推理过程，无需解析标签或使用服务器标志。
+
+### 推理强度 {#reasoning-effort}
+
+服务商支持可变推理深度时，**推理强度**决定模型的推理程度。常见值为 `low`、`medium` 和 `high`。部分服务商也接受数字。如果服务商支持，`none` 会关闭推理。此设置仅适用于接受 `reasoning_effort` 参数的服务商。对原生 Ollama 连接，`think` 提供相同功能。Ollama 如果作为 OpenAI 连接添加，则接受 `reasoning_effort`。[智能体](/features/open-terminal/agents#options)也会在 Open Terminal 中收到此设置。
+
+### vLLM 与 llama.cpp：`chat_template_kwargs` {#vllm-and-llamacpp-chat\_template\_kwargs}
+
+由 vLLM 或 llama.cpp 的 `llama-server` 提供的模型，通常通过聊天模板开关思考。模板会从请求中读取 `chat_template_kwargs`。Open WebUI 没有对应设置，可以在 OpenAI 连接上将它作为自定义参数发送：
+
+1. 前往**工作区 > 模型**，编辑模型。
+2. 展开**高级参数**。
+3. 在底部点击**添加自定义参数**，将**名称**设为 `chat_template_kwargs`，将**值**设为 `{"enable_thinking": false}`。
+4. 保存模型。
+
+Open WebUI 将值解析为 JSON，并添加到请求体顶层。模板读取的键取决于模型。Qwen3 使用 `enable_thinking`，其他一些模型读取 `thinking`。请查阅模型卡、[vLLM 推理输出页面](https://docs.vllm.ai/en/latest/features/reasoning_outputs.html)，或 `chat_template_kwargs`，见[llama.cpp 服务器 README](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)。要关闭所有请求的思考，vLLM 也支持在启动时传入 `--default-chat-template-kwargs`。
+
+## 模型能看到先前的思考吗？ {#does-the-model-see-its-own-earlier-thinking}
+
+这取决于连接。无论推理来自标签还是单独字段，都会与答案分开保存在聊天历史中。工具调用循环内或下一轮重放消息时，系统会按照连接的**服务商**设置所对应的格式回传推理。
+
+### 如何回传推理 {#how-reasoning-is-sent-back}
+
+请在管理区中配置**服务商**，路径为**设置 > 连接 > OpenAI > 高级**。参见[服务商设置](/getting-started/quick-start/connect-a-provider/starting-with-openai-compatible#the-provider-setting)。Ollama 连接会自动识别。
+
+| 服务商 | 重放消息时回传的推理 |
+| :--- | :--- |
+| Ollama | 通过 `thinking` 字段发回 |
+| llama.cpp（*服务商*设为 `llama.cpp`） | 以 `reasoning_content` 形式回传。DeepSeek 的思考模式需要此设置 |
+| vLLM 和 OpenRouter（*服务商*为 `vLLM` 或 `OpenRouter`） | 以 `reasoning` 形式回传 |
+| OpenAI Responses API | 回传已保存的推理条目。开启 [`ENABLE_RESPONSES_API_STATEFUL`](/reference/env-configuration#enable_responses_api_stateful) 时，`previous_response_id` 携带状态 |
+| OpenAI / Azure / Vertex AI（Chat Completions，*服务商*为 `Default`） | 省略推理，因为大多数 Chat Completions APIs 会拒绝助手消息中的未知字段。管道或过滤器可以按服务商的格式加回推理 |
+| Anthropic（扩展思考） | 原生模式不支持。可使用[管道函数](/reference/plugins/functions#pipe) |
+
+轮次内和跨轮次都适用同样的规则。关闭**流式聊天响应**时，模型写在回复中的 `<think>` 标签会作为回复文本保存，并随回复一并回传给模型。
+
+服务商通过 `reasoning_details` 字段（例如 OpenRouter）返回的推理详情，会在工具调用循环中和后续轮次中以原字段原样回传。对使用 Responses API 的连接，服务商返回的加密推理也会这样回传，让模型保留之前的推理。在换用其他模型继续聊天时，两者都不会回传。
+
+GPT-5.6 等模型在内部完成推理，不会返回推理过程。Open WebUI 只能回传模型已经返回的内容，因此模型如果返回推理摘要，就会收到该摘要。
+
+### 工具调用之间的思考 {#thinking-between-tool-calls}
+
+使用原生函数调用时，Open WebUI 会保留每轮各步骤的推理，并在同一轮的下一次调用时回传。模型先推理再调用工具。工具运行后，模型收到原始消息、之前的推理、工具调用和结果，再继续推理。系统从 `<think>` 一类的标签或 `reasoning_content`、`reasoning`、`thinking` 字段中提取推理，并按上表的格式回传。
+
+### 在 OpenAI 中保留加密推理 {#keep-encrypted-reasoning-with-openai}
+
+OpenAI 仅在请求明确要求时返回加密推理，除非组织启用了零数据保留。要为模型启用此功能：
+
+1. 前往**工作区 > 模型**，编辑模型。
+2. 展开**高级参数**。
+3. 在底部点击**添加自定义参数**，将**名称**设为 `include`，将**值**设为 `["reasoning.encrypted_content"]`。
+4. 保存模型。
+
+要对所有模型启用，可在管理区中添加同一个参数。打开**模型默认值**，路径为**设置 > 模型**。
+
+通过 [LiteLLM](https://docs.litellm.ai/) 代理时，为每个模型设置一次 `include`，填写在其 `litellm_params` 中，并且不在 Open WebUI 中添加该自定义参数。Open WebUI 发送的自定义参数会覆盖 LiteLLM 的值，所以如果两边都设置，请在自定义参数中保留 `reasoning.encrypted_content`。
+
+```yaml
+- model_name: gpt-5.5
+  litellm_params:
+    model: openai/gpt-5.5
+    api_key: os.environ/OPENAI_API_KEY
+    include: ["reasoning.encrypted_content"]
+```
+
+Anthropic 模型如果通过 LiteLLM 的 Responses 端点访问，则无需配置。LiteLLM 默认以加密推理的形式返回其思考内容。
+
+## 流式与非流式 {#streaming-or-not}
+
+开启流式输出时（`stream: true`，默认），系统会随令牌到达逐一处理并实时检测推理块。系统也支持连同回答一起发送推理元数据的服务商。答案开始后才到达的推理会放入答案上方的思考块。没有推理文本的元数据不会开启思考块。
+
+:::tip 推理模型宜使用流式输出
+使用 `stream: false` 时，系统会在一次响应中收到整条回复并原样显示。只有在完整文本中检测到推理标签，或后端在单独字段中返回推理时，才会分离思考。大多数解析问题发生在这种模式下，所以也请使用 `"stream": true` 调用 API。
+:::
+
+```json
+{
+  "model": "qwen3.6:27b",
+  "messages": [
+    {"role": "user", "content": "Solve: What is 234 * 567?"}
+  ],
+  "stream": true
+}
+```

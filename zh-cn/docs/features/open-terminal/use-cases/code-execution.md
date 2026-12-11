@@ -5,7 +5,7 @@ title: "代码执行"
 
 # 代码执行 {#code-execution}
 
-Open Terminal 允许 AI 实时编写、执行和调试代码。它处理完整的周期：编写脚本、运行脚本、读取错误并迭代，直到结果正确为止。
+Open Terminal 让 AI 实时编写、运行和调试代码。AI 会处理整个过程：编写脚本、运行脚本、读取报错并反复修正，直至结果正确。
 
 ---
 
@@ -54,9 +54,11 @@ AI：
 2. 安装依赖
 3. 设置数据库
 4. 启动服务器
-5. 在 Web 预览中验证结果
+5. 在浏览器标签页中验证结果
 
 ![AI 列出文件并描述项目结构](/images/open-terminal-ai-file-listing.png)
+
+
 
 ---
 
@@ -82,8 +84,7 @@ AI：
 
 ## 相关 {#related}
 
-- **[软件开发 →](./software-development)**：仓库、测试、调试、重构
-- **[文档与数据分析 →](./file-analysis)**：电子表格、PDF、Word 文档
-- **[Web 开发 →](./web-development)**：构建和预览网站
-- **[系统自动化 →](./system-automation)**：文件管理、备份、批量操作
-
+- **[软件开发 →](./software-development.md)**：代码仓库、测试、调试和重构
+- **[文档与数据分析 →](./file-analysis.md)**：电子表格、PDFs 和 Word 文档
+- **[Web 开发 →](./web-development.md)**：构建和预览网站
+- **[系统自动化 →](./system-automation.md)**：文件管理、备份和批处理

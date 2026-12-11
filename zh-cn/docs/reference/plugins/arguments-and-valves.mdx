@@ -1,0 +1,170 @@
+---
+title: "参数与阀门"
+sidebar_position: 4
+---
+
+# 参数与阀门 {#arguments--valves}
+
+在方法签名中声明参数后，Open WebUI 会传入相应的值。未声明的参数不会传入，`**kwargs` 也不会接收这些参数，Event 函数除外。
+
+```python
+async def pipe(self, body: dict, __user__: dict, __event_emitter__=None, __metadata__: dict = None):
+    ...
+```
+
+## 各类插件接收哪些参数？ {#which-plugin-type-receives-which-argument}
+
+横线表示即使声明了该参数，也不会传入。
+
+| 参数 | 工具 | Pipe | Filter `inlet` / `request` | Filter `stream` | Filter `outlet` | Action | Event |
+|---|---|---|---|---|---|---|---|
+| `body` | 使用模型传入的参数 | 是 | 是 | `event` 代替该参数 | 是 | 是 | `event` 代替该参数 |
+| `__user__` | 是 | 是 | 是 | 是 | 是 | 是 | - |
+| `__metadata__` | 是 | 是 | 是 | 是 | 是 | - | - |
+| `__model__` | 是 | - | 是 | 是 | 是 | 是 | - |
+| `__messages__` | 是 | - | - | - | - | - | - |
+| `__chat_id__`、`__message_id__` | 是 | 是 | 是 | 是 | - | - | - |
+| `__session_id__` | - | 是 | - | - | - | - | - |
+| `__event_emitter__`、`__event_call__` | 是 | 是 | 是 | 是 | 是 | 是 | - |
+| `__files__` | 是 | 是 | - | - | - | - | - |
+| `__request__` | 是 | 是 | 是 | 是 | 是 | 是 | 是 |
+| `__task__`、`__task_body__`、`__tools__` | - | 是 | - | - | - | - | - |
+| `__oauth_token__` | 是 | 是 | 是 | 是 | - | - | - |
+| `__id__` | 是 | - | 是 | 是 | 是 | 是 | 是 |
+| `__body__` | - | - | - | 是，仅限对话请求 | - | - | - |
+| `__features__` | 是 | - | 仅首次调用 `request` 时传入 | - | - | - | - |
+| `event`、`__event__`、`__event_id__`、`__event_name__`、`__app__` | - | - | - | - | - | - | 是 |
+
+有两种例外。自动化的代码操作调用工具时，`__metadata__` 仅包含 `automation_id`、`model_id` 和 `machine_id`，两个事件辅助函数均为 `None`。在[工具沙箱](/reference/plugins/tools#writing-tools-for-the-tool-sandbox)中运行的工具不会收到 `__request__`。
+
+## 各参数包含什么？ {#reserved-arguments}
+
+**`body`** 主要包含发给模型的数据，即 `model`、`messages`、`stream`、`features`，对于 Filter，还包含 `metadata`（与 `__metadata__` 是同一个字典）和 `files`。图像以 base64 数据 URLs 的形式存放在 `messages` 中。Filter 看到的内容取决于钩子，请参阅 [`request`](/reference/plugins/functions#filter-request)。Action 的请求体请参阅 [Action](/reference/plugins/functions#action)。
+
+**`__user__`** 是用户记录（`UserModel.model_dump()`），包含 `id`、`email`、`username`、`name`、`role`（`user` 或 `admin`）、`profile_image_url`、`bio`、`timezone`、`info`、`settings`、`oauth` 和时间戳，但不含用户的 `variables`。插件定义了 `UserValves` 时，可通过 `__user__["valves"]` 访问其实例。
+
+**`__metadata__`** 是请求上下文。插件最常用的键如下：
+
+| 键 | 内容 |
+| :--- | :--- |
+| `user_id`、`chat_id`、`message_id`、`session_id` | 本轮交互的 ID。普通 API 调用的 `chat_id` 为空，`None` 是 `session_id` 的值 |
+| `model_id`、`model` | 模型 ID，以及与 `__model__` 相同的字典 |
+| `user_message`、`base_user_prompt` | 最近一条用户消息，以及添加引用包装前的消息文本 |
+| `files`、`sources`、`tool_ids`、`filter_ids`、`folder_id` | 附件（没有附件时为 `None`）、解析出的来源、选中的工具和已开启的可切换 Filter |
+| `features` | 客户端发送的功能开关 |
+| `variables`、`chat_variables` | 提示词变量（例如 `{{USER_NAME}}`）和保存在对话中的变量 |
+| `params` | `function_calling`（默认为 `"native"`，除非选择了 `"legacy"`）、`tool_approval_mode`、`stream_delta_chunk_size`、`reasoning_tags` 等 |
+| `client_ip`、`user_agent` | 服务器看到的调用方信息 |
+| `internal`、`automation_id` | 服务器发出的请求（任务、自动化）取值为 `true`，以及触发本轮交互的自动化 |
+| `task`、`task_body` | 调用后台任务时设置 |
+
+`__metadata__` 是可实时修改的字典，因此 Filter 可以在 `inlet` 中存入值，并在同一请求的 `outlet` 中读取。
+
+**`__model__`** 是模型字典，包含 `id`、`name`、`owned_by`（`openai`、`ollama`、`anthropic`、`router`、`unknown`）和 `info`（内含 `base_model_id`、`params` 和 `meta`）。Pipe 读取 `body["model"]`。对工具来说，此参数指[系统模型](/features/models/model-settings#system-model)，前提是在**设置 > 系统模型**中设置了系统模型，否则是对话模型。对话模型始终可通过 `__metadata__["model"]` 读取。
+
+**`__messages__`**（工具）和 **`__files__`**（工具和 Pipe）在每次工具调用前都会刷新，因此会包含同一轮交互中此前的工具调用。`__files__` 列出非图像附件，没有时为 `[]`。其中不包含文件字节，但 `__files__[0]["file"]["path"]` 是存储路径（使用 S3、GCS 或 Azure 时是存储桶 URL）。
+
+**`__chat_id__`、`__message_id__`、`__session_id__`** 是来自 `__metadata__` 的 ID。Filter 的 `outlet` 和 Action 会从 `body`（`chat_id`、`id`、`session_id`）中读取它们。
+
+**`__event_emitter__`** 和 **`__event_call__`** 向打开的对话发送事件，请参阅[事件与富界面](/reference/plugins/events-and-ui)。
+
+**`__request__`** 是 FastAPI `Request`。`__request__.app` 是正在运行的应用。
+
+**`__task__`** 表示 Pipe 正在处理的后台任务名称，可取 `title_generation`、`follow_up_generation`、`tags_generation`、`emoji_generation`、`query_generation`、`image_prompt_generation`、`autocomplete_generation`、`function_calling`、`moa_response_generation`、`context_compaction`、`memory_review` 或 `decisions`。普通对话请求的值为 `None`。**`__task_body__`** 是该任务的请求体。
+
+**`__tools__`**（Pipe）将工具函数名称映射到 `tool_id`、`callable`（等待其执行以运行工具）和 `spec`（OpenAI 函数规范）。工作空间工具的条目带有 `metadata`，内置工具和工具服务器的条目带有 `type`，分别为 `builtin` 或 `external`。
+
+**`__oauth_token__`** 包含用户的 OAuth 令牌，过期时会刷新，没有时为 `None`。令牌来自浏览器的 OAuth 会话，自动化和 API 调用则回退到用户最近保存的会话。请参阅[示例](/reference/plugins/tools#oauth-token)。
+
+**`__id__`** 是插件自身的 ID。对于子操作，仅包含子操作的 ID。
+
+**`__body__`**（Filter 的 `stream`）是正在流式处理的模型调用数据。没有对话的 API 直通路径不会传入此参数。
+
+**`__features__`** 是 `features` 字典，取自 `inlet` 筛选器执行完毕后，包含 `web_search`、`image_generation`、`code_interpreter` 等。
+
+**Event 函数参数**：`event`（字典形式的事件数据）、`__event__`（同样的数据，以 Pydantic 模型表示）、`__event_id__`、`__event_name__`、`__id__`、`__app__`（FastAPI 应用）和 `__request__`（对于 `system.*` 事件，是一个不含用户的占位对象，因此请使用 `__app__`）。
+
+## Valves 配置 {#valves}
+
+Valves 是管理员为插件设置的配置，UserValves 是每个用户为自己设置的配置。两者都是插件类中的 Pydantic 模型，渲染为表单控件。
+
+```python
+from typing import Literal
+from pydantic import BaseModel, Field
+
+
+class Filter:
+    class Valves(BaseModel):
+        threshold: int = Field(default=4, description="A number")
+        mode: Literal["fast", "careful"] = Field(default="fast", description="A dropdown")
+        priority: int = Field(default=0, description="Filters and Actions: lower runs first")
+
+    class UserValves(BaseModel):
+        verbose: bool = Field(default=False, description="A switch")
+
+    def __init__(self):
+        self.valves = self.Valves()  # required, or saved values never arrive
+
+    async def inlet(self, body: dict, __user__: dict) -> dict:
+        verbose = __user__["valves"].verbose  # a model, not a dict
+        return body
+```
+
+- **谁能配置**。只有管理员可以设置函数的 Valves。工具所有者及任何拥有写入权限的人也可以编辑工具的 Valves，因此请视为这些人员可见。对于已启用的插件，管理员和拥有相应权限的用户可以在对话的**控制 > 阀门**中设置 UserValves，该权限为**允许对话阀门**。Event 函数没有 UserValves。
+- **如何读取**。每次调用前，已保存的 Valves 会加载到 `self.valves`，前提是 `__init__` 已创建该属性。`__user__["valves"]` 是 Pydantic 对象，访问 `__user__["valves"]["verbose"]` 会引发 `TypeError`。当用户保存的值不再通过校验时，Pipe 会收到默认值，Filter 或 Action 则不会收到 `valves` 键，因此在这两种插件中请使用 `__user__.get("valves")`。
+- **变更时的事件**。保存后发布 `function.valves_updated` 或 `tool.valves_updated` 事件（若为 UserValves，则带有 `data.scope = "user"`），事件不会携带配置值。
+- **标签**可通过编辑器中带地球图标的选择器按语言翻译，请参阅[翻译](/features/administration/translations#translating-valve-labels)。
+
+### 在现有代码中修改 Valves {#changing-valves-in-existing-code}
+
+保存新代码时，会据此校验已存储的阀门值。如果某个值不再有效，例如字段类型或取值限制变了，系统会拒绝保存并提示 `Current Valves are incompatible with this code: <field>: <message>`，旧代码会保留。系统只检查已存储的字段，将旧版本设为生产版本时也会执行相同的检查。已保存的 UserValves 不参与检查。
+
+### 加密静态存储的阀门值 {#encrypting-valve-values-at-rest}
+
+阀门值（含密钥）默认以明文 JSON 存储。[`ENABLE_VALVE_ENCRYPTION=true`](/reference/env-configuration#enable_valve_encryption) 启用 Fernet 加密，使用从 [`WEBUI_SECRET_KEY`](/reference/env-configuration#webui_secret_key) 派生的密钥。更改该密钥后，加密的值将无法读取，必须重新录入。长度恰好为 44 个字符的密钥按原值使用，必须是 url 安全的 base64 编码，且解码后为 32 字节。其他长度的密钥会先进行哈希。
+
+:::tip 字段会使用什么控件？
+渲染器按顺序检查：`Literal` 或 `enum` 字段用下拉框，`bool` 字段用开关，`multiselect` 输入用带复选框的下拉框，`range` 输入用滑块，其他非字符串类型用普通文本框。因此，`password`、`select` 和 `color` 仅适用于普通的 `str` 字段（不适用于 `Optional[str]`，请用 `str` 并设为 `default=""`）。`str` 字段未设置 `input` 时使用多行文本框。无法识别的 `input.type` 或没有选项的 `select` 不会渲染。
+:::
+
+## 阀门输入类型 {#input-types}
+
+使用 `json_schema_extra={"input": {...}}` 设置控件：
+
+```python
+from pydantic import BaseModel, Field
+
+
+class Tools:
+    class Valves(BaseModel):
+        api_key: str = Field("", json_schema_extra={"input": {"type": "password"}})
+        color: str = Field("#3366ff", json_schema_extra={"input": {"type": "color"}})
+        level: str = Field("info", json_schema_extra={"input": {
+            "type": "select",
+            "options": [{"value": "debug", "label": "Debug"}, {"value": "info", "label": "Info"}],
+        }})
+        regions: list[str] = Field(["eu-west-1"], json_schema_extra={"input": {
+            "type": "multiselect", "options": ["eu-west-1", "us-east-1"],
+        }})
+        temperature: float = Field(0.7, ge=0, le=2, json_schema_extra={"input": {"type": "range", "step": 0.1}})
+        theme: str = Field("blue", json_schema_extra={"enum": ["blue", "warm", "plain"]})
+```
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `password` | 遮盖字段值并提供显示按钮。所有凭据均应使用此类型。控件不会加密字段值 |
+| `select` | 选项是字符串或 `value`/`label` 对 |
+| `multiselect` | 用于 `list` 字段。值仍是列表。其他列表类型的阀门以逗号分隔的文本形式编辑 |
+| `range` | 带数字输入框的滑块。请设置 `ge` 和 `le`，否则范围为 0 至 100，`step` 默认为 1 |
+| `enum` | 无需设置 `input` 的下拉框，可防止用户键入其他值 |
+
+如需在运行时计算选项，请将 `options` 设置为类方法的名称。每次打开对话框时都会同步调用该方法，方法必须返回列表。使用 `async def` 方法会使字段保持为空。该方法可以接收 `__user__`（或 `user`）以获取当前用户：
+
+```python
+class UserValves(BaseModel):
+    workspace: str = Field("", json_schema_extra={"input": {"type": "select", "options": "list_workspaces"}})
+
+    @classmethod
+    def list_workspaces(cls, __user__=None) -> list[dict]:
+        return [{"value": "ws-1", "label": "Personal"}] if __user__ else []
+```

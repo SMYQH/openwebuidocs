@@ -1,5 +1,5 @@
 :::info Python 版本兼容性
-Open WebUI 支持 **Python 3.11 和 3.12**。**不支持 Python 3.13**：部分依赖还没有兼容 3.13 的发行版，因此在 3.13 上安装会失败或在运行时崩溃。
+Open WebUI 仅支持 **Python 3.11 和 3.12**。部分依赖没有兼容 3.13 的版本，因此在 3.13 上可能安装失败，或在运行时遇到错误。
 
 - **生产环境**请在 **Linux** 上运行 **Docker 镜像**，或使用**最新的 Python 3.12**。Docker 镜像在 Debian 13 上运行 Python 3.12。
 - **在 Windows 上**，可以通过 pip、uv 或 Conda 安装供个人使用。生产环境请使用 Linux。
@@ -12,11 +12,11 @@ python --version
 python -m pip --version
 ```
 
-单独安装 Python 3.12 不会改变现有环境中的解释器。如果版本不符，请使用 Python 3.12 创建新环境，激活该环境，再运行 `python -m pip install open-webui`，以便使用该解释器进行安装。
+现有环境会保留原来的解释器。如果版本不对，请用 Python 3.12 新建环境，激活后运行 `python -m pip install open-webui`，使用该解释器安装。
 :::
 
 :::info 系统包
-Python 安装不会自带 ffmpeg，而标准 Docker 镜像中包含它。请用操作系统的包管理器安装它，并确保 `ffmpeg` 位于运行 `open-webui serve` 的 shell 的 `PATH` 中。语音转文字用它来转换、压缩和切分音频，文字转语音则用它来转换来自兼容 OpenAI 引擎的非 MP3 回复。缺少它时，服务器日志会显示 `Couldn't find ffmpeg or avconv`，这些步骤也会失败。参见[音频故障排查](/troubleshooting/audio#ffmpeg-missing-on-a-pip-install)。
+通过 pip 安装时，需要使用系统的 ffmpeg。标准 Docker 镜像已经包含 ffmpeg。请使用操作系统的软件包管理器安装，并确保运行 `open-webui serve` 的 Shell 能通过 `PATH` 找到 `ffmpeg`。语音转文字用它转换、压缩和切分音频，文字转语音用它转换 OpenAI 兼容引擎返回的非 MP3 音频。缺少 ffmpeg 时，服务器日志会显示 `Couldn't find ffmpeg or avconv`，这些步骤也会失败。参阅[音频故障排查](/troubleshooting/feature-not-working#ffmpeg-missing-on-a-pip-install)。
 :::
 
 :::tip 没有 NVIDIA GPU？

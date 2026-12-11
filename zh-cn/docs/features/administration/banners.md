@@ -5,11 +5,11 @@ title: "可定制的横幅"
 
 ## 概述 {#overview}
 
-Open WebUI 允许管理员在新建聊天界面展示自定义横幅。横幅仅在未打开任何聊天时显示在聊天标题栏下方，不会出现在工作区、管理面板或其他页面。拥有 `user` 或 `admin` 角色的每个账号都会看到相同的横幅列表。仍处于 `pending` 角色的账号不会看到横幅。横幅适用于公告、全系统警报、维护通知及其他重要消息。
+Open WebUI 允许管理员在新建聊天页面显示自定义横幅。横幅位于聊天标题下方，仅在未打开聊天时出现。只有具备 `user` 或 `admin` 角色的账户可以看到横幅，且看到的列表相同。横幅适合发布公告、全系统警报、维护通知和其他重要消息。
 
 用户可以关闭任意横幅，关闭状态默认仅对当前页面加载有效，横幅也可以选择记住该关闭状态。您可以通过两种方式配置横幅：
 
-1. **管理面板**（推荐用于快速编辑和试验）
+1. **设置**（适合快速编辑和试验）
 2. **环境变量（`WEBUI_BANNERS`）**（推荐用于自动化/GitOps 风格部署）
 
 ---
@@ -30,12 +30,12 @@ Open WebUI 允许管理员在新建聊天界面展示自定义横幅。横幅仅
 
 ## 配置横幅 {#configuring-banners}
 
-### 方式 1：使用管理面板 {#option-1-using-the-admin-panel}
+### 方案 1：通过设置 {#option-1-using-settings}
 
 这是管理横幅最直接的方式：
 
 1. 以管理员身份登录 Open WebUI 实例。
-2. 导航到 **设置** → **通用**（管理员区域）。
+2. 打开管理区的**设置** → **界面**。
 3. 找到 **横幅** 部分。
 4. 点击 **+** 图标添加新横幅。
 5. 点击 **保存** 应用更改。
@@ -47,7 +47,6 @@ Open WebUI 允许管理员在新建聊天界面展示自定义横幅。横幅仅
   - `success`（绿色）
   - `warning`（黄色）
   - `error`（红色）
-- **标题：** 横幅的主标题。
 - **内容：** 主要消息。会渲染 Markdown 并允许内联 HTML，两者都会经过净化器处理。解析前，每个换行符都会转换成渲染时的换行，因此跨行的 Markdown 块（列表、表格、引用块）无法成形；这些内容请改用其 HTML 形式。
 - **记住关闭状态：** 启用后，用户关闭过的横幅将保持关闭；禁用后，横幅会在下次页面加载时再次显示。
 
@@ -86,7 +85,7 @@ services:
       - 'WEBUI_BANNERS=[{"id":"maintenance-2026-03","type":"warning","title":"Maintenance","content":"A maintenance window is planned this week. Expect brief interruptions. <a href=\"https://intranet.example.com/status\" target=\"_blank\">See status page</a>.","dismissible":true,"timestamp":1772500000}]'
 ```
 
-> 注意：由于 `WEBUI_BANNERS` 是嵌入 YAML 内的 JSON 字符串，必须确保其始终是有效 JSON（参见下方"常见陷阱"）。
+> 注意，`WEBUI_BANNERS` 是一段 JSON 字符串，嵌入在 YAML 中。请确保它仍是有效的 JSON（参阅下方的「常见陷阱」）。
 
 ---
 
@@ -96,10 +95,10 @@ services:
 
 - `id`（字符串，必填）：横幅的唯一标识符，用于跟踪用户是否已关闭。
 - `type`（字符串，必填）：横幅样式，必须为以下之一：`info`、`success`、`warning`、`error`。
-- `title`（字符串，可选）：标题文本。
+- `title`（字符串，可选）：保存在 JSON 中。横幅显示类型标签及内容。
 - `content`（字符串，必填）：横幅主要消息（支持 Markdown 和内联 HTML）。
 - `dismissible`（布尔值，必填）：已关闭的横幅是否对该用户保持关闭（即 **记住关闭状态** 开关）。
-- `timestamp`（整数，必填）：存在于配置中，但目前前端不使用该字段控制显示时间。
+- `timestamp`（整数，必填）：与横幅一同保存。
 - `i18n`（对象，可选）：按语言键控的翻译内容，每个条目包含一个 `content` 字符串。用户会看到与其界面语言匹配的条目，若无匹配则回退到 `content`。参见 [Translations](/features/administration/translations#banners)。
 
 ### 推荐的 `id` 策略（重要） {#recommended-id-strategy-important}
@@ -116,7 +115,7 @@ services:
 
 ## 支持的内容格式 {#supported-content-formatting}
 
-横幅的 `content` 会先按 Markdown 解析，再经过净化器处理，因此内联 Markdown（`**bold**`、`[link](url)`、反引号）和内联 HTML 均可正常渲染。解析前，每个换行符都会转换成换行元素，因此跨行的块级 Markdown 无法形成，例如多行列表、表格、引用块或后续行上的标题。HTML 列表、标题、表格和引用块则可以正常渲染。JSON 接受 `title`，但不会显示其值：编辑器没有“标题”字段，横幅仅显示类型标签和内容。
+横幅的 `content` 会按 Markdown 解析并净化，因此行内 Markdown（`**bold**`、`[link](url)`、反引号）和行内 HTML 均可渲染。HTML 列表、标题、表格和引用块也可渲染。`title` 可写入 JSON，但不会显示。编辑器没有标题字段，横幅显示类型标签及内容。
 
 ### 文本格式 {#text-formatting}
 
@@ -183,7 +182,7 @@ services:
 - 正文保持一两句话。
 - 仅在用户需要更多细节时添加一个链接。
 
-对于较长的通知，使用短分段代替一段长段落。对于多语言通知，使用细 `<hr>` 分隔语言，或使用可折叠的 `<details>` 区块。
+较长的通知可以分成若干短节。多语言通知可用低调的 `<hr>` 分隔各语言，也可使用可折叠的 `<details>` 区块。
 
 ### 让严重程度可见 {#make-severity-visible}
 
@@ -224,32 +223,6 @@ services:
 - 保持图标和徽章较小，避免增加横幅高度。
 - 在正式使用前，使用窄浏览器窗口测试横幅。
 
-### 避免意外过高 {#avoid-accidental-extra-height}
-
-横幅内容将字面换行视为换行符。如果您显式使用 `<br>` 标签，请保持原始 HTML 紧凑，避免在横幅内容字段中添加额外的空行或缩进。
-
-如下这种紧凑风格：
-
-```html
-<b>Notice</b><br>One short sentence.<br>Another short sentence.
-```
-
-比含大量换行的格式化 HTML 渲染得更可控。
-
----
-
-## 不支持的内容 {#unsupported-content}
-
-以下内容在横幅中不受支持，可能以纯文本显示或破坏布局：
-
-- 标题（`<h1>`–`<h6>`）
-- 列表（`<ul>`、`<ol>`）
-- 表格
-- 引用块
-- Markdown 语法
-
-如果需要"列表式"内容，请使用 `<br>` 分隔的短行。
-
 ---
 
 ## 常见陷阱（及如何避免） {#common-pitfalls-and-how-to-avoid-them}
@@ -274,8 +247,8 @@ services:
 
 **建议：**
 - 始终用 `</a>` 关闭锚标签。
-- 净化器会移除 `target="_blank"`，因此该属性不起作用。链接会在同一个标签页中打开。
-- 如果 URL 包含查询参数，在 `href` 属性中将 `&` 转义为 `&amp;`：
+- `target="_blank"` 会被净化程序移除，因此链接会在同一标签页打开。
+- 如果 URL 包含查询参数，请将 `&` 转义为 `&amp;` 后写入 `href` 属性：
   ```html
   <a href="https://example.com/page?x=1&amp;y=2" target="_blank">Example</a>
   ```
@@ -284,18 +257,18 @@ services:
   <a href="https://example.com" target="_blank"><u>Support</u></a>
   ```
 
-### 3）`WEBUI_BANNERS` 中的 JSON/YAML 转义问题 {#3-jsonyaml-escaping-issues-in-webui\_banners}
+### 3) JSON/YAML 转义问题（`WEBUI_BANNERS`） {#3-jsonyaml-escaping-issues-in-webui\_banners}
 
 使用 `WEBUI_BANNERS` 时，您是在将 JSON 嵌入 YAML 字符串（或 Shell 字符串）中。常见问题包括：
 
 - JSON 内部未转义的双引号
 - 插入 JSON 字符串的换行符
-- 复制粘贴时使用了"弯引号"（印刷引号）而非普通 `"`
+- 从文档粘贴了弯引号（排版引号），JSON 无法接受它们。
 
 **建议：**
 - 部署前在 JSON 验证工具中验证 JSON。
 - 保持 `content` 字符串简单；避免未转义的 `"` 字符。
-- 如有必要，在 JSON 字符串内部引号使用 `\"` 转义。
+- 如有必要，建议使用 `\"` 在 JSON 字符串中转义引号。
 - 如果横幅未出现，检查服务器日志。
 
 ### 4）过度使用 `<small>` {#4-overusing-small}
@@ -343,14 +316,6 @@ Service updates: <a href="https://example.com/status" target="_blank"><u>Status 
 <div style="background:#f8fafc;color:#334155;border:1px solid #cbd5e1;border-left:6px solid #64748b;border-radius:12px;padding:10px 14px;line-height:1.3;display:block;width:100%;box-sizing:border-box;"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-bottom:5px;"><span style="display:inline-flex;align-items:center;background:#64748b;color:#fff;padding:1px 7px;border-radius:999px;line-height:1.25;font-size:10px;font-weight:700;letter-spacing:.04em;">NOTICE</span><b>Notice title</b><span style="display:inline-flex;align-items:center;background:#fff;color:#334155;padding:1px 8px;border-radius:999px;line-height:1.25;border:1px solid #cbd5e1;">Key detail</span></div><div>Short supporting message.</div></div>
 ```
 
-此模式使用了：
-
-- 完整消息区域的柔和背景。
-- 更醒目的左边框以快速识别。
-- 用于事件类型的小型大写标签。
-- 用于最重要元数据的紧凑日期/时间徽章。
-- `flex-wrap` 使标题行在窄屏下也能正确显示。
-
 ### 模式：可折叠详情（保持横幅简短） {#pattern-collapsible-details-keep-banners-short}
 
 ```html
@@ -366,21 +331,6 @@ Service updates: <a href="https://example.com/status" target="_blank"><u>Status 
 
 ## 运营最佳实践 {#operational-best-practices}
 
-### 保持横幅易于扫读 {#keep-banners-scannable}
-
-一个好的横幅通常包含：
-- 简短的标题
-- 一句话描述情况
-- 一个详情链接和一个答疑链接（如有需要）
-
-### 保持横幅类型的一致性 {#use-banner-types-consistently}
-
-为减少告警疲劳，建议采用一致的映射：
-- `info`：一般公告
-- `success`：变更完成/故障已解决
-- `warning`：计划维护或局部降级
-- `error`：活跃故障/服务中断
-
 ### 移除过期横幅 {#remove-expired-banners}
 
 如果不断添加横幅而不删除旧横幅，用户可能会忽略它们。事件结束后请移除或替换横幅。
@@ -393,18 +343,16 @@ Service updates: <a href="https://example.com/status" target="_blank"><u>Status 
 
 - 确保 `WEBUI_BANNERS` 是有效的 JSON **数组**（不是单个对象）。
 - 检查服务器日志中与 `WEBUI_BANNERS` 相关的解析错误。
-- 如果使用管理面板，确认已点击 **保存**。
-- 如果重启后 `WEBUI_BANNERS` 的更改未生效，请检查管理区域的**设置 > 常规**中的**横幅**。启用持久化配置后，保存的列表优先于环境变量，即使保存的是空列表。请在那里更新列表并点击**保存**。
+- 如果通过设置修改，请确认已点击**保存**。
+- 如果修改 `WEBUI_BANNERS` 后重启仍未生效，请检查**横幅**，它位于管理区的**设置 > 界面**。启用持久化配置时，保存的列表优先于环境变量，即使该列表为空。请在此更新列表，再点击**保存**。
 
 ### 横幅无法关闭 {#banner-cannot-be-dismissed}
 
-- 确认 `dismissible` 已设为 `true`。
-- 每条横幅都可以通过其 × 按钮关闭。`dismissible: true`（编辑器中的 **记住关闭状态** 开关）会在浏览器中记住这次关闭，因此横幅保持消失；`false` 只在页面重新加载前隐藏它。无法将横幅设为不可关闭。
+每条横幅都可用 × 按钮关闭。`dismissible: true`（**记住关闭状态**开关）会在浏览器中记住关闭状态。`false` 只隐藏横幅，直到页面重新加载。
 
 ### 横幅布局看起来错乱或过高 {#banner-layout-looks-broken-or-too-tall}
 
 - 移除原始 HTML 中多余的空行和缩进。
-- 避免使用不支持的 HTML（列表、表格、标题）。
 - 减少过度的内联样式（过大的 `padding`、过大的 `font-size`）。
 
 ---
@@ -417,8 +365,8 @@ Service updates: <a href="https://example.com/status" target="_blank"><u>Status 
 
 ### `timestamp` 是否控制横幅何时显示？ {#does-timestamp-control-when-a-banner-shows}
 
-不会。`timestamp` 字段当前并未被前端用于控制横幅是否展示。如果需要按时间触发显示，请通过你的部署自动化来管理（按计划添加/移除横幅）。
+不支持。保存后横幅立即显示。若要定时显示，请通过部署自动化定时添加和删除横幅。
 
 ### 可以同时展示多种语言的内容吗？ {#can-i-show-content-in-multiple-languages}
 
-可以，但更好的做法是翻译横幅，而不是在一条消息中堆叠多种语言：使用 **横幅** 标题旁的地球图标选择器，每位用户只会看到自己的语言。参见 [Translations](/features/administration/translations#banners)。通过 `WEBUI_BANNERS` 设置的横幅也可以携带同样的内容，即在横幅上使用按语言键控的 `i18n` 对象，每个条目中包含一个 `content` 字符串。
+可以。通过**横幅**标题旁的地球图标翻译横幅，各用户会看到对应界面语言的版本。请参阅[翻译](/features/administration/translations#banners)。通过 `WEBUI_BANNERS` 设置的横幅也可在横幅上附带一个 `i18n` 对象，以语言为键，每项包含一个 `content` 字符串。

@@ -1,13 +1,13 @@
 ---
 sidebar_position: 8
-title: "竞争对比"
+title: "竞争分析"
 ---
 
-# 🌐 竞争对比分析 {#competitive-analysis}
+# 🌐 竞争分析 {#competitive-analysis}
 
 抓取竞争对手定价页面并建立对比分析。
 
-> **你：** $Competitive Analyst <br/>
+> **你：** $Competitive Analyst<br/>
 > 检查这 5 个竞争对手网站，将它们的定价方案与我们进行对比。
 
 ## AI 的工作流程 {#what-the-ai-does}

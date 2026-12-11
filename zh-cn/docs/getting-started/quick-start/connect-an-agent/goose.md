@@ -20,6 +20,6 @@ goose session
 
 ## 在 Open WebUI 中选择 Goose {#select-goose-in-open-webui}
 
-在一个新的已保存聊天中，先选择你的 **Terminal**，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `goose/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
+在一个新的已保存聊天中，先选择你的机器，再用 **Choose working directory** 选定项目。打开模型选择器，选择以 `goose/` 开头的模型。如果你仍需要连接工作区，请参阅 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)。
 
 Open Terminal 启动 `goose acp` 并向 Goose 查询它可用的模型。如果提供商在你的笔记本上可用，但聊天运行在容器里，请在该容器内部运行 `goose configure`，并使用它自己的提供商凭据。

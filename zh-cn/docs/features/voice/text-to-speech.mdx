@@ -1,0 +1,175 @@
+---
+title: "文字转语音引擎"
+sidebar_position: 5
+---
+
+# 文字转语音引擎 {#text-to-speech-engines}
+
+文字转语音引擎会为**朗读**、**自动播放回复**和标准语音通话朗读回复。前往**设置 > 音频**的管理员区域，在**文字转语音引擎**下选择引擎，填写出现的字段，然后点击**保存**。对应的变量是 [`AUDIO_TTS_ENGINE`](/reference/env-configuration#audio_tts_engine)。快速对比请参阅[如何选择文字转语音引擎？](/features/voice#which-tts-engine)所有引擎都采用相同的音色优先级、回复拆分和文本清理规则，详见[语音与音频](/features/voice#how-replies-are-spoken)。
+
+选择引擎后会立即保存，并重置**TTS 音色**和**TTS 模型**。选择 **OpenAI** 会填入 `alloy` 和 `tts-1`，选择 **OpenAI Realtime** 会填入 `marin` 和 `gpt-realtime-2.1-mini`，选择 **MistralAI** 会填入 `voxtral-mini-tts-2603`，其他引擎会清空这两个字段。打开音频选项卡时才会获取音色和模型列表，因此输入密钥并保存后，请先切换到其他设置选项卡，再切回来。**TTS 音色**和**TTS 模型**也可以手动输入。所有引擎共用变量 [`AUDIO_TTS_VOICE`](/reference/env-configuration#audio_tts_voice)（默认为 `alloy`）和 [`AUDIO_TTS_MODEL`](/reference/env-configuration#audio_tts_model)（默认为 `tts-1`），因此通过变量配置其他引擎时，请同时设置这两个变量。
+
+## Web API（浏览器） {#web-api}
+
+默认引擎（`AUDIO_TTS_ENGINE` 为空）。每位用户的浏览器使用自己的内置音色朗读，无需配置，也无需请求服务器。**TTS 音色**列出管理员当前浏览器的音色。用户的浏览器如果没有该音色，就会使用浏览器的默认音色。用户可在**设置音色**下选择自己的音色，开启**允许非本地音色**可包含浏览器标记为非本地的音色。
+
+使用此引擎时，**朗读**会将整个回复交给浏览器，跳过[清理或拆分](/features/voice#text-cleanup)。希望获得更好的音色又不想使用服务器引擎的用户，可将个人的引擎选为 **Kokoro.js（浏览器）**，设置项为**文字转语音引擎**。
+
+## OpenAI Realtime 语音合成 {#openai-realtime}
+
+由 OpenAI 实时语音模型生成语音，与[实时语音通话](/features/voice/realtime-voice)使用的模型相同。每处理一段文本，Open WebUI 都会短暂开启 WebSocket 会话，连接到 `<API Base URL>/realtime`，要求模型朗读该段文本，并将结果保存为一段 24 kHz WAV 音频。与其他引擎一样，它用于**朗读**和标准语音通话。此引擎可在 OpenAI 音色对应的 OpenAI Speech API 模型停用后继续提供这些音色（参阅 [OpenAI](#openai)）。
+
+| 设置 | 值 |
+| :--- | :--- |
+| **文字转语音引擎** | **OpenAI Realtime** |
+| **API 基础 URL** | `https://api.openai.com/v1` |
+| **API 密钥** | 你的 OpenAI API 密钥（必填） |
+| **TTS 模型** | `gpt-realtime-2.1-mini`（默认）或 `gpt-realtime-2.1` |
+| **TTS 音色** | `alloy`、`ash`、`ballad`、`coral`、`echo`、`sage`、`shimmer`、`verse`、`marin`（默认）或 `cedar` |
+| **提示词模板** | 可选的模型指令。留空时采用内置提示词，要求模型以原文语言逐字朗读，禁止回答、总结或添加评论。 |
+
+**API 基础 URL**和**API 密钥**与 **OpenAI** 引擎共用。基础 URL 必须以 `http://` 或 `https://` 开头，且不得包含查询字符串、用户名或密码。每段生成的音频都会缓存。下次以同一模型、音色和提示词朗读相同文本时，会直接播放缓存的音频。
+
+```yaml
+environment:
+  - AUDIO_TTS_ENGINE=openai-realtime
+  - AUDIO_TTS_OPENAI_API_KEY=sk-...
+  - AUDIO_TTS_MODEL=gpt-realtime-2.1-mini
+  - AUDIO_TTS_VOICE=marin
+```
+
+提示词变量为 [`REALTIME_TTS_PROMPT_TEMPLATE`](/reference/env-configuration#realtime_tts_prompt_template)。可能出现以下错误：
+
+- **"Configure an OpenAI Realtime API key."**：**API 密钥**为空。
+- **"Configure the OpenAI Realtime model, voice, and API base URL."**：其中某项为空。
+- **"OpenAI Realtime requires an HTTP(S) API base URL without credentials or a query."**：请修正**API 基础 URL**。
+- **"OpenAI Realtime connection rejected (HTTP ...)"**或 **"OpenAI Realtime rejected synthesis. Check the model, voice, and key."**：提供商拒绝了密钥、模型或音色。
+- **"OpenAI Realtime speech synthesis timed out."**：两分钟内未生成完整音频。
+
+## OpenAI {#openai}
+
+**OpenAI** 引擎向 `<API Base URL>/audio/speech` 发送 POST 请求，这就是 OpenAI Speech API。它适用于[自托管 TTS 服务器](/features/voice/self-hosted-tts)、[OpenRouter](#openrouter)及其他提供此端点的服务。
+
+| 设置 | 值 |
+| :--- | :--- |
+| **文字转语音引擎** | **OpenAI** |
+| **API 基础 URL** | 服务的基础 URL，结尾不带 `/audio/speech`，例如 `http://kokoro:8880/v1` |
+| **API 密钥** | 服务的密钥。未设置时，初始值取自 `OPENAI_API_KEY`，与 `https://api.openai.com/v1` 配对。 |
+| **TTS 音色** | 服务提供的音色 |
+| **TTS 模型** | 服务提供的模型 |
+| **附加参数** | 可选的 JSON，会合并到每个请求中，例如 `{"response_format": "mp3"}` |
+
+如果基础 URL 指向 OpenAI 以外的服务，Open WebUI 会依次通过 `/audio/models`、`/models` 获取模型，并通过 `/audio/voices` 获取音色。如果服务没有响应，界面会推荐 `tts-1` 和 `tts-1-hd` 以及六种音色 `alloy`、`echo`、`fable`、`onyx`、`nova` 和 `shimmer`。请换成服务支持的值，否则无法播放音频。MP3 以外的回复格式会通过 FFmpeg 转为 MP3。精简镜像直接传递原格式。如果浏览器无法播放该格式，就会出现 **"TTS returned unsupported format ..."** 错误。
+
+**使用 OpenAI 官方 API 时：**OpenAI 将下线全部 Speech API 模型，包括 `tts-1`、`tts-1-hd` 和 `gpt-4o-mini-tts`，下线日期为 2027-01-06。替代模型 `gpt-realtime-2.1-mini` 仅支持实时端点，请改用 [OpenAI Realtime](#openai-realtime) 引擎。Open WebUI 仍会填入 `tts-1` 和 `alloy`，这也是在选择 **OpenAI** 引擎时使用的变量默认值。停用前，音色字段仅推荐六种音色，但 OpenAI 的 Speech API 支持更多音色（`tts-1` 和 `tts-1-hd` 还支持 `ash`、`coral` 和 `sage`），你可以手动输入任何受支持的音色。请参阅 [OpenAI 弃用页面](https://developers.openai.com/api/docs/deprecations)。
+
+变量：[`AUDIO_TTS_OPENAI_API_BASE_URL`](/reference/env-configuration#audio_tts_openai_api_base_url)、[`AUDIO_TTS_OPENAI_API_KEY`](/reference/env-configuration#audio_tts_openai_api_key)、[`AUDIO_TTS_OPENAI_PARAMS`](/reference/env-configuration#audio_tts_openai_params)。
+
+### OpenRouter {#openrouter}
+
+如果没有传入响应格式，OpenRouter 的 [`/audio/speech` 端点](https://openrouter.ai/docs/guides/overview/multimodal/tts)会返回原始 PCM。`response_format` 默认不会由 Open WebUI 发送，所以必须显式要求返回 MP3，否则请求会报 400 错误。
+
+| 设置 | 值 |
+| :--- | :--- |
+| **文字转语音引擎** | **OpenAI** |
+| **API 基础 URL** | `https://openrouter.ai/api/v1` |
+| **API 密钥** | 你的 OpenRouter 密钥（`sk-or-...`） |
+| **TTS 模型** | OpenRouter 的 TTS 模型 ID |
+| **TTS 音色** | 该模型支持的音色 |
+| **附加参数** | `{"response_format": "mp3"}` |
+
+OpenRouter 提供 `mp3` 和 `pcm` 两种格式。PCM 适用于实时流传输。使用变量配置时，请设置 `AUDIO_TTS_OPENAI_PARAMS={"response_format":"mp3"}`。
+
+## ElevenLabs 语音合成 {#elevenlabs}
+
+| 设置 | 值 |
+| :--- | :--- |
+| **文字转语音引擎** | **ElevenLabs** |
+| **API 密钥** | 你的 ElevenLabs API 密钥 |
+| **TTS 音色** | 你的 ElevenLabs 账户中的音色。列表显示名称，保存的是音色 ID，例如 `EXAVITQu4vr4xnSDxMaL`。也可以在 ElevenLabs 控制台的音色设置中找到 ID。 |
+| **TTS 模型** | 从列表中选择的模型，例如 `eleven_multilingual_v2` |
+
+Open WebUI 会从你的账户加载这两个列表。如果未设置音色，或音色不在你的账户中，就会出现 **"Invalid voice id"** 错误。请求使用固定的音色设置，稳定性和相似度增强均为 `0.5`。如需满足欧盟数据驻留要求或改用其他区域的 ElevenLabs 端点，请设置 [`ELEVENLABS_API_BASE_URL`](/reference/env-configuration#elevenlabs_api_base_url)（默认为 `https://api.elevenlabs.io`）。此变量在启动时读取，管理界面没有对应字段。
+
+```yaml
+environment:
+  - AUDIO_TTS_ENGINE=elevenlabs
+  - AUDIO_TTS_API_KEY=sk_...
+  - AUDIO_TTS_VOICE=EXAVITQu4vr4xnSDxMaL
+  - AUDIO_TTS_MODEL=eleven_multilingual_v2
+```
+
+密钥变量 [`AUDIO_TTS_API_KEY`](/reference/env-configuration#audio_tts_api_key) 与 Azure 引擎共用。
+
+## Azure AI Speech {#azure}
+
+Open WebUI 将文本发送到 Azure 的[文字转语音 REST API](https://learn.microsoft.com/azure/ai-services/speech-service/rest-text-to-speech)。你需要在支持文字转语音的区域创建 Azure Speech 资源（参阅 Microsoft 的[区域表](https://learn.microsoft.com/azure/ai-services/speech-service/regions?tabs=tts)），并从**资源管理 > 密钥和终结点**获取任一密钥。
+
+1. 将**文字转语音引擎**设为 **Azure AI Speech**，然后填写**API 密钥**和**Azure 区域**（例如 `westus` 或 `westeurope`）。仅在使用主权云时填写**端点 URL**。
+2. 点击**保存**，切换到其他设置选项卡，再切回**音频**，即可使用密钥加载音色列表。
+3. 在**TTS 音色**中，输入音色名称的一部分或语言代码，例如 `en-GB`，然后选择音色，例如 `en-US-JennyNeural`。
+4. 将**输出格式**保留为 `audio-24khz-160kbitrate-mono-mp3`，或从 Microsoft 的[音频输出列表](https://learn.microsoft.com/azure/ai-services/speech-service/rest-text-to-speech#audio-outputs)中选择另一种 MP3 格式。点击**保存**。
+
+请务必设置**Azure 区域**。密钥仅适用于所属区域，用于其他区域会返回 401。如果区域和**端点 URL**都留空，仍会向 `eastus` 请求语音，但完全不会加载音色列表。
+
+**音色。** 请求会发送音色的完整名称，Open WebUI 从名称的前两部分提取语音语言（如 `en-US` 来自 `en-US-JennyNeural`），因此手动输入时必须使用完整名称。变量默认值 `alloy` 是 OpenAI 的音色，因此也要设置 `AUDIO_TTS_VOICE`。所有音色和语言均见 Microsoft 的[语言和音色支持](https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts)。
+
+**端点 URL。** 请求默认发往 `https://<region>.tts.speech.microsoft.com`。**端点 URL**会替换该地址。Open WebUI 会添加 `/cognitiveservices/v1` 以请求语音，添加 `/cognitiveservices/voices/list` 以请求音色列表，因此仅需输入协议和主机。此处请勿使用**密钥和终结点**中的资源端点（此处的配置与[语音转文字](/features/voice/speech-to-text#azure)不同）。Microsoft 在该地址的 `/tts/cognitiveservices/voices/list` 路径上提供音色列表，使用资源端点将导致列表无法加载。对于主权云，Microsoft 提供了以下信息：
+
+| 云 | 端点 URL |
+| :--- | :--- |
+| Azure Government | `https://<region>.tts.speech.azure.us` |
+| 由 21Vianet 运营的 Azure | `https://<region>.tts.speech.azure.cn` |
+
+区域标识符参见[主权云中的 Speech 服务](https://learn.microsoft.com/azure/ai-services/speech-service/sovereign-clouds)。
+
+```yaml
+environment:
+  - AUDIO_TTS_ENGINE=azure
+  - AUDIO_TTS_API_KEY=your-speech-resource-key
+  - AUDIO_TTS_AZURE_SPEECH_REGION=westeurope
+  - AUDIO_TTS_VOICE=en-US-JennyNeural
+```
+
+变量：[`AUDIO_TTS_AZURE_SPEECH_REGION`](/reference/env-configuration#audio_tts_azure_speech_region)、[`AUDIO_TTS_AZURE_SPEECH_BASE_URL`](/reference/env-configuration#audio_tts_azure_speech_base_url)、[`AUDIO_TTS_AZURE_SPEECH_OUTPUT_FORMAT`](/reference/env-configuration#audio_tts_azure_speech_output_format)。
+
+故障排查：列表没有音色，表示密钥或区域缺失或有误（服务器日志显示 `Error fetching Azure voices`）。返回 401 表示 Azure 拒绝了该区域使用的密钥。其他错误通常表示**TTS 音色**不是完整的 Azure 音色名称，或**输出格式**不是有效的 MP3 格式值。
+
+## MistralAI 语音合成 {#mistral}
+
+| 设置 | 值 |
+| :--- | :--- |
+| **文字转语音引擎** | **MistralAI** |
+| **API 基础 URL** | `https://api.mistral.ai/v1`（默认值） |
+| **API 密钥** | 你的 Mistral API 密钥 |
+| **TTS 模型** | `voxtral-mini-tts-2603`（选择引擎时自动填入，模型为空时使用） |
+| **TTS 音色** | 从列表中选择。Open WebUI 会通过 Mistral 的 `/audio/voices` 加载列表。 |
+
+通过变量配置时，请设置 `AUDIO_TTS_MODEL`（其默认值 `tts-1` 属于 OpenAI 引擎），并将 Mistral 音色 ID 填入 `AUDIO_TTS_VOICE`，否则请求会使用 `alloy`：
+
+```yaml
+environment:
+  - AUDIO_TTS_ENGINE=mistral
+  - AUDIO_TTS_MISTRAL_API_KEY=your-mistral-api-key
+  - AUDIO_TTS_MODEL=voxtral-mini-tts-2603
+  - AUDIO_TTS_VOICE=<voice-id>
+```
+
+变量：[`AUDIO_TTS_MISTRAL_API_KEY`](/reference/env-configuration#audio_tts_mistral_api_key)、[`AUDIO_TTS_MISTRAL_API_BASE_URL`](/reference/env-configuration#audio_tts_mistral_api_base_url)。
+
+故障排查：**"Mistral API key is required for Mistral TTS"** 表示未保存密钥。音色列表为空，表示密钥无效、没有音频访问权限，或基础 URL 无法从 Open WebUI 服务器访问（日志显示 `Error fetching Mistral voices`）。如果请求失败，请显式设置模型，并尝试列表中的另一种音色。
+
+## Transformers（本地） {#transformers}
+
+语音在 Open WebUI 服务器上由 Microsoft 的 [SpeechT5](https://github.com/microsoft/SpeechT5)（`microsoft/speecht5_tts`）生成。下载模型后可完全离线运行。精简镜像不支持此引擎。
+
+| 设置 | 值 |
+| :--- | :--- |
+| **文字转语音引擎** | **Transformers（本地）** |
+| **TTS 模型** | 说话人，使用 `filename` 列中的完整值。该列位于 [CMU ARCTIC 说话人嵌入数据集](https://huggingface.co/datasets/Matthijs/cmu-arctic-xvectors)，例如 `cmu_us_awb_arctic-wav-arctic_a0001`。 |
+
+如果值与任何文件名都不匹配，例如输入简称 `bdl` 或 `slt`，或使用默认值 `tts-1`，则一律回退到同一个默认说话人。用户需将个人引擎保留为**默认**才能听到该音色。如果语音一直加载并出现 `Dataset scripts are no longer supported` 错误，请参阅[音频故障排查](/troubleshooting/feature-not-working#1-hugging-face-dataset-library-conflict-local-transformers-tts)。
+
+## Kokoro.js（浏览器） {#kokoro-js}
+
+此引擎由各用户自行选择。用户可将 **Kokoro.js（浏览器）** 设为个人的**文字转语音引擎**，设置项位于**设置 > 音频**。浏览器会下载 Kokoro 模型（`onnx-community/Kokoro-82M-v1.0-ONNX`）并在本地生成语音。如果 WebGPU 可用，就使用 GPU 运行，否则使用 CPU。配置方法见[个人音频设置](/features/voice#your-audio-settings)。如果一直显示 **Loading Kokoro.js...**，请参阅[音频故障排查](/troubleshooting/feature-not-working#kokorojs-browser-stuck-on-loading-kokorojs)。

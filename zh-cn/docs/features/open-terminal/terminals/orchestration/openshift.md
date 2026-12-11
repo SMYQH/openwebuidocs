@@ -30,7 +30,7 @@ OpenShift 的受限部署不使用 root 权限，因此以下功能不可用：
 
 ## 数据库 {#database}
 
-Terminals 默认使用 SQLite，并将数据库放在 Terminals 的数据目录中。要保留数据库，请为 Terminals 服务在 `/app/data` 挂载持久存储。要使用 PostgreSQL 等外部数据库，请设置 `TERMINALS_DATABASE_URL`。
+Terminals 默认使用 SQLite，并将数据库保存在 Terminals 数据目录中。为 Terminals 服务在 `/app/data` 挂载持久化存储，以保留数据库。设置 `TERMINALS_DATABASE_URL` 可使用外部数据库，如 PostgreSQL。
 
 ## 部署 {#deployment}
 
@@ -58,10 +58,10 @@ env:
         key: api-key
 ```
 
-创建包含此密钥的 `terminals` Secret，并在 Open WebUI 的连接中将同一密钥用作 **API Key**。
+创建包含密钥的 `terminals` Secret。将同一个密钥用作 **API 密钥**，填入 Open WebUI 的连接设置。
 
-在终端中使用与 OpenShift 兼容的 Open Terminal 镜像。将 **Image** 设为 `ghcr.io/open-webui/open-terminal:openshift`，将 **CPU** 设为 `1`，将 **Memory** 设为 `1Gi`，将 **Storage** 设为 `5Gi`，并将环境变量 `OPEN_TERMINAL_FILE_BROWSER_ROOT` 设为 `home`。
+在终端中使用与 OpenShift 兼容的 Open Terminal 镜像。将 **镜像** 设为 `ghcr.io/open-webui/open-terminal:openshift`，将 **CPU** 设为 `1`，将 **内存** 设为 `1Gi`，将 **存储** 设为 `5Gi`，并将环境变量 `OPEN_TERMINAL_FILE_BROWSER_ROOT` 设为 `home`。
 
-受限模式使用适用于受限 OpenShift 部署的 Kubernetes 安全上下文默认值。如果集群要求不同的值，可使用 `TERMINALS_KUBERNETES_POD_SECURITY_CONTEXT` 和 `TERMINALS_KUBERNETES_CONTAINER_SECURITY_CONTEXT` 覆盖。
+受限模式采用 Kubernetes 安全上下文默认值，适用于受限的 OpenShift 部署。如果集群需要不同的值，请使用 `TERMINALS_KUBERNETES_POD_SECURITY_CONTEXT` 和 `TERMINALS_KUBERNETES_CONTAINER_SECURITY_CONTEXT` 覆盖。
 
 在 OpenShift 上使用集群网络策略进行出口控制。

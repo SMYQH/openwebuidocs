@@ -1,0 +1,154 @@
+---
+title: "Docling 文档提取"
+sidebar_position: 5
+---
+
+[Docling](https://github.com/docling-project/docling-serve)可将 PDFs、Office 文档、HTML 和图像转换为 Markdown，支持版面检测、表格解析和 OCR，并可在自己的硬件上运行。将 docling-serve 与 Open WebUI 一起运行，再在管理设置中将**内容提取引擎**设为 **Docling**。这个选项位于**设置 > 文档**。
+
+## 运行 docling-serve {#run-docling-serve}
+
+在 CPU 上快速测试：
+
+```bash
+docker run -p 5001:5001 -e DOCLING_SERVE_ENABLE_UI=true quay.io/docling-project/docling-serve
+```
+
+长期使用时，将它加入运行 Open WebUI 的 Compose 文件，使两者共享网络。Open WebUI 可通过 `http://docling-serve:5001` 访问它。
+
+**CPU:**
+
+```yaml
+services:
+  docling-serve:
+    image: quay.io/docling-project/docling-serve:latest
+    container_name: docling-serve
+    ports:
+      - "5001:5001"
+    environment:
+      - DOCLING_SERVE_ENABLE_UI=true            # test page at /ui
+      - DOCLING_SERVE_ENABLE_REMOTE_SERVICES=true  # only for picture description through an API
+      - DOCLING_SERVE_ENG_LOC_NUM_WORKERS=2
+      - OMP_NUM_THREADS=4
+      - MKL_NUM_THREADS=4
+      - UVICORN_WORKERS=1
+    restart: unless-stopped
+```
+
+**GPU（NVIDIA CUDA）：**服务相同，但使用 CUDA 镜像并预留 GPU。
+
+```yaml
+services:
+  docling-serve:
+    image: quay.io/docling-project/docling-serve-cu128:latest
+    container_name: docling-serve
+    ports:
+      - "5001:5001"
+    environment:
+      - DOCLING_SERVE_ENABLE_UI=true
+      - DOCLING_SERVE_ENABLE_REMOTE_SERVICES=true
+      - DOCLING_SERVE_ENG_LOC_NUM_WORKERS=2
+      - UVICORN_WORKERS=1
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+```
+
+:::warning 将 UVICORN_WORKERS 保持为 1
+docling-serve 的默认本地编排器在各工作进程的内存中保存任务列表。如果 Uvicorn 有多个工作进程，一个进程创建的任务对其他进程不可见，转换会失败并返回 `Task result not found. Please wait for a completion status.` 或 404。请使用 `DOCLING_SERVE_ENG_LOC_NUM_WORKERS` 扩容，除非已配置 Redis 等共享状态。
+:::
+
+| docling-serve 变量 | 默认值 | 用途 |
+|---|---|---|
+| `DOCLING_SERVE_ENABLE_UI` | `false` | 在 `/ui` 提供测试页面。 |
+| `DOCLING_SERVE_ENABLE_REMOTE_SERVICES` | `false` | 允许调用外部服务。通过 API 生成图片描述时必须启用。 |
+| `DOCLING_SERVE_ENG_LOC_NUM_WORKERS` | `1` | 并行处理的转换任务数。 |
+| `DOCLING_SERVE_ARTIFACTS_PATH` | `/app/data` | 模型文件的存储位置。 |
+| `UVICORN_WORKERS` | `1` | Web 服务器的工作进程数。保持为 `1`。 |
+| `OMP_NUM_THREADS`、`MKL_NUM_THREADS` | `4` | 配置 CPU 线程，分别用于 OpenMP 和 Intel MKL。 |
+
+打开 `http://localhost:5001/ui` 并转换一份测试文档，确认服务器正常运行。
+
+## 连接 Open WebUI {#connect-open-webui}
+
+在管理设置的**设置 > 文档**中：
+
+1. 将**内容提取引擎**设为 **Docling**。
+2. 将**Docling 服务器 URL**设为 Open WebUI 容器可以访问的地址：共享 Compose 网络下为 `http://docling-serve:5001`，`http://host.docker.internal:5001` 适用于 Docling 运行在 Docker 宿主机上的情况，`http://localhost:5001` 适用于 Open WebUI 在 Docker 外运行的情况。默认值为 `http://docling:5001`（[`DOCLING_SERVER_URL`](/reference/env-configuration#docling_server_url)）。
+3. 如果 docling-serve 要求密钥，请填写 **API 密钥**。它将作为 `X-Api-Key` 请求标头发送（[`DOCLING_API_KEY`](/reference/env-configuration#docling_api_key)）。
+4. 将 **API 超时**保留为 `300` 秒。对于较大的文件或需要大量 OCR 的文件，可以增大此值。设为 `0` 时会无限等待（[`DOCLING_API_TIMEOUT`](/reference/env-configuration#docling_api_timeout)）。
+5. 点击**保存**，再向知识库上传一份 PDF，查看其**已索引文本**。
+
+Open WebUI 将每个文件提交给 docling-serve 的 `/v1/convert/file/async` 端点，轮询直到任务完成，再请求 Markdown 和 JSON。除非开启图片描述，否则图像会保留为占位符。纯文本和代码文件始终在本地读取，不会发给 Docling。docling-serve 前面的任何代理都必须转发这些请求。
+
+## 配置 Docling 选项 {#set-docling-options}
+
+**参数**（[`DOCLING_PARAMS`](/reference/env-configuration#docling_params)）接受一个 JSON 对象，并将其中的键原样作为表单字段传给 docling-serve。常见选项如下：
+
+| 参数 | 取值 | 用途 |
+|---|---|---|
+| `do_ocr` | `true`、`false` | 对扫描页和图像执行 OCR。 |
+| `force_ocr` | `true`、`false` | 即使页面有文本层也执行 OCR。 |
+| `ocr_engine` | `tesseract`、`easyocr`、`ocrmac`、`rapidocr` | 所用的 OCR 库。 |
+| `ocr_lang` | 语言代码列表 | OCR 语言。Tesseract 使用三字母代码（`["eng", "deu"]`），EasyOCR 使用双字母代码（`["en", "de"]`）。格式错误会导致识别效果差或无法识别。 |
+| `pdf_backend` | `dlparse_v1`、`dlparse_v2`、`dlparse_v4`、`pypdfium2` | 所用的 PDF 解析器。 |
+| `table_mode` | `fast`、`accurate` | 表格提取质量。 |
+| `pipeline` | `standard`、`fast` | 处理深度。 |
+
+```json
+{
+  "do_ocr": true,
+  "pdf_backend": "dlparse_v4",
+  "table_mode": "accurate",
+  "ocr_engine": "tesseract",
+  "ocr_lang": ["eng"]
+}
+```
+
+## 为文档中的图片生成描述 {#describe-pictures-inside-documents}
+
+Docling 可以使用视觉模型为文档中的每张图片生成描述，使图表和照片变成可搜索的文本。将 `"do_picture_description": true` 添加到**参数**中，再添加以下任一项：
+
+- `picture_description_local`：在 Docling 容器中运行的视觉模型。
+- `picture_description_api`：与 OpenAI 兼容的端点，例如 Ollama。docling-serve 需要设置 `DOCLING_SERVE_ENABLE_REMOTE_SERVICES=true`，否则会拒绝请求并显示 `Connections to remote services is only allowed when set explicitly`（`OperationNotAllowed`）。
+
+Docling 从 JSON **字符串**读取这些嵌套选项，Open WebUI 会原样转发**参数**，无需重新编码。请按下例将嵌套值写成转义后的字符串。直接写成对象会作为独立的表单字段传入，docling-serve 会记录 `Invalid JSON for field ...`。普通值、布尔值和列表无需转义。
+
+本地模型：
+
+```json
+{
+  "do_picture_description": true,
+  "picture_description_local": "{\"repo_id\": \"HuggingFaceTB/SmolVLM-256M-Instruct\", \"generation_config\": {\"max_new_tokens\": 200, \"do_sample\": false}, \"prompt\": \"Describe this image in a few sentences.\"}"
+}
+```
+
+Ollama:
+
+```json
+{
+  "do_picture_description": true,
+  "picture_description_api": "{\"url\": \"http://host.docker.internal:11434/v1/chat/completions\", \"params\": {\"model\": \"llava:7b\"}, \"timeout\": 60, \"prompt\": \"Describe this image in great detail.\"}"
+}
+```
+
+## 解决 Docling 错误 {#fix-docling-errors}
+
+Docling 错误以 `Error calling Docling` 开头。先检查 `docker logs docling-serve`，再到 `/ui` 的测试页面尝试转换同一份文件，并确认 Open WebUI 容器可以访问服务器的 URL。
+
+| 错误 | 原因及解决方法 |
+|---|---|
+| `conversion timed out after 300 seconds` | 转换用时超过 **API 超时**，或 docling-serve 或代理停止响应。确认服务器正常运行，再适当提高 **API 超时**，以处理较大的文件或需要大量 OCR 的文件。 |
+| `Task result not found. Please wait for a completion status.` | Uvicorn 有多个工作进程。请设置 `UVICORN_WORKERS=1`。 |
+| 404 出现在 `/v1/convert/file/async` | docling-serve 版本太旧，无法提供 Open WebUI 调用的端点。请更新 docling-serve，并保持 Open WebUI 为最新版本。 |
+| `conversion failed - ...` 或 `conversion status failure` / `skipped` | Docling 无法转换该文件。消息中包含 Docling 提供的具体原因。 |
+| `Invalid JSON for field ...` 出现在 docling-serve 日志中 | 嵌套参数被写成了对象。请将其写成转义后的字符串，参见[为文档中的图片生成描述](#describe-pictures-inside-documents)。 |
+| `Connections to remote services is only allowed when set explicitly` | 通过 API 生成图片描述，但未设置 `DOCLING_SERVE_ENABLE_REMOTE_SERVICES=true`。 |
+
+### 引用指向错误的页码 {#citations-point-to-the-wrong-page}
+
+Docling 在 Markdown 中只标记换页位置。空白页不会留下标记，靠计数换页标记会使后面的引用都指向更早的页面。Open WebUI 改为从 JSON 输出读取页码，但仅适用于改动后提取的文件。请运行[**重建向量索引**](/features/knowledge/document-settings#re-index-after-changing-settings)，重新提取所有已存储的文件，或重新上传该文件。

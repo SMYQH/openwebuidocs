@@ -12,7 +12,7 @@ description: "通过 ACP 在 Open Terminal 工作区中运行 Hermes Agent，或
 ## 通过 Open Terminal 运行 Hermes {#run-hermes-through-open-terminal}
 
 1. 以运行终端的用户身份安装 Hermes。在该环境中运行 `hermes model` 配置模型提供商，然后启动 `hermes` 并发送一条测试提示。[Hermes Agent 快速开始](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart)
-2. 按 [Open Terminal 快速开始](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)连接工作区。在一个新的已保存聊天中，选择 **Terminal**，并用 **Choose working directory** 选定你的项目。
+2. 按照 [Open Terminal 快速入门](/getting-started/quick-start/connect-an-agent#quick-start-with-open-terminal)连接工作区。新建一个保存历史的聊天，选择机器，再用 **选择工作目录**指定你的项目。
 3. 选择以 `hermes/` 开头的模型。Open Terminal 会为你启动 `hermes acp`。让它读取项目中的一个文件，并把它的回复与 **Files** 中的文件对照。
 
 ## 连接 Hermes 网关 {#connect-the-hermes-gateway}
@@ -84,8 +84,8 @@ hermes gateway
 ### 第 4 步：在 Open WebUI 中添加连接 {#step-4-add-the-connection-in-open-webui}
 
 1. 在浏览器中打开 Open WebUI。
-2. 进入 **Settings > Connections**（管理员区域），找到 **Manage OpenAI API Connections** 列表。
-3. 点击 ➕ **添加连接**。
+2. 进入 **设置 > 连接**（管理员区域），点击 **+**。
+3. 选择 **OpenAI 兼容（Chat Completions）**。
 4. 填写以下内容：
 
 | 设置项 | 值 |
@@ -109,7 +109,7 @@ http://host.docker.internal:8642/v1
 
 现在，`hermes-agent` 模型应已出现在模型下拉列表中。选中它即可开始聊天。通过 Open WebUI 界面，你可以使用智能体的全部工具，包括终端、文件操作、网页搜索、记忆和技能。
 
-流式输出默认开启。工具执行时你会看到简短的内联提示，随后再出现 Agent 的最终回复。
+流式响应默认开启。
 
 ---
 
@@ -143,7 +143,7 @@ docker compose up -d
 然后打开 [http://localhost:3000](http://localhost:3000)，创建你的管理员账户。
 
 :::note
-环境变量只会在 Open WebUI **首次启动**时生效。之后，连接设置会存储在其内部数据库中。若之后要修改，请使用管理界面，或删除 Docker 卷后重新开始。
+[`ConfigVar`](/reference/env-configuration) 环境变量只在 Open WebUI **首次启动**时生效，随后连接设置保存在其内部数据库中。以后要更改设置，请使用管理员界面，或删除 Docker 卷后重新开始。
 :::
 
 ---
@@ -152,7 +152,7 @@ docker compose up -d
 
 ### 下拉框中没有模型 {#no-models-appear-in-the-dropdown}
 
-- 确认 URL 包含 `/v1`：`http://localhost:8642/v1`（而不只是 `:8642`）
+- 确认 URL 以 `/v1` 结尾，例如 `http://localhost:8642/v1`
 - 检查 gateway 是否在运行：`curl http://localhost:8642/health` → `{"status": "ok"}`
 - 检查模型列表：`curl http://localhost:8642/v1/models` → 应返回 `hermes-agent`
 
@@ -160,7 +160,7 @@ docker compose up -d
 
 Open WebUI 的连接测试会带上你的密钥请求 `GET <URL>/models`，因此缺少 `/v1` 后缀的 URL 通常会让测试本身就失败。如果测试通过但模型仍未加载，说明 `/models` 的响应不是带有 `data` 列表的 JSON（也不是一个裸列表），或者该连接已被关闭。如果你填写了 Model ID，则只会列出这些 ID，并且不会查询 `/models`。
 
-### 出现 “无效的 API 密钥” 错误 {#invalid-api-key-errors}
+### 出现 “Invalid API key” 错误 {#invalid-api-key-errors}
 
 请确认 Open WebUI 中填写的 **API 密钥** 与 `~/.hermes/.env` 中的 `API_SERVER_KEY` 完全一致。
 

@@ -1,0 +1,112 @@
+---
+title: "Web 搜索"
+sidebar_position: 0
+---
+
+import ThemedImage from '@theme/ThemedImage';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import Anchor from '@site/src/components/Anchor';
+
+# Web 搜索 {#web-search}
+
+<ThemedImage
+  alt="Web 搜索：方形透镜悬在一片方砖上方，正下方的一块方砖凸起"
+  sources={{
+    light: useBaseUrl('/images/banners/chat-conversations-websearch-light.svg'),
+    dark: useBaseUrl('/images/banners/chat-conversations-websearch-dark.svg'),
+  }}
+  style={{ width: '100%', margin: '0.25rem 0 1.75rem' }}
+/>
+
+Web 搜索让模型可以在线查找信息，并在回答前阅读找到的网页。
+
+## 在聊天中启用 Web 搜索 {#turn-on-web-search-in-a-chat}
+
+打开消息输入框的 **+** 菜单并启用**Web 搜索**。此开关仅作用于当前聊天。要在每条消息中使用搜索，请将**聊天中的 Web 搜索**设为**始终**，该选项位于**设置 > 偏好设置**。
+
+![显示 Web 搜索和代码解释器开关的 + 菜单](/images/web_search_toggle.png)
+
+如果没有该开关，可能是管理员尚未启用 Web 搜索、你的群组没有**Web 搜索**权限，或选定模型的**Web 搜索**能力已关闭。如果出现**使用 Web 搜索？**对话框，说明管理员启用了**Web 搜索确认**。点击一次**继续**后，该聊天无需再次确认。
+
+## 配置 Web 搜索（管理员） {#set-up-web-search-admins}
+
+1. 在管理区的**设置 > Web 搜索**中，启用**Web 搜索**。
+2. 选择**Web 搜索引擎**，下方列出了可用的[提供商](#providers)。在出现的字段中填写密钥或 URL，然后保存。
+3. 要让新聊天默认启用搜索，请在模型的**Web 搜索**复选框打勾。该选项位于模型的**默认功能**中，可在管理区的**设置 > 模型**找到。
+
+适用于所有引擎的设置包括**搜索结果数量**（默认 `3`）、**并发请求数**（默认 `0`，表示不受限；使用有限流的免费套餐时设为 `1`）和**域名过滤列表**。**网页加载引擎**负责读取搜索找到的页面。请保留**默认**选项，仅在页面返回空内容时切换到 `playwright`。每项设置都有对应的环境变量，在**设置**中保存后，以保存的值为准。
+
+## 模型如何搜索？ {#native-and-legacy-mode}
+
+搜索方式取决于模型的**函数调用**设置。该设置位于**高级参数**中，可在管理区的**设置 > 模型**找到。
+
+- **原生**（默认）：模型可以使用 `search_web` 和 `fetch_url` 工具，自行决定何时调用它们，因此可以先搜索、再阅读网页，然后继续搜索。`search_web` 返回链接和摘要。`fetch_url` 将整个网页放入上下文，可通过**抓取 URL 内容长度限制**设定上限。请使用能可靠调用工具的模型。参见[内置工具](/features/tools/built-in-tools)。
+- **旧版**：Open WebUI 生成查询、加载每项结果，并在模型回答前将最相关的文本块注入上下文。**跳过嵌入和检索**会传入完整网页。**跳过网页加载器**则只传入摘要。
+
+## 该选择哪个提供商？ {#providers}
+
+DDGS 无需密钥。[SearXNG](#searxng) 是常见的自托管选项。需要更高可靠性时，可使用付费 API，例如 Tavily、Brave 或 Exa。
+
+| 提供商 | 引擎值 | 所需配置 | 备注 |
+| --- | --- | --- | --- |
+| <Anchor id="azure" /><Anchor id="azure-ai-search" />Azure AI Search | `azure` | API 密钥、端点、索引名称 | 仅搜索你自己的索引，不搜索 Web。仅支持通过环境变量配置。 |
+| <Anchor id="bing" /><Anchor id="bing-retired" />Bing | `bing` | 订阅密钥 | Microsoft 已于 2025 年 8 月停用此服务。 |
+| <Anchor id="bocha" />Bocha | `bocha` | API 密钥 | |
+| <Anchor id="brave" />Brave | `brave`、`brave_llm_context` | API 密钥 | 免费套餐：将**并发请求数**设为 `1`。 |
+| <Anchor id="ddgs" />DDGS | `duckduckgo` | 无 | 内置。请使用 `duckduckgo`，请勿使用 `ddgs`。slim 镜像不提供此引擎。 |
+| <Anchor id="exa" />Exa | `exa` | API 密钥 | 也可用作网页加载器。 |
+| <Anchor id="external" />外部 | `external` | URL，可选的 API 密钥 | 使用你自己的服务，参见[搜索提供商](/reference/api/search-provider)。会发送用户身份请求头。 |
+| <Anchor id="firecrawl" />Firecrawl | `firecrawl` | API 密钥 | 也可用作网页加载器。可通过 **Firecrawl 基础 API 端点（Base URL）** 自托管。 |
+| <Anchor id="google-pse" /><Anchor id="google-pse-status" />Google PSE | `google_pse` | API 密钥、引擎 ID | 停止接受新客户。现有客户可用至 2027 年 1 月 1 日。 |
+| <Anchor id="jina" />Jina | `jina` | API 密钥 | 最多 10 项结果，忽略**域名过滤列表**。 |
+| <Anchor id="kagi" />Kagi | `kagi` | API 密钥 | 与 Kagi 套餐分开计费。 |
+| <Anchor id="linkup" />Linkup | `linkup` | API 密钥 | |
+| <Anchor id="microsoft-web-iq" />Microsoft Web IQ | `microsoft_web_iq` | API 密钥 | 也可用作网页加载器。会发送用户身份请求头。 |
+| <Anchor id="mojeek" />Mojeek | `mojeek` | API 密钥 | 独立索引。 |
+| <Anchor id="ollama-cloud" />Ollama Cloud | `ollama_cloud` | API 密钥 | 使用变量 `OLLAMA_CLOUD_API_KEY`。需要互联网连接。 |
+| OpenSERP | `openserp` | URL（你的实例地址） | 自托管，无需密钥。参见[配置](#openserp)。 |
+| <Anchor id="perplexity" />Perplexity | `perplexity` | API 密钥 | 由 Perplexity 模型回答，并将其引用作为搜索结果。 |
+| <Anchor id="perplexity-search" />Perplexity Search | `perplexity_search` | API 密钥 | 返回普通搜索结果。会发送用户身份请求头。 |
+| <Anchor id="searchapi" /><Anchor id="searchapi-and-serpapi" />SearchApi | `searchapi` | API 密钥 | |
+| SearXNG | `searxng` | URL（你的实例地址） | 自托管，无需密钥。参见[配置](#searxng)。 |
+| <Anchor id="serpapi" />SerpApi | `serpapi` | API 密钥 | |
+| <Anchor id="serper" />Serper | `serper` | API 密钥 | |
+| <Anchor id="serphouse" />SERPHouse | `serphouse` | API 密钥 | |
+| <Anchor id="serply" />Serply | `serply` | API 密钥 | 粘贴密钥时请去掉 `X-Api-Key:`。 |
+| <Anchor id="serpstack" />Serpstack | `serpstack` | API 密钥 | |
+| <Anchor id="sougou" />Sougou | `sougou` | 腾讯云 SecretId 和 SecretKey | 需要安装 `tencentcloud-sdk-python` 软件包，镜像中未包含此软件包。 |
+| <Anchor id="staan" />Staan | `staan` | API 密钥 | 数据保留在欧盟。 |
+| <Anchor id="tavily" />Tavily | `tavily` | API 密钥 | 也可用作网页加载器。 |
+| <Anchor id="yacy" />YaCy | `yacy` | 实例的 URL、用户名 | 自托管。即使不需要身份验证，表单也要求填写用户名。 |
+| <Anchor id="yandex" />Yandex | `yandex` | API 密钥 | 会发送用户身份请求头。 |
+| <Anchor id="youcom" />You.com | `youcom` | API 密钥 | |
+
+“会发送用户身份请求头”表示每次搜索都会携带用户的名称、ID、电子邮件地址和角色（`X-OpenWebUI-User-*`）。
+
+## 如何运行 SearXNG？ {#searxng}
+
+启动一次 SearXNG，让它写入默认设置：
+
+```bash
+docker run -d --name searxng -p 8080:8080 -v "$(pwd)/searxng:/etc/searxng" searxng/searxng:latest
+```
+
+在 `searxng/settings.yml` 中添加 `json`，放到 `search: formats:` 下（与 `html` 同级），然后 `docker restart searxng`。不添加此配置时，搜索会失败并报出 `403 Forbidden`。
+
+将**Web 搜索引擎**设为 `searxng`，将 **SearXNG 查询 URL**设为 `/search` 端点的地址。该地址必须能从 Open WebUI 服务器访问。在共享网络中使用 `http://searxng:8080/search`（Docker 网络）。如果在宿主机上发布端口，则使用 `http://host.docker.internal:8080/search`（端口由 SearXNG 发布）。从 Open WebUI 容器中测试，并用引号包住 URL：
+
+```bash
+docker exec -it open-webui curl "http://host.docker.internal:8080/search?q=test&format=json"
+```
+
+返回 JSON `results` 列表表示搜索可用。空列表通常表示 SearXNG 被上游搜索引擎限流。
+
+## 如何运行 OpenSERP？ {#openserp}
+
+```bash
+docker run -d --name openserp -p 7000:7000 karust/openserp serve -a 0.0.0.0 -p 7000
+```
+
+将**Web 搜索引擎**设为 `openserp`，将 **OpenSERP URL**设为 `http://host.docker.internal:7000`（`http://localhost:7000` 适用于未在容器中运行的 Open WebUI）。
+
+搜索失败时，参见[排查 Web 搜索问题](/troubleshooting/feature-not-working#web-search)。所有变量见[配置参考](/reference/env-configuration)。

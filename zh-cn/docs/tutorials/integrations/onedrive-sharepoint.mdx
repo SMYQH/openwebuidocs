@@ -5,7 +5,7 @@ title: "OneDrive & SharePoint"
 
 :::info
 
-本教程提供了将 Open WebUI 与 **Microsoft OneDrive for Business 及 SharePoint** 集成的分步指南，以及可选的 **Microsoft 个人 OneDrive** 账户独立集成。您可以启用其中一个或两个集成。本文档基于 Open WebUI v0.6.37 更新。
+本教程逐步介绍如何将 Open WebUI 与 **Microsoft OneDrive 商业版和 SharePoint** 集成，以及如何单独为 **个人 Microsoft OneDrive** 账号配置可选集成。可以启用一项或两项集成。
 
 :::
 
@@ -62,13 +62,12 @@ Open WebUI 是一个单页应用程序（SPA），使用 Microsoft Authenticatio
     -   `AllSites.Read`：用于读取网站数据的旧版 SharePoint 权限。
     -   `MyFiles.Read`：允许应用读取用户的个人驱动器。
     -   `Sites.Search.All`：启用跨网站的文件搜索功能。
-5. 如果您的组织单独使用 SharePoint API 权限，请重复该过程，选择 **SharePoint** 而不是 Microsoft Graph，并添加适用的委托权限。
+5. 如果你的组织单独使用 SharePoint API 权限，请重复此流程，选择 **SharePoint** 并添加适用的委派权限。
 6. 添加所有权限后，必须授予管理员同意。点击 **"Grant admin consent for [Your Tenant Name]"** 按钮，这些权限的状态应变为"Granted"。
 
 :::warning
 
 管理员同意为必须项
-
 Open WebUI 使用 `.default` 范围以实现无缝企业体验，这意味着它依赖于预先批准的权限。如果此处未授予管理员同意，非管理员用户将会收到"Admin approval required"错误而被阻止登录。
 
 :::
@@ -102,7 +101,7 @@ ONEDRIVE_SHAREPOINT_URL="https://your-tenant-name.sharepoint.com"
 
 :::info
 
-设置这些变量并重启 Open WebUI 后，请在管理面板中检查 OneDrive 开关；参见下方的"最后一步"部分。
+设置这些变量并重启 Open WebUI 后，请检查设置中的 OneDrive 开关。参见下方的最后一步。
 
 :::
 
@@ -139,21 +138,13 @@ ONEDRIVE_CLIENT_ID_PERSONAL="zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz"
 
 ---
 
-## 最后一步：在管理设置中启用 OneDrive 集成 {#final-step-enable-onedrive-integration-in-admin-settings}
+## 最后一步：在设置中启用 OneDrive 集成 {#final-step-enable-onedrive-integration-in-settings}
 
-设置环境变量并重启 Open WebUI 实例后，请确认管理面板中该功能已启用。在全新数据库上，`ENABLE_ONEDRIVE_INTEGRATION=true` 会把该开关预置为开启；在已经保存过该设置的数据库上，存储的值优先于环境变量，此时必须在这里手动打开开关。
+设置环境变量并重启 Open WebUI 实例后，请确认该功能已在设置中启用。使用全新数据库时，`ENABLE_ONEDRIVE_INTEGRATION=true` 会将开关初始化为开启。如果数据库已经保存了此前启动时的设置，则保存的值优先于环境变量，需要在此处打开开关。
 
-1. 导航至 **Settings → Documents**（管理员区域）。
+1. 在管理区打开**设置 > 文档**。
 2. 打开 **"OneDrive"** 开关。
 3. 刷新浏览器或退出后重新登录。
-
-:::warning
-
-检查管理员开关
-
-在首次启动之后才添加 `ENABLE_ONEDRIVE_INTEGRATION=true` 时，这一点就会产生影响：该开关是一个持久化的数据库设置，环境变量只会预置一次，因此在此处修改之前，起作用的是早前启动时存储的值。
-
-:::
 
 ## 验证集成 {#verifying-the-integration}
 
@@ -174,7 +165,7 @@ OneDrive 文件选择器和身份验证流程在弹出窗口中进行。如果�
 ## 故障排除 {#troubleshooting}
 
 **附件菜单中未显示 OneDrive 选项：**
-- 验证 Settings → Documents（管理员区域） 中的管理员开关是否已启用
+- 确认已在管理区的「设置 > 文档」中打开开关
 - 启用开关后刷新浏览器
 - 检查环境变量是否正确设置且容器已重启
 

@@ -1,8 +1,8 @@
 ---
 title: "双 OAuth 配置"
-sidebar_label: 双 OAuth 配置
+sidebar_label: "双 OAuth 配置"
 sidebar_position: 30
-description: 了解如何在 Open WebUI 中同时配置 Microsoft 和 Google 两个 OAuth 提供商。
+description: "了解如何在 Open WebUI 中同时配置 Microsoft 和 Google 两个 OAuth 提供商。"
 ---
 
 # 🔐 双 OAuth 配置（Microsoft 与 Google） {#dual-oauth-configuration-microsoft--google}
@@ -10,10 +10,6 @@ description: 了解如何在 Open WebUI 中同时配置 Microsoft 和 Google 两
 :::info 内置提供商
 Google、Microsoft、GitHub 和飞书是彼此独立注册的内置提供商，与通用 OIDC 提供商（`OPENID_PROVIDER_URL`）无关。只有通用 OIDC 这个位置是单一的，因此 Microsoft 和 Google 可以同时启用，无需任何变通方案。
 :::
-
-## 概述 {#overview}
-
-Open WebUI 把 Google、Microsoft、GitHub 和飞书注册为彼此独立的内置提供商，同时还有一个通用 OIDC 提供商，因此 **Microsoft** 和 **Google** 可以同时启用。
 
 ## 前提条件 {#prerequisites}
 
@@ -23,7 +19,7 @@ Open WebUI 把 Google、Microsoft、GitHub 和飞书注册为彼此独立的内�
 
 ## 配置逻辑 {#configuration-logic}
 
-每个内置提供商都由各自的 `*_CLIENT_ID` 和 `*_CLIENT_SECRET` 注册（Microsoft 还需要 `MICROSOFT_CLIENT_TENANT_ID`）。`OPENID_PROVIDER_URL` 只注册通用 OIDC 提供商（配合 `OAUTH_CLIENT_ID` 和 `OAUTH_CLIENT_SECRET`，或用于 PKCE 的 `OAUTH_CODE_CHALLENGE_METHOD`）；除此之外，它只是那些没有自己发现 URL 的提供商的退出登录回退方案。
+每个内置提供商使用自己的 `*_CLIENT_ID` 和 `*_CLIENT_SECRET` 注册（Microsoft 还需要 `MICROSOFT_CLIENT_TENANT_ID`）。`OPENID_PROVIDER_URL` 只用于注册通用的 OIDC 提供商（配合 `OAUTH_CLIENT_ID` 和 `OAUTH_CLIENT_SECRET`，或使用 `OAUTH_CODE_CHALLENGE_METHOD` 启用 PKCE）。除此之外，它只在提供商缺少自己的发现 URL 时用作退出登录的后备设置。
 
 ## 环境变量 {#environment-variables}
 
@@ -58,13 +54,13 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 
 ## 工作原理 {#why-this-works}
 
-1.  **Microsoft** 由 `MICROSOFT_CLIENT_ID`、`MICROSOFT_CLIENT_SECRET` 和 `MICROSOFT_CLIENT_TENANT_ID` 注册为内置 Microsoft 提供商，并使用自己的租户发现 URL。这里 `OPENID_PROVIDER_URL` 不会注册任何东西，因为通用 OIDC 提供商还需要 `OAUTH_CLIENT_ID`。
+1.  **Microsoft** 用作内置 Microsoft 提供商，使用 `MICROSOFT_CLIENT_ID`、`MICROSOFT_CLIENT_SECRET` 和 `MICROSOFT_CLIENT_TENANT_ID` 注册，并拥有自己的租户发现 URL。`OPENID_PROVIDER_URL` 属于通用的 OIDC 提供商，该提供商还需要 `OAUTH_CLIENT_ID`。
 2.  **Google** 只要设置了 `GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET`，就会注册为内置 Google 提供商，与其他提供商无关。
-3.  **账户合并**：由于两个提供商都返回用户的邮箱，`OAUTH_MERGE_ACCOUNTS_BY_EMAIL=true` 确保用户无论点击"使用 Google 登录"还是"使用 Microsoft 登录"都登录同一个账户。
+3.  **账号合并。**两个提供商都会返回用户的邮箱地址，因此 `OAUTH_MERGE_ACCOUNTS_BY_EMAIL=true` 确保用户点击“使用 Google 登录”或“使用 Microsoft 登录”时都进入同一账号。
 
 ## 故障排查 {#troubleshooting}
 
-- **重定向不匹配**：确保两个控制台中的重定向 URI 与 `MICROSOFT_REDIRECT_URI`、`GOOGLE_REDIRECT_URI`（如果已设置）匹配，否则与访问 Open WebUI 所用的 URL 匹配，因为回调 URL 是根据传入请求构建的；`WEBUI_URL` 不设置回调 URL，只决定登录后浏览器落到哪里。
+- **重定向不匹配。**确保两个控制台中的重定向 URI 与 `MICROSOFT_REDIRECT_URI` 和 `GOOGLE_REDIRECT_URI` 匹配（若已设置），否则应与实际用于访问的 URL 匹配。Open WebUI 根据传入请求构建回调 URL。`WEBUI_URL` 指定登录后浏览器跳转的地址。
 - **合并失败**：仔细检查 `OAUTH_MERGE_ACCOUNTS_BY_EMAIL` 是否设置为 `true`。
-- **Microsoft 退出登录**：退出登录会从会话登录所用的提供商那里发现 end-session 端点，因此 Microsoft 会话无需 `OPENID_PROVIDER_URL` 也能退出；如果设置了 `OPENID_END_SESSION_ENDPOINT`，它会覆盖该端点。
+- **Microsoft 退出登录。**退出时，会从当前会话登录时使用的提供商查找结束会话端点，因此 Microsoft 会话不依赖 `OPENID_PROVIDER_URL` 即可退出。如果设置了 `OPENID_END_SESSION_ENDPOINT`，则以它为准。
 - **Azure AD 刷新令牌失败（`AADSTS90009`）**：如果刷新时出现“Application is requesting a token for itself”错误，请设置 `OAUTH_REFRESH_TOKEN_INCLUDE_SCOPE=true`。Azure AD 要求刷新请求显式包含权限范围。你可能还需要在 `MICROSOFT_OAUTH_SCOPE` 中加入 `offline_access` 和所需的自定义 API 权限范围。

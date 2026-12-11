@@ -1,44 +1,37 @@
 ---
-title: Notion (MCP)
-sidebar_label: Notion MCP 集成
+title: "Notion (MCP)"
+sidebar_label: "Notion MCP 集成"
 sidebar_position: 50
-description: 通过 Notion 托管的 MCP 端点将 Open WebUI 连接到您的 Notion 工作区。支持搜索、读取、创建和管理页面及数据库，并自动转换为 Markdown 格式。
+description: "通过 Notion 托管的 MCP 端点将 Open WebUI 连接到您的 Notion 工作区。支持搜索、读取、创建和管理页面及数据库，并自动转换为 Markdown 格式。"
 keywords: [notion, mcp, model context protocol, integration, productivity, tools, streamable http, oauth]
 ---
 
-:::warning 社区贡献
-
-本教程由社区贡献，不受 Open WebUI 团队官方维护或审核。它仅作为演示，说明如何根据你的具体场景自定义 Open WebUI。想参与贡献？请查看[贡献教程](/tutorials/contributing-tutorial/)。
-
-:::
-
-Notion 在 `https://mcp.notion.com/mcp` 托管了一个远程 MCP 服务器，Open WebUI 通过 **Streamable HTTP** 原生连接。身份验证通过 Notion 的 OAuth 流程处理——无需 API 令牌、无需代理、无需额外容器。
-
+Notion 托管远程 MCP 服务器，地址为 `https://mcp.notion.com/mcp`。Open WebUI 通过**流式 HTTP**原生连接。身份验证由 Notion 的 OAuth 流程处理，无需配置 API token、代理或额外的容器。
 
 ## 设置 {#setup}
 
 :::danger 前置条件：WEBUI_SECRET_KEY
-您**必须**将 `WEBUI_SECRET_KEY` 环境变量设置为持久值。若不设置，每次容器重启后 OAuth 会话将中断，强制重新进行身份验证。详情请参见 [MCP 功能文档](/features/extensibility/mcp)。
+您**必须**将 `WEBUI_SECRET_KEY` 环境变量设置为持久值。若不设置，每次容器重启后 OAuth 会话将中断，强制重新进行身份验证。详情请参见 [MCP 功能文档](/features/tools/mcp)。
 :::
 
 ### 1. 添加工具 {#1-add-the-tool}
 
-在管理员区域打开 **Settings > Integrations**，点击 **+** 添加新连接。填写以下信息：
+前往**设置 > 集成**（管理区），点击**+**（位于**连接器**旁），然后选择 **MCP**。填写以下内容：
 
 | 字段 | 值 |
-|-------|----|
-| **Type** | MCP Streamable HTTP |
+|-------|-------|
+| **类型** | MCP 流式 HTTP |
 | **URL** | `https://mcp.notion.com/mcp` |
 | **Auth** | OAuth 2.1 |
 | **Name** | `Notion` |
-| **Connection ID** | `ntn`（默认根据名称填充，请改为与下方导入配置一致的值） |
+| **连接 ID** | `ntn`（默认根据名称填充，请改为与下方导入配置一致的值） |
 
-点击 **Register Client**，然后 **Save**。如果您已预先创建 OAuth 客户端凭据，请使用 `OAuth 2.1 (Static)`。您在 Notion 的 OAuth 客户端随后需要把重定向 URI 设置为 `<WebUI URL>/oauth/clients/mcp:ntn/callback`，参见 [OAuth 2.1 (Static) 设置](/features/extensibility/mcp#oauth-21-static-setup)。
+点击**注册客户端**，然后点击**保存**。如果你已预先创建 OAuth 客户端凭据，请使用 `OAuth 2.1 (Static)`。在 Notion 的 OAuth 客户端中将重定向 URI 设为 `<WebUI URL>/oauth/clients/mcp:ntn/callback`。参见 [OAuth 2.1 (Static) 设置](/features/tools/mcp#oauth-21-static-setup)。
 
 <details>
 <summary>备选方案：导入 JSON</summary>
 
-您也可以把这份配置保存为 `.json` 文件，然后用弹窗中的 **Import** 加载它，该按钮会打开文件选择器；之后仍然需要点击 Register Client 和 Save：
+也可以把此配置保存为 `.json` 文件，在对话框中点击**导入**以打开文件选择器并加载。之后仍须点击“注册客户端”和“保存”：
 
 ```json
 [
@@ -72,30 +65,29 @@ Notion 在 `https://mcp.notion.com/mcp` 托管了一个远程 MCP 服务器，Op
 ![Notion OAuth 授权界面。](/images/mcp-notion/notion-setup-step7.png)
 
 :::warning OAuth 2.1 工具无法预先启用
-**请勿**将此工具设置为模型的默认工具。OAuth 2.1 需要交互式浏览器重定向，无法在请求过程中进行。用户必须通过 **+** 按钮在每次聊天时手动启用。详情请参见 [MCP 文档](/features/extensibility/mcp)。
+**请勿**将此工具设置为模型的默认工具。OAuth 2.1 需要交互式浏览器重定向，无法在请求过程中进行。用户必须通过 **+** 按钮在每次聊天时手动启用。详情请参见 [MCP 文档](/features/tools/mcp)。
 :::
 
 :::note 重新验证
 Notion 的 OAuth 会话可能因长时间未操作或容器重启而过期。如果出现 `Failed to connect to MCP server 'ntn'`，请在任意聊天中重新启用工具，启动授权流程。
 :::
 
-
 ## 速率限制 {#rate-limits}
 
-标准 [Notion API 限制](https://developers.notion.com/reference/request-limits)适用：
+连接受标准 [Notion API 速率限制](https://developers.notion.com/reference/request-limits)约束：
 
 - **常规：** 每分钟 180 次请求
 - **搜索：** 每分钟 30 次请求
 
 ## 故障排除 {#troubleshooting}
 
-### `Failed to connect to MCP server 'ntn'` {#failed-to-connect-to-mcp-server-ntn}
+### `Failed to connect to MCP server 'ntn'`
 
 OAuth 会话已过期。在任意聊天中重新启用 Notion 工具（**+ > Tools**）以重新授权。
 
 ![聊天中 MCP 服务器连接失败错误。](/images/mcp-notion/notion-setup-step12.png)
 
-### `OAuth callback failed: OAuth callback state is invalid or expired` {#oauth-callback-failed-oauth-callback-state-is-invalid-or-expired}
+### `OAuth callback failed: OAuth callback state is invalid or expired`
 
 如果通过 `localhost` 访问 Open WebUI，但 `WEBUI_URL` 配置的是公共域名，Notion 会将你重定向到另一个地址，那里没有你发起授权时的状态。请使用 `WEBUI_URL` 中的**确切 URL** 访问实例并重新授权。
 
@@ -103,7 +95,7 @@ OAuth 会话已过期。在任意聊天中重新启用 Notion 工具（**+ > Too
 
 ![从 Notion 返回后显示的 OAuth 回调状态错误。](/images/mcp-notion/notion-setup-step13.png)
 
-### `Object not found` {#object-not-found}
+### `Object not found`
 
 该页面尚未与集成共享。在 OAuth 流程中，Notion 会询问授权访问哪些页面——请确保选择了相关页面。您可以随时通过 [Notion 集成设置](https://www.notion.so/profile/integrations)更新访问权限。
 

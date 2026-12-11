@@ -1,0 +1,613 @@
+---
+sidebar_position: 6
+title: "功能异常"
+description: "排查 Open WebUI 中文档与知识、Web 搜索、音频、图像生成和推理模型的问题。"
+---
+
+# 功能异常 {#a-feature-isnt-working}
+
+先找到对应功能，再找到症状。每个标题都是症状或原始错误消息。
+
+## 文档与知识 {#documents}
+
+找到相符的症状。每节说明原因和修复方法，并将最快的修复方法放在前面。文档设置位于**设置 > 文档**。要针对模型调整分块大小、Top K 和嵌入模型，请参见 [RAG 调优](/getting-started/advanced-topics/rag-tuning)。
+
+### 模型忽略了我附加的知识库 {#the-model-ignores-my-attached-knowledge-base}
+
+你已在**设置 > 模型 > 编辑**（如果是自己的模型，则在**工作区 > 模型**）中为模型附加了知识库，但它的回答看起来完全没有参考知识库。
+
+使用**原生**函数调用（默认）时，模型必须自行调用知识工具。附加知识只会限制它的搜索范围。附件、**预加载文件**与**内置工具**之间的关系详见[文件如何传给模型](/features/knowledge/#how-files-reach-the-model)。
+
+请按以下顺序检查：
+
+1. **内置工具**：在**设置 > 模型 > 编辑**的**内置工具**下，必须开启**知识库**类别（默认开启）。否则模型无法查询任何知识。若要禁止模型读取任何知识库，同时保留Web 搜索、记忆和笔记，也可单独关闭此类别。参见[细分的内置工具类别](/features/tools/built-in-tools#what-turns-a-built-in-tool-on)。
+2. **函数调用**：在**设置 > 模型 > 模型默认值 > 模型参数**中检查**函数调用**。**设置 > 模型 > 编辑 > 高级参数**中的模型专属值将覆盖默认值。未设置专属 `function_calling` 值的模型会继承默认值。确保生效的值为 `native`，并使用支持工具调用的模型。**功能**下的**预加载文件**控制文件处理，不控制知识工具的访问权限。
+3. **系统提示词**：有些模型需要提示，例如「用户询问附加文档时，请先使用可用的知识工具搜索这些文档，再回答并引用相关段落。」
+4. **处理状态和访问权限**：确认文件已处理完毕，且用户有权访问知识库。然后使用能够可靠调用工具的模型，询问一条你能验证的事实。
+5. **小文档可使用全文**：在聊天中附加知识库，点击它并开启**全文**，同时开启模型的**预加载文件**能力。完整的提取文本会被发送，因此必须能装入上下文窗口。对于已附加到模型的知识库，此开关仅在使用旧版函数调用时生效。
+
+![模型编辑器中的 Builtin Tools 分类](/images/features/plugin/tools/builtin_tools.png)
+
+如果模型使用原生函数调用，[`ENABLE_KB_EXEC=True`](/reference/env-configuration#enable_kb_exec) 会提供类似文件系统的知识访问界面（`ls`、`tree`、`grep`、`cat` 以及逐行读取），擅长工具调用的模型可以更可靠地使用它。参见[文件系统式访问](/features/tools/built-in-tools#knowledge)、[智能体知识工具](/features/tools/built-in-tools#knowledge)和[文件如何传给模型](/features/knowledge/#how-files-reach-the-model)。
+
+### 回答忽略了文档内容 {#the-answer-ignores-what-is-in-the-document}
+
+提取结果很少或为空，使模型完全没有收到内容。请预览已上传文件的提取文本。如果文本为空或缺少部分内容，在**设置 > 文档**中将**内容提取引擎**切换为 **Apache Tika**、**Docling** 或适合该文件类型的提取器。
+
+如果提取正常，则可能是嵌入模型能力不足，导致检索器选错了分块。在**设置 > 文档**中选择更好的模型（参见 [RAG 调优](/getting-started/advanced-topics/rag-tuning#choose-an-embedding-model)），然后为所有文档重新建立索引，使新的嵌入向量生效。
+
+### 只使用了部分文档 {#only-part-of-the-document-is-used}
+
+只有检索结果中的前 Top K 个分块（默认 `10`）会发送给模型，上下文窗口过小时，连这些分块也可能被截断。Ollama 根据可用 VRAM 选择模型的默认上下文长度。低于 24 GiB 时为 4096 token，24 至 48 GiB 时为 32768 token，48 GiB 及以上为 262144 token（参见 [Ollama 上下文长度文档](https://docs.ollama.com/context-length)）。
+
+- **为 Ollama 模型增大上下文长度**：在**设置 > 模型**中点击模型旁的铅笔图标（**编辑**），打开**高级参数**，将上下文长度提高到至少 8192，最好为 16384 或更高。托管模型（OpenAI 等）的上限固定，请选择拥有足够上下文的模型。
+- **发送整份文档**：在**设置 > 文档**中开启**始终使用全文**或**绕过嵌入与检索**，或为某个附件开启**全文**。超出模型上下文窗口的内容仍会被截断。
+
+网页通常比文档需要更多上下文。清理后，单个页面往往占 4,000 至 8,000 token，因此 4096 token 的窗口会丢掉后半部分。可与具有较大上下文的托管模型对比，判断上下文是否为瓶颈。
+
+### `400: 'NoneType' object has no attribute 'encode'` {#400-nonetype-object-has-no-attribute-encode}
+
+没有加载有效的嵌入模型。原因可能是未设置模型、模型未下载完毕，或外部嵌入服务无法访问。打开**设置 > 文档 > 嵌入模型**并重新保存该模型，即使它已经被选中。这样会强制重新检查并下载。若使用远程嵌入引擎，请确认其正在运行且 Open WebUI 可以访问。然后重新嵌入一份文档，并检查日志是否有错误。
+
+### `400: The content provided is empty. Please ensure that there is text or data present before proceeding.` {#the-content-provided-is-empty}
+
+**通过 API 上传文件后立即将其加入知识库。** 上传在后台处理。端点会在完成提取和嵌入前返回文件 ID。添加文件前，请轮询状态端点，直到处理完成：
+
+```python
+import requests
+import time
+
+def wait_for_processing(token, file_id, timeout=300):
+    url = f'http://localhost:3000/api/v1/files/{file_id}/process/status'
+    headers = {'Authorization': f'Bearer {token}'}
+    
+    start_time = time.time()
+    while time.time() - start_time < timeout:
+        response = requests.get(url, headers=headers)
+        status = response.json().get('status')
+        
+        if status == 'completed':
+            return True
+        elif status == 'failed':
+            raise Exception(f"Processing failed: {response.json().get('error')}")
+        
+        time.sleep(2)  # Poll every 2 seconds
+    
+    raise TimeoutError("File processing timed out")
+```
+
+| 状态 | 含义 |
+|--------|---------|
+| `pending` | 等待处理 |
+| `processing` | 内容提取与嵌入正在进行 |
+| `completed` | 处理完成，包括知识库关联 |
+| `failed` | 处理失败（查看 `error` 字段） |
+
+完整的工作流示例见 [API 端点文档](/reference/api/files-and-knowledge#checking-file-processing-status)。
+
+**上传扫描版 PDF。** 请参见下一节。
+
+### 扫描版 PDF 中的文本缺失 {#text-in-scanned-pdfs-is-missing}
+
+默认的 pypdf 提取器只读取每页的文本层，且**PDF 提取图片（OCR）**默认关闭，因此不会从扫描页面提取文本。如果所有页面均没有文本，上传会失败并报上面的 `The content provided is empty`。如果至少有一页含文本，上传会成功，但扫描页面不会出现在搜索结果中，也不会提示。
+
+1. 在**设置 > 文档**中开启 **PDF 提取图片（OCR）**。每个上传的 OCR 使用一个处理器线程。在空闲的多核服务器上，可调高 [`RAPIDOCR_PARAMS`](/reference/env-configuration#rapidocr_params) 中的 `EngineConfig.onnxruntime.intra_op_num_threads`，以加快单次上传的 OCR。
+2. 如果日志显示 `Skipping unreadable PDF image` 并附带图片名和错误，说明默认提取器无法解码该图片（文件的其他部分仍会处理）。将**内容提取引擎**切换为自带 OCR 的 **Apache Tika** 或 **Docling**。
+3. 使用默认引擎时，请更新 Open WebUI。每个版本都固定 pypdf 版本，pypdf 6.0.0+ 支持更多 PDF 格式。
+4. 确认 PDF 在普通查看器中能正常打开。
+
+### 附加图片中的文本未被读取 {#text-in-an-attached-image-is-not-read}
+
+在聊天中附加的图片会作为图片发送给模型。它不会经过提取引擎，也就不会执行 OCR，因此只有视觉模型才能读取它。
+
+- 如果所有已选模型的**视觉**能力均关闭，Open WebUI 会拒绝该图片并报 `Selected model(s) do not support image inputs`。
+- 未设置能力的模型视为支持视觉，因此图片仍会发送。不支持图片的模型服务器会返回自己的错误，例如 `Multimodal data provided, but model does not support multimodal requests.`。
+
+使用视觉模型，并在**设置 > 模型 > 编辑**中关闭不支持图片的模型的**视觉**能力，这样用户就会看到 Open WebUI 的提示。如果要对图片做 OCR，请将图片上传到知识库，将**内容提取引擎**设为**默认**以外的选项，并确保**支持的媒体 MIME 类型**列出了该类型（例如 `image/*`）。从未设置过此字段时，**外部**引擎也会接受图片。否则上传时会警告 `File type image/png is not supported for processing`，其中的类型会随图片而变。
+
+### 上传被拒绝或受到限制 {#uploads-are-refused-or-capped}
+
+不同上传方法有以下限制：
+
+- **聊天上传**：[`RAG_FILE_MAX_SIZE`](/reference/env-configuration#file_max_size)、[`RAG_FILE_MAX_COUNT`](/reference/env-configuration#file_max_count) 和 [`RAG_ALLOWED_FILE_EXTENSIONS`](/reference/env-configuration#allowed_file_extensions) 默认均无限制。在**设置 > 文档 > 文件**中分别设置**最大上传大小**、**最大上传数量**和**允许的文件扩展名**。
+- **Office 和 EPUB 文件**是归档文件，因此还会检查解压后的大小。如果解压后远大于原文件，上传会被拒绝，并提示归档解压后过大。正常文档很少触发此问题。触发时，文档可能已损坏，或专门用于耗尽内存。
+- **文件夹上传**：[`FOLDER_MAX_FILE_COUNT`](/reference/env-configuration#folder_max_file_count) 限制文件夹内直接包含的文件数。默认无限制，只由浏览器执行此检查。
+- **知识库上传**：受 `RAG_FILE_MAX_SIZE` 和知识库的[文件限制](/features/knowledge/knowledge-bases#file-limits)约束。**绕过嵌入与检索**会跳过聊天和知识库上传的向量索引，但仍会提取和存储文本。在全文模式下，基于文件的知识库可以发送每个文件的文本，请将总量与模型的上下文窗口比较。
+
+### 上传文档时工作进程崩溃 {#the-worker-dies-during-document-upload}
+
+```
+INFO:     Waiting for child process [12]
+INFO:     Child process [12] died
+```
+
+默认的嵌入式 ChromaDB 将数据保存在本地 SQLite 文件中，只允许一个进程写入。如果 `UVICORN_WORKERS` 大于 1 或运行多个副本，并发写入会使工作进程崩溃，通常在同一秒内发生。使用 [`GLOBAL_LOG_LEVEL=DEBUG`](/reference/env-configuration#global_log_level) 时，崩溃前会看到来自 `save_docs_to_vector_db` 的 `adding to collection file-id` 日志。
+
+设置 [`UVICORN_WORKERS=1`](/reference/env-configuration#uvicorn_workers)，通过增加副本实现扩展。如果有多个副本，请停用嵌入式 ChromaDB。将 [`VECTOR_DB`](/reference/env-configuration#vector_db) 设为 `pgvector`、`mariadb-vector`、`milvus` 或 `qdrant`，或将 ChromaDB 作为 HTTP 服务器运行，并设置 [`CHROMA_HTTP_HOST`](/reference/env-configuration#chroma_http_host) 和 [`CHROMA_HTTP_PORT`](/reference/env-configuration#chroma_http_port)。如果工作进程只在上传耗时较长时退出，可能是健康检查超时。请更新 Open WebUI 或提高 `--timeout-worker-healthcheck`。参见[多个副本](/troubleshooting/broken-page-or-replies#several-replicas)。
+
+### 嵌入时出现 `CUDA out of memory` {#cuda-out-of-memory-during-embedding}
+
+```
+CUDA out of memory. Tried to allocate X MiB. GPU has a total capacity of Y GiB of which Z MiB is free.
+```
+
+嵌入模型可能与聊天模型争用 GPU 内存，反复分配也可能导致 PyTorch 内存碎片，或者大文档导致内存占用骤升。依次尝试：
+
+- 如果曾将 [`RAG_EMBEDDING_BATCH_SIZE`](/reference/env-configuration#embedding_batch_size) 从默认的 `1` 调高，请调低它。
+- 设置 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` 以减少碎片。
+- 使用 `CUDA_VISIBLE_DEVICES` 将嵌入任务固定到另一块 GPU。
+- 在大型摄取任务之间重启容器，以清除 CUDA 上下文。
+- 批量摄取期间保持聊天模型未加载，或改用更轻量的嵌入模型。
+
+### 嵌入时出现 `429, message='Too Many Requests'` {#429-messagetoo-many-requests-during-embedding}
+
+```
+aiohttp.client_exceptions.ClientResponseError: 429, message='Too Many Requests', url='https://api.openai.com/v1/embeddings'
+```
+
+启用 [`ENABLE_ASYNC_EMBEDDING`](/reference/env-configuration#enable_async_embedding) 时，Open WebUI 会向远程提供商并发发送嵌入请求，批量摄取时可能超过其速率限制。
+
+1. 使用 [`RAG_EMBEDDING_CONCURRENT_REQUESTS`](/reference/env-configuration#embedding_concurrent_requests) 限制并发（例如 `5`），或在**设置 > 文档**中设置**嵌入并发请求数**（使用 Ollama、OpenAI 或 Azure OpenAI 引擎时显示）。默认为 `0`，表示不限。
+2. 调低 [`RAG_EMBEDDING_BATCH_SIZE`](/reference/env-configuration#embedding_batch_size)，减少每次调用发送的文本数。
+3. 设置 `ENABLE_ASYNC_EMBEDDING=False`，按顺序处理嵌入。
+
+### 大文件上传后嵌入耗时很长 {#large-uploads-take-a-long-time-to-embed}
+
+使用**默认（SentenceTransformers）**引擎时，较大的 CSV 或 XLSX，或一次上传的大批 PDF，会长时间处于处理中。**嵌入批大小**（[`RAG_EMBEDDING_BATCH_SIZE`](/reference/env-configuration#embedding_batch_size)）默认为 `1`，因此本地引擎每次只嵌入一个分块。
+
+1. 在**设置 > 文档**中提高**嵌入批大小**，例如设为 `32`。如果随后出现 `CUDA out of memory`，请将它调低（参见[上文](#cuda-out-of-memory-during-embedding)）。
+2. 将**嵌入模型引擎**（[`RAG_EMBEDDING_ENGINE`](/reference/env-configuration#embedding_engine)）设为 **Ollama**、**OpenAI** 或 **Azure OpenAI**。批大小会决定每个请求的分块数，因此仅当提供商支持多项输入时才调高。使用 **Ollama** 时，上传和搜索会调用 `/api/embed`。如果内存无法同时容纳嵌入和聊天模型，Ollama 重新加载模型时，回复就会卡住。请选择足够小、能常驻的嵌入模型（检查 `ollama ps` 是否列出两者），或将 [`RAG_OLLAMA_BASE_URL`](/reference/env-configuration#embedding_ollama_base_url) 指向单独的 Ollama 实例（参见[系统模型参数](/features/models/model-settings#system-model-parameters)）。
+3. 开启**绕过嵌入与检索**（[`BYPASS_EMBEDDING_AND_RETRIEVAL`](/reference/env-configuration#bypass_embedding_and_retrieval)）。文件以文本存储，无嵌入向量，并会完整发送，因此每个文件都必须适合上下文窗口。
+
+### 后续回复越来越慢 {#follow-up-replies-get-slower-and-slower}
+
+检索到的上下文默认注入**用户消息**。每一轮会改变它的位置，导致模型服务器（Ollama、llama.cpp、vLLM）或提供商（OpenAI、Vertex AI）重新处理整个提示词。设置 [`RAG_SYSTEM_CONTEXT=True`](/reference/env-configuration#retrieval_system_context)，将上下文放入位置固定的系统消息，使 KV 前缀缓存或提示词缓存生效。
+
+### 检索结果只有无用的小片段 {#retrieval-returns-tiny-useless-fragments}
+
+**Markdown 标题文本分割器**可能产生只含一个标题或一行目录的分块，文本太短，嵌入效果很差。将**设置 > 文档**中的**分块最小目标大小**提高到**分块大小**的约 50% 至 60%（例如分块大小为 `2000` 时设为 `1000`），让小分块与相邻分块合并。
+
+### 混合搜索或重排序器没有效果 {#hybrid-search-or-the-reranker-changes-nothing}
+
+混合搜索失败时会在无提示的情况下回退：
+
+- 混合查询失败时会回退到向量搜索，仅在 `DEBUG` 级别记录 `Hybrid search failed, falling back to vector search:`。
+- 某个知识库的混合查询失败时会跳过该知识库，仍搜索其他库。日志在 `ERROR` 级别显示 `query_collection_with_hybrid_search: <n> collection(s) had failing queries:` 和对应名称。
+- 外部重排序失败或没有 `results` 时，会记录 `Error in external reranking:` 或 `No results found in external reranking response`，随后记录 `No valid scores found, check your reranking function. Returning original documents.`。
+- 保存设置时如果本地重排序模型加载失败，会记录 `Error loading reranking model:`，并再次关闭**混合搜索**。
+
+设置 [`GLOBAL_LOG_LEVEL=DEBUG`](/reference/env-configuration#global_log_level)，重启并对一份文档提问，再查看是否出现这些日志。**重排序引擎**设为**默认（SentenceTransformers）**时，**重排序模型**必须是 Hugging Face 模型 ID（例如 `BAAI/bge-reranker-v2-m3`）或本地路径。引擎按 CrossEncoder 加载模型，因此 Ollama 标签无效。使用**外部**引擎时，**基础 API 端点**必须填入完整的重排序端点 URL。Open WebUI 发送 `model`、`query`、`documents` 和 `top_n`，并读取 `results[].index` 和 `results[].relevance_score`，聊天或嵌入端点不会返回这些字段。关闭**混合搜索**可缩小排查范围。
+
+### 同一个问题每次检索到的来源都不同 {#the-same-question-retrieves-different-sources-each-time}
+
+启用**生成检索查询**（默认）时，系统模型会生成搜索查询，因此每次运行的查询可能不同。这些查询会以标签形式显示在每条回复状态历史的**正在查询**下。如果系统模型的回复没有 JSON 对象，则将整条回复用作一条查询。如果生成失败或关闭，则按原文搜索你的最后一条消息。
+
+在**设置 > 系统模型**的**搜索**中关闭**生成检索查询**，或设置 [`ENABLE_RETRIEVAL_QUERY_GENERATION=False`](/reference/env-configuration#enable_retrieval_query_generation)。相同消息会以相同方式搜索，但「那第二个呢？」这样的追问也只会按这些词搜索。要保留生成功能，可在同一页面更换**本地系统模型**或**外部系统模型**。
+
+### 附加单个文件时没有找到来源 {#attaching-a-single-file-returns-no-sources}
+
+用 `#` 附加一个文件时查不到结果，但附加其所属知识库时正常。知识库文件会被索引两次，一次随知识库，一次单独索引。单独索引可能在向量数据库迁移、部分重置或直接删除后丢失。在**设置 > 文档**中点击**重新索引向量**旁的**重新索引**。此操作会重新提取并嵌入所有知识库、文件和用户记忆，请预留足够的时间和嵌入费用。如果仍查不到该文件，请重新上传。
+
+如果 Docling 引用指向错误的页码，请[为文件重新建立索引或重新上传](/features/knowledge/docling#citations-point-to-the-wrong-page)。
+
+### 附加链接或 YouTube 视频失败 {#attaching-a-link-or-a-youtube-video-fails}
+
+错误提示会指出失败的步骤，包括无法读取链接、YouTube 拒绝提供字幕的原因，或读取内容后保存失败时出现的知识库消息。
+
+`[ERROR: Could not read content from <url>]` 表示没有附加任何内容。可能的原因如下：
+
+- 网站阻止了请求，或仅使用 JavaScript 渲染：设置 [`WEB_LOADER_ENGINE=playwright`](/reference/env-configuration#web_loader_engine)。
+- Open WebUI 未使用你的代理：参见 [`WEB_SEARCH_TRUST_ENV`](/reference/env-configuration#web_search_trust_env)。
+- 系统有意拒绝该地址。系统始终拒绝请求云元数据端点，以及 [`WEB_FETCH_FILTER_LIST`](/reference/env-configuration#web_fetch_filter_list) 中的地址（日志：`Blocked by filter list:`）。默认还会拒绝私有地址、环回地址、链路本地地址和其他非全局地址（日志：`Blocked non-global address:`，后接地址）。如需附加内网页面，请设置 [`ENABLE_LOCAL_WEB_FETCH=True`](/reference/env-configuration#enable_local_web_fetch) 后重启。旧变量 `ENABLE_RAG_LOCAL_WEB_FETCH` 仍有效。启用后，所有可以聊天的用户都能让服务器请求内部地址，因此仅在信任所有此类用户时启用。过滤列表中的地址和元数据端点仍会被拦截。
+
+YouTube 附件使用视频字幕文本，因此没有字幕文本的视频无法附加。如果 YouTube 封锁了服务器地址（云服务商的地址段常见），请设置 [`YOUTUBE_LOADER_PROXY_URL`](/reference/env-configuration#youtube_loader_proxy_url)。如果出现 `No transcript found for the YouTube video <id> in these languages: <list>.`，请在 [`YOUTUBE_LOADER_LANGUAGE`](/reference/env-configuration#youtube_loader_language) 或 **设置 > Web 搜索**中的 **Youtube 语言**添加所需语言，使用 `de,fr` 之类的逗号分隔代码（环境变量中不能留空格，只有管理界面的字段会去除空格）。Open WebUI 按顺序尝试各语言，如果缺少 `en` 就将它追加到末尾，并优先使用人工字幕。上传者关闭字幕、视频有年龄限制或视频不可用时，无法附加。
+
+## Web 搜索 {#web-search}
+
+Web 搜索分为两步：搜索引擎返回结果链接，然后 Open WebUI 获取对应网页。先确定哪一步失败。Web 搜索选项位于 **设置 > Web 搜索**。
+
+### 代理后能找到结果，但加载网页失败 {#results-are-found-but-pages-fail-to-load-behind-a-proxy}
+
+搜索引擎（例如 SearXNG）正常响应，但获取网页时出现 `[Errno -3] Temporary failure in name resolution`、`Connection timeout to host` 或 `None of the web search results could be loaded`。
+
+网页加载器忽略了 `http_proxy` 和 `https_proxy` 变量。默认信任代理环境（见 [`WEB_SEARCH_TRUST_ENV`](/reference/env-configuration#web_search_trust_env)）。如果默认安装出现此问题，说明 **设置 > Web 搜索**中的 **信任代理环境**被关闭并保存，且已保存的值优先于变量。打开该选项并保存。
+
+每个结果 URL 在获取前还会在本地解析。如果只有代理能解析域名，日志会显示 `Could not resolve host`。此时还要设置 [`ENABLE_LOCAL_WEB_FETCH=True`](/reference/env-configuration#enable_local_web_fetch)，以允许获取私有网络地址。
+
+### SearXNG 返回 `403 Forbidden` {#searxng-returns-403-forbidden}
+
+日志显示 `403` `Forbidden`（旧版为 `403 Client Error: Forbidden`），因为 SearXNG 未启用 JSON 格式。在 SearXNG 的 `settings.yml` 中将 `json` 添加到格式列表，然后重启 SearXNG：
+
+```yaml
+search:
+  formats:
+    - html
+    - json
+```
+
+完整配置见 [SearXNG 设置](/features/web-search/#searxng)。
+
+### SearXNG 没有返回结果，也未报错 {#searxng-returns-no-results-and-no-error}
+
+SearXNG 查询的上游引擎可能通过验证码或速率限制拦截该实例，导致 SearXNG 返回空列表。Open WebUI 仅读取 `results` 列表，因此看起来像是没搜到结果。使用 **旧版**函数调用时，状态会显示 `No results found from web search`。使用 **原生**或**默认**模式时，`search_web` 工具会返回空列表，模型可能会说没有找到结果。
+
+查看 SearXNG 日志中是否有验证码、超时或拒绝访问记录。在 SearXNG 自带的网页界面中运行同一查询，在 `settings.yml` 中关闭失败的引擎或启用其他引擎，再重启 SearXNG。
+
+### 搜索结果为空或质量不佳 {#search-results-come-back-empty-or-poor}
+
+- **上下文过小**：网页清理后通常仍占用 4,000 到 8,000 个 token。Ollama 在显存低于 24 GiB 的 GPU 上默认使用 4096 个 token。在 **设置 > 模型 > 编辑 > 高级参数**中将上下文长度提高到 16384 或以上。参见[文档和知识库](/troubleshooting/feature-not-working#only-part-of-the-document-is-used)。
+- **机器人检测**：维基百科、受 Cloudflare 保护的网站和大型出版商会过滤 Python `requests`/`aiohttp` 的默认 User-Agent，导致网页内容为空或日志记录 403。请将 [`USER_AGENT`](/reference/env-configuration#user_agent) 设为类似浏览器的字符串，例如 `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36`。该值适用于获取搜索结果、使用 `fetch_url` 工具以及通过 `#` 附加网页，也适用于检查链接是否指向 PDF 等文件。
+- **大量使用 JavaScript 的网站**：将 [`WEB_LOADER_ENGINE`](/reference/env-configuration#web_loader_engine) 设为 `playwright`，或使用 `firecrawl` 或 `tavily` 改善内容提取效果。
+- **结果太少**：[`WEB_SEARCH_RESULT_COUNT`](/reference/env-configuration#web_search_result_count) 控制获取结果的数量。原生模式下，模型调用 `search_web` 时若省略 `count`，则使用该值作为默认值。若指定 `count`，则使用该值作为上限。
+- **本地网络的结果被跳过**：解析到私有地址、环回地址或其他非全局地址的 URL 会被跳过，日志记录 `Blocked non-global address:` 和对应地址。如需搜索内网，请设置 [`ENABLE_LOCAL_WEB_FETCH=True`](/reference/env-configuration#enable_local_web_fetch)。启用后，所有可以聊天的用户都能经由服务器访问内部地址。
+- **`The server answered with a compressed response, which is not accepted.`**：Open WebUI 请求未压缩的内容，并拒绝压缩响应。如果主机总是压缩某个文件，便无法读取该文件，例如上传时附带 `Content-Encoding` 标头的 S3 或 MinIO 对象。请去掉该标头重新上传。
+
+### Web 搜索使提示超出上下文限制 {#web-search-pushes-the-prompt-over-the-context-limit}
+
+在原生模式下，检查聊天是否调用了 `fetch_url`。该工具会返回从网页提取的文本，一次结果可能包含很长的页面。在 **设置 > Web 搜索**中将 **获取 URL 内容长度限制**设为正数，然后在新聊天中重试。该值按字符计数，需给对话、其他工具结果和回答留出空间。限制适用于每条 `fetch_url` 结果。
+
+在旧版模式下，查看 **设置 > Web 搜索**中的 **绕过嵌入和检索**。开启后，网页文本会直接放入提示。关闭它可以只检索相关片段，也可以打开 **绕过网页加载器**以使用搜索摘要。参见 [`BYPASS_WEB_SEARCH_EMBEDDING_AND_RETRIEVAL`](/reference/env-configuration#bypass_web_search_embedding_and_retrieval)。
+
+### 模型始终不调用 `search_web` {#the-model-never-calls-search\_web}
+
+搜索引擎运行正常（例如通过 DDGS 使用 DuckDuckGo），模型和聊天也都开启了 Web 搜索，但模型还是直接回答。原生模式要求模型自行决定调用 `search_web` 并生成有效的工具调用。即使所有设置都正确，较旧、较小或能力较弱的本地模型也可能漏掉调用或输出格式错误的调用。
+
+- **使用工具调用能力较强的模型**：选择前沿模型或较新的大型开放权重模型。参见[工具调用模式](/features/tools#tool-calling-modes-default-vs-native)。
+- **确认函数调用设为原生**。此选项位于 **设置 > 模型 > 编辑 > 高级参数 > 函数调用**。内置 Web 搜索工具属于原生工具。
+- **检查五处设置**：全局 Web 搜索已开启，当前模型的 Web 搜索已开启，模型的内置工具中已开启 Web 搜索类别，聊天的 Web 搜索开关已打开，且用户所属群组具有 `features.web_search` 权限。
+- **切换到旧版**。如果模型反复声称“我无法实时访问”等，请将 **函数调用**设为 **旧版**。聊天开关开启时，Open WebUI 会先用系统模型生成查询并搜索，然后再让模型回答。查询列表为空时，会跳过搜索并显示 `No search query generated`。如果 **设置 > 系统模型**中的 **生成 Web 搜索查询**已关闭，或生成失败，系统会直接搜索你发出的消息。旧版模式已停止支持，且没有内置工具，因此无法使用 `fetch_url` 和其他原生工具。
+- **DDGS**：如果日志显示 DDGS 返回了结果，但模型始终不调用 `search_web`，请切换模型。有关提供商本身的检查方法，参见 [DDGS 一节](/features/web-search/#ddgs)。
+
+### Web 搜索超时 {#web-searches-time-out}
+
+- 设置 [`WEB_SEARCH_CONCURRENT_REQUESTS=1`](/reference/env-configuration#web_search_concurrent_requests)，按顺序执行搜索。Brave 免费套餐建议使用此配置，Brave 客户端收到 429 后已会重试一次。
+- 获取大量网页时，降低 [`WEB_LOADER_CONCURRENT_REQUESTS`](/reference/env-configuration#web_loader_concurrent_requests)（默认值为 `10`）。
+- 确认 Open WebUI 可以访问搜索引擎和结果 URL。
+
+### Playwright 或外部网页加载器失败 {#playwright-and-external-loader-settings}
+
+将 **网页加载引擎**设为 `playwright` 或 `external` 时，**加载器**一节会显示额外字段。
+
+- **Playwright WebSocket URL**（[`PLAYWRIGHT_WS_URL`](/reference/env-configuration#playwright_ws_url)）：Open WebUI 通过此地址连接 Chromium。环境变量 `WEB_LOADER_ENGINE=playwright` 且 `PLAYWRIGHT_WS_URL` 为空时，容器在启动时安装 Chromium。要使用浏览器，请设置该变量并重启，或在该字段中输入 WebSocket URL。
+- 远程 Playwright 服务器返回 **`428 Precondition Required`**，说明客户端与服务器版本不同。将服务器的主版本号和次版本号与所用 Open WebUI 版本内置的客户端对齐。[Playwright Compose 文件](https://github.com/open-webui/open-webui/blob/main/docker-compose.playwright.yaml)固定了匹配的版本。参见 [Playwright 连接要求](https://playwright.dev/python/docs/api/class-browsertype#browser-type-connect)。
+- **Playwright 超时（毫秒）**（[`PLAYWRIGHT_TIMEOUT`](/reference/env-configuration#playwright_timeout)，默认值为 `10000`）适用于每个页面及其加载过程中发起的每项请求。超时的网页会被跳过，日志记录 `Error loading <url>:` 和 Playwright 返回的错误。如果所有网页都加载失败，除非开启 **绕过嵌入和检索**，否则 Web 搜索会报 `[ERROR: None of the web search results could be loaded]`。通过 `#` 附加链接会报 `[ERROR: Could not read content from <url>]`。
+- **外部网页加载器 URL**（[`EXTERNAL_WEB_LOADER_URL`](/reference/env-configuration#external_web_loader_url)）：Open WebUI 发送 `POST` 请求，请求体为 `{"urls": [...]}`，每次最多包含 20 个 URL，并附带 `Authorization: Bearer <External Web Loader API Key>`。服务必须返回一个 JSON 对象数组，每个对象包含 `page_content` 和 `metadata`，其中 `metadata.source` 是文本来源 URL。Web 搜索只保留链接与返回的 `source` 匹配的结果。错误状态或其他响应结构会导致整批结果被跳过，并记录 `Error extracting content from batch <urls>: <error>`。该请求没有超时限制，服务一直不响应会使搜索停滞。
+
+### 更改设置后没有生效 {#a-setting-i-changed-has-no-effect}
+
+Web 搜索变量（`WEB_SEARCH_TRUST_ENV`、`WEB_SEARCH_RESULT_COUNT`、`WEB_SEARCH_CONCURRENT_REQUESTS`、`WEB_LOADER_CONCURRENT_REQUESTS`、`WEB_LOADER_ENGINE` 以及[环境变量参考](/reference/env-configuration#web-search)中的其他变量）只设定初始值。在 **设置 > Web 搜索**中保存后，已保存的值优先。每次搜索时，网页加载器都会读取已保存的代理信任设置、加载器并发数和 SSL 验证设置，因此保存后，下次搜索立即生效，无需重启。
+
+在该选项卡中，**搜索结果数量**旁有搜索引擎的 **并发请求数**字段（`0` 表示无限制）。**加载器**一节有单独的 **并发请求数**，用于获取网页。只有开启 **Web 搜索**时才必须选择 **Web 搜索引擎**，因此无需选择引擎即可保存 **加载器**设置。关闭 **Web 搜索**时，仅搜索使用的选项会隐藏，但已保存的值会保留。
+
+## 音频 {#audio}
+
+先找到符合你情况的症状。服务器范围的音频选项位于 **功能**下的 **设置 > 音频**，包括引擎、模型、语音、API 密钥和**通话模式**。每位用户还可在 **个人**下的 **设置 > 音频**中选择引擎、语言、语音、自动播放和语速。用户设置优先于管理员默认值，模型自带的语音又优先于两者（见[使用哪种语音](/features/voice#voice-priority)），因此要检查两处设置。引擎配置参见[语音转文本引擎](/features/voice/speech-to-text)、[文本转语音引擎](/features/voice/text-to-speech)和[自托管文本转语音](/features/voice/self-hosted-tts)。
+
+### 尚未配置引擎，不知道选哪个 {#nothing-is-set-up-yet-and-i-dont-know-which-engine-to-pick}
+
+先参见[如何选择语音转文本引擎](/features/voice#which-stt-engine)和[如何选择文本转语音引擎](/features/voice#which-tts-engine)。常见搭配如下：
+
+- **OpenAI**：用 [OpenAI 语音转文本](/features/voice/speech-to-text#openai)的 `gpt-transcribe` 转写，用 [OpenAI Realtime](/features/voice/text-to-speech#openai-realtime) 生成语音。OpenAI 将于 2027-01-06 停用 Speech API 模型（`tts-1`、`tts-1-hd`、`gpt-4o-mini-tts`）。
+- **Mistral**：[Voxtral 语音转文本](/features/voice/speech-to-text#mistral)和 [Mistral 文本转语音](/features/voice/text-to-speech#mistral)。
+- **免费自托管**：[Whisper（本地）](/features/voice/speech-to-text#whisper-local)搭配 [openai-edge-tts](/features/voice/self-hosted-tts#openai-edge-tts) 或 [Kokoro-FastAPI](/features/voice/self-hosted-tts#kokoro-fastapi)。
+- **仅在浏览器运行**：用户选择 **Web API** 进行语音转文本，选择 **Kokoro.js（浏览器）**进行文本转语音。管理员引擎设为 **Web API** 时，用户也可保留 **默认**选项。管理员将 **文本转语音引擎**设为 **Web API** 时（默认情况下 [`AUDIO_TTS_ENGINE`](/reference/env-configuration#audio_tts_engine) 为空），服务器完全不生成语音。
+
+### 找不到语音模式按钮或音频设置选项卡 {#the-voice-mode-button-or-the-audio-settings-tab-is-missing}
+
+只有能够通话时，才会显示**语音模式**按钮。以下任一条件需成立：**通话模式**为**实时**、通话已经开始，或管理员的**语音转文本引擎**并非 **Web API** 且用户具有**允许语音转文本**权限。用户还需具有**允许通话**权限。管理员始终通过权限检查。`?call=true` 链接和桌面应用的通话快捷方式均遵循相同的检查。
+
+个人**设置 > 音频**选项卡仅向至少具有**允许语音转文本**、**允许文本转语音**或**允许通话**其中一项权限的用户显示，管理员始终可见。有关这些[聊天权限](/features/authentication-access/rbac/permissions)，请联系管理员。所有个人选项见[你的音频设置](/features/voice#your-audio-settings)。
+
+### `Permission denied when accessing media devices` {#microphone-access-issues}
+
+Chrome、Brave、Edge、Opera、Vivaldi 和 Firefox 等浏览器仅允许 HTTPS 或 `localhost` 使用麦克风。从另一台设备（例如同一网络上的手机）用 IP 地址访问 Open WebUI 时会遇到此问题。
+
+请使用 HTTPS。在 Open WebUI 前部署 Nginx 或 Caddy 等反向代理，并使用 Let's Encrypt 证书。
+
+仅在开发环境中，可让浏览器将指定地址视为安全地址：
+
+- **基于 Chromium 的浏览器**：打开 `chrome://flags/#unsafely-treat-insecure-origin-as-secure`，输入地址（例如 `http://192.168.1.35:3000`），然后重启浏览器。
+- **基于 Firefox 的浏览器**：在 `about:config` 中设置或创建字符串 `dom.securecontext.allowlist`，填写以逗号分隔的地址，例如 `http://127.0.0.1:8080`。
+
+:::warning
+浏览器实验选项会绕过安全检查，可能使设备和数据面临风险。请勿在生产环境中依赖这些选项。
+:::
+
+如果通过 HTTPS 访问时麦克风仍无反应，请在浏览器中检查站点的麦克风权限，并在 Windows 或 macOS 设置中检查浏览器的麦克风权限。也可换用其他浏览器，Chrome 对 Web 音频的支持最好。
+
+### 语音模式无法启动或始终不发送 {#voice-mode}
+
+- **`Permission denied when accessing media devices`**：参见[上文](#microphone-access-issues)。
+- **`Select only one model to call`**：取消选择其他模型。
+- **`Call feature is not supported when using Web STT engine`**：管理员的语音转文本引擎设为 **Web API** 时，有人使用了通话链接或桌面端通话快捷方式。管理员必须在 **设置 > 音频**中选择服务器端引擎。
+- **持续收音但不发送**：语音模式在静音约两秒后发送，因此持续的背景噪声会使录音一直进行。嘈杂时将麦克风静音，或换到更安静的地方。
+- **模型没有发出声音**：参见[回复始终未朗读](#text-to-speech-tts-issues)。
+
+### 实时通话报错 {#realtime-call-errors}
+
+设置方法见[实时语音](/features/voice/realtime-voice)。以下字段位于 **设置 > 音频 > 语音通话**。
+
+- **`Configure the Realtime model, voice, and transcription model`**：**语音模型**、**发音人**或**输入转写模型**为空。
+- **`Configure the Realtime API key`**：通话使用密钥认证，但 **API 密钥**为空。
+- **`Invalid Realtime provider URL`**：**基础 API 端点 URL**（使用 Azure 时为 **Azure OpenAI API 基础 URL**）必须以 `http://` 或 `https://` 开头，且不得包含查询字符串、用户名或密码。
+- **`Realtime provider authentication rejected. Check the credentials and access.`**：提供商返回 401 或 403。密钥有误，或者使用 Microsoft Entra ID 时，服务器的身份没有访问 Azure OpenAI 资源的权限。
+- **`Realtime endpoint not found. Check the API base URL and deployment name.`**：提供商返回 404。基础 URL 路径有误，或不存在同名的 Azure OpenAI 部署。
+- **`Unable to obtain a Microsoft Entra ID token for Realtime calls`**：服务器没有可用于认证的 Azure 凭据。参见[使用 Azure OpenAI](/features/voice/realtime-voice#using-azure-openai)。
+- **`Microsoft Entra ID requires the Azure OpenAI Realtime provider`**：[`AUDIO_REALTIME_AUTH_TYPE`](/reference/env-configuration#audio_realtime_auth_type) 为 `microsoft_entra_id`，而 [`AUDIO_REALTIME_PROVIDER`](/reference/env-configuration#audio_realtime_provider) 为 `openai`。
+- **`Unsupported Realtime provider or authentication method`**：上述两个变量之一使用了未列出的值。值须使用小写。
+- 启动后立即显示 **`Voice connection failed`**：浏览器无法建立通话连接。最常见的原因是反向代理丢弃了 `/api/` 上的 WebSocket 升级请求（参见[提供商必须支持的功能](/features/voice/realtime-voice#requirements-and-providers)），也可能是提供商无法访问或因其他错误拒绝了连接。
+- **`Voice connection timed out`**：提供商未及时响应，例如服务器无法访问该提供商。
+- **`Provider rejected voice configuration. Check model, voice, and transcription model.`**：密钥有效，但提供商拒绝了**语音模型**、**发音人**或**输入转写模型**。
+- **`Select one chat model or agent.`** 或 **`Bridge requires a server-configured chat model`**：请选择此服务器提供的单个模型或智能体。
+- **`Call permission denied`** 或 **`Chat model access denied`**：用户没有**允许通话**权限或无权访问该模型。
+- **`Call session expired. Start a new call.`**：通话达到一小时上限。
+- **`A voice segment could not be transcribed. Please try again.`**：有一段语音无法转写。通话仍在进行，请再说一次。失败的片段会从语音模型的对话中移除。
+- **`This browser cannot use 24 kHz AudioWorklet audio. Use Standard call mode.`**：换用支持 AudioWorklet 的浏览器，或请管理员切换到标准模式。
+
+### 回复始终未朗读 {#text-to-speech-tts-issues}
+
+点击播放后一直加载或没有声音。请确认已在 **设置 > 音频**中设置引擎，所选发音人在该引擎中存在，且 Open WebUI 容器可以访问外部服务的基础 API 端点 URL。然后检查容器日志（`docker logs open-webui -f`）和浏览器控制台（F12，**控制台**）。下文列出了具体错误。
+
+在 Docker 内部，`localhost` 指向容器自身。请使用 `host.docker.internal`（Docker Desktop）、同一网络中的容器名（例如 `http://openai-edge-tts:5050/v1`）或宿主机 IP。直接测试该服务：
+
+```bash
+curl -X POST http://localhost:5050/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer your_api_key_here" \
+  -d '{"input": "Hello, this is a test.", "voice": "alloy"}' \
+  --output test.mp3
+```
+
+外部 TTS 服务通常比本地 Transformers TTS 更可靠。以下以 `openai-edge-tts` 为例：
+
+```yaml
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    environment:
+      - AUDIO_TTS_ENGINE=openai
+      - AUDIO_TTS_OPENAI_API_KEY=your-api-key-here
+      - AUDIO_TTS_OPENAI_API_BASE_URL=http://openai-edge-tts:5050/v1
+    depends_on:
+      - openai-edge-tts
+
+  openai-edge-tts:
+    image: travisvn/openai-edge-tts:latest
+    ports:
+      - "5050:5050"
+    environment:
+      - API_KEY=your-api-key-here
+    restart: unless-stopped
+```
+
+### `RuntimeError: Dataset scripts are no longer supported, but found cmu-arctic-xvectors.py` {#1-hugging-face-dataset-library-conflict-local-transformers-tts}
+
+使用本地 Transformers TTS（`AUDIO_TTS_ENGINE=transformers`）时，TTS 一直加载。`transformers` 间接安装 `datasets` 库，未固定版本。较新版移除了语音说话人嵌入使用的数据集加载脚本。请将 `datasets` 固定在 3.6.0。
+
+临时生效，直到下次重启容器：
+
+```bash
+docker exec open-webui bash -lc "pip install datasets==3.6.0" && docker restart open-webui
+```
+
+如需永久生效，请构建并运行派生镜像：
+
+```dockerfile
+FROM ghcr.io/open-webui/open-webui:main
+RUN pip install datasets==3.6.0
+```
+
+使用 `docker exec open-webui bash -lc "pip show datasets"` 检查。也可切换到 [openai-edge-tts](/features/voice/self-hosted-tts#openai-edge-tts) 或 [Kokoro-FastAPI](/features/voice/self-hosted-tts#kokoro-fastapi) 以避免冲突。
+
+### Kokoro.js（浏览器）卡在 `Loading Kokoro.js...` {#kokorojs-browser-stuck-on-loading-kokorojs}
+
+下载进度达到 100%，但没有显示发音人列表。只要浏览器报告存在 WebGPU 适配器，Open WebUI 就会通过 WebGPU 运行 Kokoro.js。如果失败，它不会切换到 WebAssembly 重试，错误仅显示在浏览器控制台。请在同一节选择另一种 **Kokoro.js Dtype**（每次更改都会重新加载模型）、换用其他浏览器，或在浏览器中关闭 WebGPU，使 Kokoro.js 通过 WebAssembly 加载。
+
+### SpeechT5 的发音人始终不变 {#the-speecht5-voice-never-changes}
+
+如果配置值并非说话人嵌入文件名，本地 Transformers TTS 会使用默认发音人，因此 `bdl` 和 `slt` 等短名称听起来一样。将**文本转语音引擎**设为 **Transformers（本地）**，从 [CMU ARCTIC 说话人嵌入数据集](https://huggingface.co/datasets/Matthijs/cmu-arctic-xvectors)的 `filename` 列复制完整值，例如 `cmu_us_awb_arctic-wav-arctic_a0001`，填入 **TTS 模型**并保存。如需听到服务器所选的发音人，请将个人的**文本转语音引擎**保留为**默认**。
+
+### ElevenLabs 返回 `Invalid voice id` {#elevenlabs-returns-invalid-voice-id}
+
+**TTS 发音人**为空，或不属于你的 ElevenLabs 账户。在 **设置 > 音频**中保存 API 密钥，然后从列表选择发音人。设置方法见 [ElevenLabs](/features/voice/text-to-speech#elevenlabs)。
+
+### `Requested int8 compute type, but the target device or backend do not support efficient int8 computation` {#whisper-stt-not-working--compute-type-error}
+
+界面显示 `Error transcribing chunk: ...`，并出现旋转的加载指示或红色错误提示。所有镜像（包括 `:cuda`）的 [`WHISPER_COMPUTE_TYPE`](/reference/env-configuration#whisper_compute_type) 默认为 `int8`，较旧的 NVIDIA GPU（Maxwell、Pascal）不支持该类型。使用 GPU 时，请按下表设置：
+
+```yaml
+environment:
+  - WHISPER_COMPUTE_TYPE=float16
+```
+
+| 计算类型 | 适用场景 | 备注 |
+|--------------|----------|-------|
+| `int8` | CPU（默认） | 最快，但在旧 GPU 上会失败 |
+| `float16` | CUDA GPU（推荐） | 在 GPU 上的平衡最佳 |
+| `int8_float16` | GPU，混合精度 | int8 权重，float16 计算 |
+| `float32` | 任意硬件 | 最慢 |
+
+如果 GPU 太旧，请从 `ghcr.io/open-webui/open-webui:cuda` 切换到 `ghcr.io/open-webui/open-webui:main`。小型 Whisper 模型在 CPU 上运行良好。CUDA 镜像主要加速嵌入、重排序和 Whisper。
+
+### `open() got an unexpected keyword argument 'metadata_errors'` {#open-got-an-unexpected-keyword-argument-metadata\_errors}
+
+通过 pip 安装时，如果所有本地转写都失败，原因是 PyAV（`av`）为第 19 版或更高版本，本地 Whisper 无法使用这些版本。Open WebUI 将 `av` 固定在 14.0.1，Docker 镜像已包含该版本。请在 Open WebUI 的 Python 环境中运行 `pip install av==14.0.1`，然后重启。
+
+### `Couldn't find ffmpeg or avconv - defaulting to ffmpeg, but may not work` {#ffmpeg-missing-on-a-pip-install}
+
+语音转文本，以及 OpenAI 兼容引擎返回的非 MP3 文本转语音音频，需要 ffmpeg 转换、压缩和分割。Docker 镜像已包含 ffmpeg，其他安装方式需自行安装。使用软件包管理器安装 ffmpeg，确认 Open WebUI 进程的 `PATH` 中能找到 `ffmpeg`，然后重启。也可设置 [`BYPASS_PYDUB_PREPROCESSING=True`](/reference/env-configuration#bypass_pydub_preprocessing)，将原始音频直接发送给引擎。
+
+### 转写错误以 `Error transcribing chunk: External:` 开头，并提及 `response_format` {#openai-compatible-stt-fails-behind-a-proxy}
+
+使用 **OpenAI** 语音转文本引擎时，Open WebUI 向 `<API Base URL>/audio/transcriptions` 发送 POST 请求，且始终不发送 `response_format`：
+
+- **多部分上传**（默认**请求格式**）：`model`（**STT 模型**）、已设置时的 `language`，以及 `file` 字段。
+- **JSON Base64**：`model`、已设置时的 `language`，以及包含 Base64 音频及其 `format` 的 `input_audio`。
+
+系统只读取 JSON 响应中的 `text`。`response_format` 由 LiteLLM 等中间代理添加。请将代理配置为请求 `json`（使用 LiteLLM 时，在模型的 `litellm_params` 中设置 `response_format: json`），或将**基础 API 端点 URL**直接指向转写服务器。
+
+OpenAI 兼容的语音转文本和文本转语音各有自己的基础 URL 和密钥，可在 **设置 > 音频**中配置。**连接**下配置的提供商仅用于聊天。请填写 Open WebUI 追加后缀（`/audio/transcriptions` 或 `/audio/speech`）前的基础 URL，例如 `https://provider.example/v1`，并确认服务器支持完整端点。仅支持聊天中的音频功能还不够。
+
+### 语音转写不准确 {#speech-to-text-stt-issues}
+
+- 将 [`WHISPER_LANGUAGE`](/reference/env-configuration#whisper_language) 设为 `en` 等 ISO 639-1 语言代码（留空表示自动检测）。
+- 使用更大的 [`WHISPER_MODEL`](/reference/env-configuration#whisper_model) 模型（`tiny`、`base`（默认）、`small`、`medium`、`large`），以牺牲速度来提升准确率。
+- 检查麦克风权限（参见[上文](#microphone-access-issues)）。
+- 试用浏览器的语音识别功能。在个人**设置 > 音频**中将**语音转文本引擎**设为 **Web API**。
+
+### 音频引擎返回 `SSLCertVerificationError` 或 `certificate verify failed` {#sslcertverificationerror-or-certificate-verify-failed-from-the-audio-engine}
+
+STT 或 TTS 引擎使用了自签名证书或内部 CA。请将 CA 安装到容器的信任库。也可设置 [`AIOHTTP_CLIENT_SESSION_SSL=False`](/reference/env-configuration#aiohttp_client_session_ssl)，这会对 STT 和 TTS 请求关闭证书验证，使这些连接失去防拦截保护。
+
+完整的音频变量列表见[环境变量参考](/reference/env-configuration#audio)。如果以上方法都无效，请搜索 GitHub Issues 和 Discussions，然后提交 Issue，注明 Open WebUI 版本、镜像、完整日志、详细的复现步骤、操作系统及 GPU。
+
+## 图像生成 {#image-generation}
+
+图像连接位于 **设置 > 图像和视频**。每种引擎对应一种连接类型。参见[图像生成与编辑](/features/images#set-up-a-connection)。也可通过 `ENABLE_IMAGE_GENERATION` 和 `ENABLE_IMAGE_EDIT` 配置开关（参见[环境变量参考](/reference/env-configuration)）。
+
+### 请求生成图像时没有生成图像 {#general-issues}
+
+依次检查以下条件：
+
+1. **设置 > 图像和视频**中已开启**图像生成**。
+2. 消息输入框的 **+** 菜单中已开启**图像**开关。
+3. **工作区 > 模型 > 编辑**中的模型已启用**图像生成**功能，且你的角色有**图像生成**权限。
+4. 连接的 **URL** 和密钥正确。打开该连接，点击 URL 旁的验证图标。
+5. 连接已启用，已开启**生成**，且其**访问控制**包含当前用户。非管理员只有在连接的访问列表中时，才能看到该连接的模型。
+6. 所选模型已在后端加载。查看 ComfyUI 或 AUTOMATIC1111 控制台是否有相关活动。
+
+### `[ERROR: azure-openai error: Unknown parameter: 'response_format'.]` {#error-azure-openai-error-unknown-parameter-response\_format}
+
+使用 Azure OpenAI API 版本 `2025-04-01-preview` 或更高版本。
+
+### 图像连接无法保存 {#a-connection-refuses-to-save}
+
+- `URL is required`：填写 **URL** 后重新保存。
+- `Invalid JSON format for Parameters` 或 `Headers must be a valid JSON object`：修正或清空**附加参数**或**请求头**。
+
+### 未列出图像连接 {#image-connections-are-not-listed}
+
+如果 **设置 > 图像和视频**只显示**图像生成**和**图像编辑**两个开关，请打开其中一个。打开任一开关都会显示**管理图像连接**。开启**图像生成**时还会显示**默认生成模型**，开启**图像编辑**时还会显示**默认编辑模型**。
+
+### 只提供了一个图像模型，或使用的模型不正确 {#only-one-image-model-is-offered-or-the-wrong-one-is-used}
+
+**模型 ID** 为空时，连接会提供 OpenAI 兼容服务器标记为图像模型的所有模型（LiteLLM 支持此标记）。其他情况下只提供一个默认模型：OpenAI 使用 `gpt-image-2`，AUTOMATIC1111 使用已加载的检查点，ComfyUI 使用工作流中的模型，Gemini 使用 `imagen-3.0-generate-002`。添加你希望提供的模型 ID。聊天中未选择模型时，使用**默认生成模型**和**默认编辑模型**。用户可从 **+** 菜单的**图像**项选择模型。
+
+### 图像位置显示 "Image unavailable" {#image-unavailable-appears-in-place-of-a-picture}
+
+显示带照片图标的虚线小框，表示浏览器无法从消息中保存的地址加载图片。聊天中的上传图像和生成图像都可能遇到此问题。通常是文件已不存在，例如已在 **设置 > 数据控制 > 管理文件**中删除，或随数据目录一并清除。文件无法恢复，因此占位符会保留。只有成功加载的图像才能打开全屏预览。如果消息随后改为指向其他地址，浏览器会重新加载图像。
+
+如果运行了多个副本，且占位符时隐时现，请检查各副本是否共享 `/app/backend/data`。参见[多个副本](/troubleshooting/broken-page-or-replies#several-replicas)。
+
+### 只有一张输入图像送达 OpenAI 兼容的编辑模型 {#only-one-input-image-reaches-an-openai-compatible-edit-model}
+
+Open WebUI 以多部分表单的形式向 `/images/edits` 发送图像列表，每个文件各占一个 `image[]` 部分。如果以字符串传入单张图像，则使用 `image` 字段。请配置提供商或代理的多部分表单解析器，使其收集所有 `image[]` 值。用两张小图进行测试，检查字段名称和部分数量。手动提交多个同名 `image` 字段测试的是另一种请求结构。
+
+### `Invalid JSON format for ComfyUI Workflow.` {#invalid-json-format-for-comfyui-workflow}
+
+Open WebUI 要求工作流采用 **API 格式**。在 ComfyUI 中打开**设置**（齿轮图标），开启 **Enable Dev mode Options**，再选择 **Save (API Format)**。普通的 **Save** 按钮和 JSON 导出均不适用。
+
+### ComfyUI 生成或编辑报错 {#comfyui-generation-or-editing-shows-an-error}
+
+服务器日志会以 `ComfyUI <node type> failed: <message>` 标明失败的节点。在工作流中修复该节点。
+
+### ComfyUI 文生图正常，但编辑失败 {#comfyui-editing-fails-while-text-to-image-works}
+
+编辑工作流需要一个接收输入图像的节点，通常为 `LoadImage`。请确认连接已上传**编辑工作流**，已映射**图像**和**提示词**节点，并在**功能**下开启了**编辑**。
+
+### 位于私有地址的 ComfyUI 在运行工作流后失败 {#comfyui-on-a-private-address-fails-after-the-workflow-runs}
+
+ComfyUI 使用 `10.x`、`192.168.x`、`172.16-31.x` 或 `localhost` 时，Open WebUI 的 SSRF 防护只信任与连接 **URL** 的源完全一致的图像 URL（协议、主机和端口都需匹配）。请将 **URL** 设为 ComfyUI 提供图像的确切源。其他主机或端口返回的图像仍要经过验证，可能被拦截。
+
+### AUTOMATIC1111 拒绝连接或返回 `Api Not Found` {#automatic1111-returns-connection-refused-or-api-not-found}
+
+使用 `--api` 标志启动 AUTOMATIC1111。
+
+如果 Open WebUI 在 Docker 中运行，AUTOMATIC1111 在宿主机运行，`localhost` 会指向容器。请将连接的 **URL** 设为 `http://host.docker.internal:7860`，并确认 `host.docker.internal` 可解析（向 `docker run` 添加 `--add-host=host.docker.internal:host-gateway`）。
+
+## 推理模型 {#reasoning-models}
+
+有关如何显示和回传推理过程，参见[推理与思考模型](/features/models/reasoning-models)。
+
+### 思考过程出现在回答正文中 {#the-thinking-shows-up-in-the-answer}
+
+整条回复（含 `<think>...</think>` 块）都作为回答显示，没有可折叠的思考部分：
+
+```text
+<think>
+Okay, the user wants a code snippet for a sticky header using CSS and JavaScript.
+Let me think about how to approach this.
+...
+I think that's a solid approach. Let me write the code now.
+</think>
+
+Here's a complete code snippet that demonstrates a sticky header using CSS and JavaScript...
+```
+
+1. **检查标签。** 不在[内置列表](/features/models/reasoning-models#reasoning-tags)中的标签会作为纯文本处理。在 **模型控件 > 控制 > 高级参数**或模型的**高级参数**中，将**推理标签**设为**自定义**，并填写模型的开始和结束标签。确保**推理标签**未设为**禁用**。
+2. **开启流式输出。** 关闭流式输出时，只有在完整文本中找到标签，才会分离思考过程。在 **模型控件 > 控制 > 高级参数**中确认**流式聊天响应**没有关闭（默认开启）。
+3. **检查模型的输出。** 通过 Ollama CLI 运行模型，检查是否有 `<think>` 标签：
+
+   ```bash
+   ollama run your-model:tag "Explain step by step: What is 15 + 27?"
+   ```
+
+   如果没有标签，模型可能需要特定的系统提示词才会思考。请查阅该模型的文档，确认它使用的标签及开启思考的方法。
+4. **更新 Open WebUI。** 推理支持仍在持续改进：
+
+   ```bash
+   docker pull ghcr.io/open-webui/open-webui:main
+   ```
+
+### Ollama 的思考过程出现在回答正文中 {#the-thinking-shows-up-in-the-answer-on-ollama}
+
+开启 `think` 参数后，Ollama 会自行分离思考过程和回答，Open WebUI 无需服务器端配置即可分别显示。部分指南提到的 `--reasoning-parser` 标志属于 vLLM。
+
+1. 运行 `ollama --version` 检查版本。思考功能需要 v0.9.0 或更高版本。
+2. 在 **模型控件 > 控制 > 高级参数**（或模型的**高级参数**）中，将 **think (Ollama)** 设为 `true`。GPT-OSS 等只接受级别的模型可设为 `low`、`medium` 或 `high`。未设置值时由 Ollama 决定，支持的模型会开启思考。
+3. 确认 Ollama 分离了思考过程。支持此功能的模型会分别输出思考过程和回答：
+
+   ```bash
+   ollama run your-model:tag --think "Explain step by step: What is 15 + 27?"
+   ```
+
+   如果 Ollama 提示模型不支持思考，Open WebUI 只能识别模型写入文本的标签。
+4. 在新聊天中提出一道需要推理的问题，例如数学题。思考过程应显示在回答上方的可折叠区域中。
+
+### 模型在调用工具后忘记了自己的推理过程 {#the-model-forgets-its-reasoning-after-a-tool-call}
+
+推理过程的传入格式未被 Open WebUI 捕获（`reasoning_content`、`reasoning` 或 `thinking` 字段，或可检测的文本标签），或者连接没有回传它。请确认模型会输出其中一种格式，且未禁用标签检测。然后参照[如何回传推理过程](/features/models/reasoning-models#how-reasoning-is-sent-back)检查连接的**提供商**设置。**提供商**设为**默认**时，Chat Completions 连接不会收到回传的推理过程。
+
+### ``The `reasoning_content` in the thinking mode must be passed back to the API.`` {#the-reasoning\_content-in-the-thinking-mode-must-be-passed-back-to-the-api}
+
+DeepSeek 模型在思考模式下发生错误，有时在聊天的第一条消息中就出错。DeepSeek 要求回传先前的推理过程，而 Open WebUI 在**提供商**设为**默认**时会省略它。可用技能、附加知识和检索出的记忆都以历史记录中的工具调用传给模型。因此，聊天中只要使用过任一内容，即使你没有主动调用工具，历史记录也包含工具调用轮次。
+
+1. 在 **设置 > 连接**中编辑 DeepSeek 连接，打开**高级**，将**提供商**设为 **llama.cpp**。Open WebUI 随后会将已保存的推理过程作为 `reasoning_content` 回传。对没有推理过程的工具调用轮次，则回传空的 `reasoning_content`。
+2. 如果错误仍然存在，例如经由其他服务时，请在模型的**高级参数**中将**推理强度**设为 `none`。Open WebUI 会以 `reasoning_effort: "none"` 转发。
+
+如果连接的 **API 类型**设为 **Responses**，同一要求会显示为 ``The `reasoning_text` in the thinking mode must be passed back to the API.``。将 **API 类型**切换为 **Chat Completions** 并将**提供商**设为 **llama.cpp**，或将**推理强度**设为 `none`。
+
+### `Your request contains encrypted reasoning or compaction content that was produced under a different model.` {#your-request-contains-encrypted-reasoning-or-compaction-content-that-was-produced-under-a-different-model}
+
+经由 OpenRouter 或其他会返回 `reasoning_details` 的服务时，无论**提供商**如何设置，Open WebUI 都会在后续轮次回传这些详情。它通过 Open WebUI 模型 ID 区分模型，并从其他模型生成的回复中移除这些详情。如果某个模型 ID 现在指向不同的上游模型（例如工作区模型更改了基础模型），仍会收到之前的详情。请开始新聊天，或继续使用生成先前回复的上游模型。
+
+### ``Expected `thinking` or `redacted_thinking`, but found `text`.`` {#expected-thinking-or-redacted\_thinking-but-found-text}
+
+开启扩展思考后，Claude 模型在调用工具时失败：
+
+```
+Expected `thinking` or `redacted_thinking`, but found `text`. When `thinking` is enabled,
+a final `assistant` message must start with a thinking block.
+```
+
+Open WebUI 遵循 OpenAI Chat Completions 标准。该标准没有 `{"type": "thinking"}` 或 `{"type": "redacted_thinking"}` 内容块，因此 系统不会回传 Anthropic 格式的思考块。此问题只发生在通过 Anthropic API 同时使用扩展思考和工具调用时，两者单独使用均正常。参见[有关协议支持的常见问题](/faq#q-why-doesnt-open-webui-natively-support-provider-xs-proprietary-api)。
+
+可使用 [Pipe 函数](/reference/plugins/functions#pipe)，将 Open WebUI 的文本式思考过程转换为 Anthropic 的结构化内容块。也可在需要工具调用时关闭扩展思考。
+
+## 代码执行 {#code-execution}
+
+除非管理员切换到 Jupyter，否则代码会通过 Pyodide 在浏览器中运行。设置方法见[代码执行](/features/chat/code-execution)。
+
+### Microsoft Edge：Pyodide 因 `STATUS_ACCESS_VIOLATION` 崩溃 {#edge-pyodide-crash}
+
+Edge 的**增强 Web 安全性**设置（`edge://settings/privacy/security`）与 WebAssembly 运行时不兼容，因此 Pyodide 官方控制台也会发生相同的崩溃。请关闭该设置，或换用 Chrome 或 Firefox。如需完全避开浏览器运行时，请改用 Jupyter 执行代码。为**运行**按钮设置 [`CODE_EXECUTION_ENGINE=jupyter`](/reference/env-configuration#code_execution_engine)，为代码解释器设置 [`CODE_INTERPRETER_ENGINE=jupyter`](/reference/env-configuration#code_interpreter_engine)。

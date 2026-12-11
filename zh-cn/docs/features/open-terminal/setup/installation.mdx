@@ -14,7 +14,7 @@ import TabItem from '@theme/TabItem';
 | :--- | :--- |
 | **Docker** | 在隔离容器中运行，与宿主系统完全分离。 |
 | **裸机** | AI 直接在你的机器上工作——使用真实的文件、工具和环境。 |
-| **Docker Compose** | 你已在使用 Docker Compose 运行 Open WebUI，并希望将 Open Terminal 添加进去。 |
+| **Docker Compose** | 你已在运行 Open WebUI，使用的是 Docker Compose，并希望添加 Open Terminal。 |
 
 在下方选择你的方式，然后按步骤操作。
 
@@ -40,7 +40,7 @@ docker run -d \
 {/* TODO: Screenshot: Terminal showing the docker run command with Docker pulling the image. */}
 
 <details>
-<summary><b>参数说明</b></summary>
+<summary><b>Command breakdown</b></summary>
 
 | 参数 | 用途 |
 | :--- | :--- |
@@ -92,16 +92,14 @@ pip install open-terminal
 open-terminal run --host 0.0.0.0 --port 8000 --api-key your-secret-key
 ```
 
-Open Terminal 启动时会打印它的地址和密钥：
+Open Terminal 启动时会输出自身地址。如果系统生成了密钥，也会输出该密钥。
 
 ```
   Local:    http://localhost:8000
   Network:  http://<this-machine-ip>:8000
-
-  API Key:  <your key appears here>
 ```
 
-当 Open WebUI 与终端运行在同一台机器上时使用 **Local** 地址；当从其他任何地方访问终端时使用 **Network** 地址。
+**本地**地址适用于 Open WebUI 在同一台机器上运行的情况。从其他位置连接终端时，使用**网络**地址。
 
 ### 2. 工作目录 {#2-working-directory}
 
@@ -126,7 +124,7 @@ open-terminal run --cwd /path/to/your/project
   </TabItem>
   <TabItem value="compose" label="Docker Compose">
 
-在你现有的 `docker-compose.yml` 中添加 Open Terminal 服务：
+将 Open Terminal 作为服务添加到现有的 `docker-compose.yml`：
 
 ### 1. 更新 Compose 文件 {#1-update-your-compose-file}
 
@@ -166,7 +164,7 @@ docker compose up -d
  Container myproject-open-webui-1     Started
 ```
 
-继续之前，先用 `docker compose ps` 检查两个服务是否都处于健康状态。
+继续之前，使用 `docker compose ps` 检查两个服务是否都在运行。
 
 :::tip 连接 URL
 当两个服务共享同一个 Docker Compose 网络时，使用服务名称作为主机：

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 0
 slug: /
-title: 🏡 首页
+title: "🏡 首页"
 hide_title: true
 ---
 
@@ -14,7 +14,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 # Open WebUI {#open-webui}
 
-Open WebUI 是 **AI 的工作空间**，一个易用、**[可扩展](/features/extensibility/plugin/)**、**[功能丰富](/features/)**且可**[完全离线运行](https://openwebui.com/sovereign-ai)**的自托管 AI 平台。它支持 **Ollama**、**OpenAI 兼容 API** 和 **[Agent Client Protocol（ACP）](/features/open-terminal/agents)**，为本地及云端模型和智能体提供强大且不绑定提供商的界面。
+Open WebUI 是 **AI 的工作空间**，一个易用、**[可扩展](/features/tools)**、**[功能丰富](/features/)**且可**[完全离线运行](https://openwebui.com/sovereign-ai)**的自托管 AI 平台。它支持 **Ollama**、**OpenAI 兼容 API** 和 **[Agent Client Protocol（ACP）](/features/open-terminal/agents)**，为本地及云端模型和智能体提供强大且不绑定提供商的界面。
 
 <ThemedImage
   alt="Open WebUI：一个由积木组成的立方体，其中一个角块被取了出来"
@@ -25,8 +25,9 @@ Open WebUI 是 **AI 的工作空间**，一个易用、**[可扩展](/features/e
   style={{ width: '100%', margin: '0.25rem 0 1.75rem' }}
 />
 
-![GitHub stars](https://img.shields.io/github/stars/open-webui/open-webui?style=social)
-![GitHub forks](https://img.shields.io/github/forks/open-webui/open-webui?style=social)
+![GitHub 星标](https://img.shields.io/github/stars/open-webui/open-webui?style=social)
+![GitHub 派生](https://img.shields.io/github/forks/open-webui/open-webui?style=social)
+
 
 ---
 
@@ -50,7 +51,7 @@ open-webui serve
   <TabItem value="docker" label="Docker">
 
 :::tip 选对镜像
-使用 `:main` 以获得内置的嵌入、文档提取和语音识别。若追求**精简、内存高效、可扩展**的部署，请选择 `:slim`：**下载体积 197 MB**（小 88%），在我们的[测试](/getting-started/quick-start#slim-memory-usage)中**空闲时仅占约 300 MiB 内存**。你将获得完全相同的聊天体验，**开销极小**、**占用极低**，嵌入、文档提取和语音则交由外部服务处理。[为什么选择 slim？](/getting-started/quick-start#what-slim-leaves-out)
+`:main` 提供内置的嵌入、文档提取和语音识别。改用 `:slim` 可实现**精简、节省内存且便于扩展**的部署。其**下载体积为 197 MB**（小 88%），**空闲时约占 300 MiB 内存**，见我们的[测试](/getting-started/quick-start#slim-memory-usage)。聊天体验保持一致，**运行开销低**，**资源占用小**，嵌入、文档提取和语音则交给外部服务。[为什么选择 slim？](/getting-started/quick-start#what-slim-leaves-out)
 :::
 
 ```bash
@@ -86,11 +87,11 @@ docker run -d -p 3000:8080 --add-host=host.docker.internal:host-gateway -v open-
 </video>
 
 <p style={{ fontSize: '0.85rem', opacity: 0.7, margin: '0 0 1rem' }}>
-  演示由 <a href="/features/open-terminal">Open Terminal</a> 和<a href="/features/extensibility/community">社区贡献的插件</a>提供支持。
+  演示使用了 <a href="/features/open-terminal">Open Terminal</a> 和我们<a href="/ecosystem/community/plugins">发布的部分插件</a>。
 </p>
 
 :::tip 已经跑起来了？接着看这里
-已经安装好 Open WebUI，但不知道下一步该做什么？[**Open WebUI 新用户必读**](/getting-started/essentials) 涵盖插件、工具调用、任务模型、上下文管理、RAG、网络搜索和 Open Terminal。
+已安装 Open WebUI，却不知道从何入手？[**Open WebUI 入门要点**](/getting-started/essentials)涵盖新用户需要了解的内容，包括插件与工具调用、系统模型、上下文管理、RAG、Web 搜索和 Open Terminal。
 :::
 
 ---
@@ -99,7 +100,7 @@ docker run -d -p 3000:8080 --add-host=host.docker.internal:host-gateway -v open-
 
 - [**快速开始**](/getting-started/quick-start) — Docker、Python、Kubernetes 和桌面端安装方式
 - [**连接提供商**](/getting-started/quick-start/connect-a-provider) — Ollama、OpenAI、Anthropic、vLLM 等
-- [**Open WebUI 新用户必读**](/getting-started/essentials) — 首次安装后从这里开始。涵盖插件、工具调用、任务模型、上下文管理、RAG、网络搜索和 Open Terminal。
+- [**Open WebUI 入门要点**](/getting-started/essentials)：首次安装完成后从这里开始。
 - [**连接智能体**](/getting-started/quick-start/connect-an-agent)：Claude Code、Codex、Hermes Agent、OpenClaw 及其他自主 AI 智能体
 - [**更新**](/getting-started/updating) — 让你的实例保持最新
 - [**开发分支**](/getting-started/quick-start#using-the-dev-branch) — 在稳定版发布前帮助测试最新变更
@@ -117,9 +118,9 @@ docker run -d -p 3000:8080 --add-host=host.docker.internal:host-gateway -v open-
 
 ---
 
-## 用 Open Terminal 实现代理式执行 {#agentic-execution-with-open-terminal}
+## 用 Open Terminal 让智能体执行任务 {#agentic-execution-with-open-terminal}
 
-[**Open Terminal**](/features/open-terminal) 让代理获得真正的终端和文件系统，因此它能真正完成多步工作，而不只是描述这些工作：分析数据、运行脚本、修复自己的错误，并把它生成的文件交给你——全部在聊天内完成。对话旁边的[文件浏览器](/features/open-terminal/file-browser)会展示它创建的一切。
+[**Open Terminal**](/features/open-terminal)为智能体提供可用的终端和文件系统，让它自主处理多步骤任务。智能体可以在聊天中分析数据、运行脚本、自行修复错误，并交付生成的文件。对话旁的[文件浏览器](/features/open-terminal/file-browser)会显示它生成的所有文件。
 
 对于团队，[**Terminals**](/features/open-terminal/terminals) 是其上的企业层，为每位用户提供隔离的环境，并配有资源限制和自动生命周期管理。
 
@@ -127,10 +128,9 @@ docker run -d -p 3000:8080 --add-host=host.docker.internal:host-gateway -v open-
 
 ## 其他 Open WebUI 项目 {#also-by-open-webui}
 
-- [**open-terminal**](https://github.com/open-webui/open-terminal) — 把 Open WebUI 变成完整的代理框架，配上真实的行动运行时：沙箱化的文件、shell、代码执行、预览和产物。
+- [**open-terminal**](https://github.com/open-webui/open-terminal) — 为 Open WebUI 提供完整的智能体运行环境，支持沙箱内的文件操作、shell、代码执行、预览和生成文件。
 - [**oikb**](https://github.com/open-webui/oikb) — 让你的 Open WebUI 知识库保持同步。可监控本地文件夹、GitHub 仓库、S3 存储桶、Confluence 以及其他 40+ 种数据源。
 - [**mcpo**](https://github.com/open-webui/mcpo) — MCP 转 OpenAPI 代理。在 Open WebUI（或任何 OpenAPI 客户端）中使用任意 MCP 工具服务器，无需自写胶水代码。
-
 
 ---
 
@@ -182,13 +182,13 @@ docker run -d -p 3000:8080 --add-host=host.docker.internal:host-gateway -v open-
 
 ---
 
-## 面向 LLM 与编码代理 {#for-llms-and-coding-agents}
+## 面向 LLM 与编码智能体 {#for-llms-and-coding-agents}
 
 本文档的机器可读入口点：
 
 - [llms.txt](/llms.txt)：每篇文档页面的精选索引，附简短描述。
 - [llms-full.txt](/llms-full.txt)：所有文档页面合并为单个 Markdown 文件。
-- [agents.txt](/agents.txt)：供使用本文档的代理参考的简洁说明。
+- [agents.txt](/agents.txt)：供使用本文档的智能体参考的简明说明。
 - [api/search?q=YOUR_QUERY](https://docs.openwebui.com/api/search?q=YOUR_QUERY)：确定性文档搜索。
 
 所有文件在每次部署时都会重新生成。

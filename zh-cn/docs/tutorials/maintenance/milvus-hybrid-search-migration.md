@@ -3,7 +3,7 @@ sidebar_position: 320
 title: "Milvus 原生混合检索迁移"
 ---
 
-Open WebUI 在 Milvus 2.5 及更高版本上使用原生混合搜索。旧版本 Milvus 中的数据会在首次启动时迁移一次。不会重新做嵌入：Open WebUI 把每个集合连同其已有的向量和文本复制到一个新集合中，再由 Milvus 根据存储的文本构建关键词索引。视数据量大小，这一步可能耗时数分钟到数小时。
+Open WebUI 在 Milvus 2.5 及更高版本中使用原生混合搜索。旧版本的 Milvus 数据会在首次启动时进行一次迁移，无需重新嵌入。Open WebUI 将各集合及其现有向量和文本复制到新集合中，Milvus 根据已有文本建立关键词索引。所需时间取决于数据规模，可能是几分钟到几小时。
 
 :::danger 请先备份
 升级前请备份你的 Milvus 数据，并确保 Milvus 有足够的可用磁盘空间容纳完整的一份副本。完整检查清单参见[环境变量参考中的 Milvus 警告](/reference/env-configuration#milvus)。
@@ -12,12 +12,12 @@ Open WebUI 在 Milvus 2.5 及更高版本上使用原生混合搜索。旧版本
 ## 预期会发生什么 {#what-to-expect}
 
 - 迁移在 [`ENABLE_DB_MIGRATIONS`](/reference/env-configuration#enable_db_migrations) 开启时执行，这也是默认设置。在低于 2.5 的 Milvus 上它会被跳过，混合搜索仍按此前的方式工作。复制随后会在 Milvus 升级到 2.5 之后的首次 Open WebUI 启动时执行，因此请同样提前备份并规划该次启动的停机时间。
-- **迁移完成之前，Open WebUI 不会处理任何请求。**
-- 日志在开始时会显示 `Migrating N Milvus collections to native hybrid search.`，完成时显示 `Migrated N Milvus collections to native hybrid search.`。其间不会有任何日志输出，因此请使用下方的[监控脚本](#monitoring-progress)跟踪进度。
+- **Open WebUI 仅在迁移完成后才会处理请求。**
+- 启动迁移时日志显示 `Migrating N Milvus collections to native hybrid search.`，完成时显示 `Migrated N Milvus collections to native hybrid search.`。迁移期间可用下方的[监控脚本](#monitoring-progress)查看进度。
 - **迁移期间不要重启 Open WebUI。** 中断的运行会在下次启动时丢弃其部分副本，并从零重新开始。
 - 只有在所有副本都成功之后，你原有的集合才会被删除。如果某个副本失败，日志会显示 `Milvus migration to native hybrid search failed, all collections are kept unchanged.`，Open WebUI 会继续使用原有集合。
 - 如果你运行多个 Open WebUI 实例，升级时只启动其中一个，其余实例等出现 `Migrated` 那一行之后再启动。
-- 迁移完成后，只要 **Settings > Documents**（管理员区域） 中开启了 **Hybrid Search**，混合搜索就会由 Milvus 自行执行。开启 **Enrich Hybrid Search Text**（或 [`ENABLE_RAG_HYBRID_SEARCH_ENRICHED_TEXTS`](/reference/env-configuration#enable_rag_hybrid_search_enriched_texts)）则会继续使用 Open WebUI 自己的关键词搜索。
+- 迁移完成后，只要 **Settings > Documents**（管理员区域） 中开启了 **Hybrid Search**，混合搜索就会由 Milvus 自行执行。开启 **Enrich Hybrid Search Text**（或 [`ENABLE_RAG_HYBRID_SEARCH_ENRICHED_TEXTS`](/reference/env-configuration#enable_hybrid_search_enriched_texts)）则会继续使用 Open WebUI 自己的关键词搜索。
 
 ## 参考速度 {#reference-speeds}
 
@@ -32,7 +32,7 @@ Open WebUI 在 Milvus 2.5 及更高版本上使用原生混合搜索。旧版本
 
 下面的脚本可以显示迁移进度。它可以在任何能访问 Milvus 的机器上运行，每分钟打印一行，且只读取元数据，因此不会拖慢迁移速度。
 
-它调用 Milvus REST API，Milvus 的独立部署版和集群版都支持此接口。Milvus Lite 不提供 REST API，因此无法使用此脚本。
+它使用 Milvus REST API，由 Milvus 单机版和集群版提供，因此只适用于这两种部署。
 
 1. 把脚本保存为 `milvus-progress.sh`。
 2. 如果 Milvus 需要认证，把 `TOKEN` 设为你的 `MILVUS_TOKEN` 值；否则留空。
@@ -45,7 +45,7 @@ bash milvus-progress.sh http://milvus-host:19530
 ```bash title="milvus-progress.sh"
 #!/bin/bash
 # Leave TOKEN empty if Milvus has no authentication. Change PREFIX only if you run Milvus multitenancy mode with a custom MILVUS_COLLECTION_PREFIX.
-TOKEN='user:password'
+TOKEN=''
 PREFIX='open_webui'
 URL="${1:-http://localhost:19530}/v2/vectordb"
 

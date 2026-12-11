@@ -39,7 +39,7 @@ docker run -d -p 3000:8080 --add-host=host.docker.internal:host-gateway -v open-
 ## 重要说明 {#important-notes}
 
 - **在 WSL 中运行 Docker 命令：**
-  请始终从 WSL 终端中执行 `docker` 命令，而不是 PowerShell 或 Command Prompt。
+  请始终在 WSL 终端中运行 `docker` 命令。
 
 - **文件系统访问：**
   使用卷挂载（`-v`）时，请确认对应路径对当前 WSL 发行版可访问。

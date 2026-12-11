@@ -1,6 +1,6 @@
 {
-	"label": "🔐 身份认证与访问",
-	"position": 45,
+	"label": "用户与访问权限",
+	"position": 19,
 	"collapsible": true,
 	"collapsed": true
 }

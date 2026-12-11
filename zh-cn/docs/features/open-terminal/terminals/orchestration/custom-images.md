@@ -20,8 +20,8 @@ docker push ghcr.io/acme/open-terminal:python-ds
 
 然后：
 
-1. 打开终端对话框，展开 **Advanced**。
-2. 将 **Image** 设为 `ghcr.io/acme/open-terminal:python-ds`。
+1. 打开该机器的**机器设置**，并展开**高级**。
+2. 将 **镜像** 设为 `ghcr.io/acme/open-terminal:python-ds`。
 3. 保存。
 
 之后启动的实例会使用新镜像。

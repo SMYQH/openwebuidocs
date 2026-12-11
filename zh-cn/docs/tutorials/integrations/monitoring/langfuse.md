@@ -10,12 +10,12 @@ title: "Langfuse"
 - 应用[追踪（traces）](https://langfuse.com/docs/tracing)，包含每次回复的完整输入与输出
 - 每次回复的 token 用量与延迟
 - 按用户和模型统计的成本数据
-- 把同一次对话的所有回复归拢在一起的会话
+- 按会话归组的回复记录，每个会话包含同一聊天的所有回复
 - [评估（Evaluations）](https://langfuse.com/docs/scores/overview)
 
 ## 如何将 Langfuse 集成到 Open WebUI {#how-to-integrate-langfuse-with-open-webui}
 
-该集成是一个运行在 Open WebUI 内部的[过滤器函数](/features/extensibility/plugin/functions/filter)。消息发往模型时，`inlet` 会在 Langfuse 中开始一条生成记录（generation）。回复结束后，`outlet` 会填入回复内容和 token 计数，并结束记录。
+该集成是一个运行在 Open WebUI 内部的[过滤器函数](/reference/plugins/functions#filter)。消息发往模型时，`inlet` 会在 Langfuse 中开始一条生成记录（generation）。回复结束后，`outlet` 会填入回复内容和 token 计数，并结束记录。
 
 ## 快速开始 {#quick-start-guide}
 
@@ -33,7 +33,7 @@ title: "Langfuse"
 
 ### 第 3 步：添加 Langfuse 过滤器 {#step-3-add-the-langfuse-filter}
 
-1. 前往 **管理面板 > 函数**。
+1. 前往**设置 > 函数**。
 2. 点击 **创建**（**+** 按钮）并选择 **新建函数**。
 3. 粘贴下面的代码，然后点击 **保存**。
 
@@ -144,24 +144,24 @@ class Filter:
 
 :::note
 
-该过滤器固定使用 Langfuse Python SDK 的第 3 版。第 4 版需要比 Open WebUI 自带版本更新的 OpenTelemetry 包，而安装它会替换掉这些包，从而破坏 Open WebUI 自身的 [OpenTelemetry 支持](/reference/monitoring/otel)。第 3 版可与 Langfuse 服务端第 4 版配合使用。
+该过滤器固定使用 Langfuse Python SDK 的第 3 版。第 4 版需要比 Open WebUI 自带版本更新的 OpenTelemetry 包，而安装它会替换掉这些包，从而破坏 Open WebUI 自身的 [OpenTelemetry 支持](/getting-started/advanced-topics/monitoring/otel)。第 3 版可与 Langfuse 服务端第 4 版配合使用。
 
 :::
 
 ### 第 4 步：设置阀门并启用过滤器 {#step-4-set-the-valves-and-turn-the-filter-on}
 
-1. 在 **管理面板 > 函数** 中，点击 Langfuse 过滤器旁边的齿轮图标（**Valves**）。
+1. 在**设置 > 函数**中，点击齿轮图标（**阀门**），它位于 Langfuse 过滤器旁。
 2. 填入 **Public Key**、**Secret Key** 和 **Host**（Langfuse URL），然后保存。
 3. 用开关启用该过滤器。
 4. 选择它的运行范围：
    - **所有模型**：打开过滤器的 **⋮** 菜单并开启 **全局**。
    - **指定模型**：前往 **工作区 > 模型**，编辑某个模型，并在 **过滤器** 下添加 Langfuse 过滤器。
 
-过滤器会在首次追踪模型回复时连接 Langfuse。如果之后修改了 **Host** 或 **Secret Key** 而 **Public Key** 保持不变，请重启 Open WebUI 以使改动生效。
+该过滤器在首次跟踪回复时连接 Langfuse。
 
 :::note
 
-大多数兼容 OpenAI 的提供商只在请求明确要求时才会返回流式回复的 token 计数。要获取某个模型的 token 计数和成本，请为该模型开启 **Usage** 能力。参见[能力与绑定](/features/workspace/models#capabilities-and-bindings)。
+大多数兼容 OpenAI 的提供商只在请求明确要求时才会返回流式回复的 token 计数。要获取某个模型的 token 计数和成本，请为该模型开启 **Usage** 能力。参见[能力与绑定](/features/models#capabilities-and-bindings)。
 
 :::
 
@@ -178,5 +178,5 @@ class Filter:
 
 ## 了解更多 {#learn-more}
 
-- [过滤器函数](/features/extensibility/plugin/functions/filter)：了解过滤器在 Open WebUI 中如何工作
+- [过滤器函数](/reference/plugins/functions#filter)：了解过滤器在 Open WebUI 中如何工作
 - [Langfuse 文档](https://langfuse.com/docs)

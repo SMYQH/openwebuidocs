@@ -1,23 +1,23 @@
 ---
 sidebar_position: 9
-title: "应用构建器"
+title: "应用构建"
 ---
 
 # 🏗️ 构建完整应用 {#build-a-complete-application}
 
-描述你想要的，获得一个具有前端、后端和数据库的完整工作应用。
+描述你的需求，即可获得包含前端、后端和数据库的可运行应用。
 
-> **你：** $App Builder <br/>
+> **你：** $App Builder<br/>
 > 帮我做一个库存跟踪器。我需要添加商品并记录名称、数量和价格。请显示库存总价值和低库存预警。
 
 ## AI 的工作流程 {#what-the-ai-does}
 
 1. 设计数据库结构
-2. 使用 Flask 构建带有 CRUD 接口的 Python API
+2. 使用 Flask 构建带有 CRUD 端点的 Python API
 3. 创建带有仪表盘、图表和搜索功能的精美前端
 4. 填充示例数据
-5. 启动服务器并测试每个接口
-6. 运行中的应用可从[浏览器标签页](../web-development.md#the-browser-tab)的 **端口** 列表中打开
+5. 启动服务器并测试每个端点
+6. 从**端口**列表打开运行中的应用。该列表位于[浏览器标签页](../web-development.md#the-browser-tab)
 
 ![端口预览中显示一个精致的仪表盘：汇总卡片、按类别划分的柱状图，以及可搜索的商品表格](/images/open-terminal-app-builder-dashboard.png)
 
@@ -30,7 +30,7 @@ title: "应用构建器"
 ```markdown
 ---
 name: app-builder
-description: Builds complete web applications with frontend, backend, and database
+description: Builds complete web applications with frontend, backend and database
 ---
 
 ## Full-Stack Application Builder

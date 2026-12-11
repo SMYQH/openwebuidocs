@@ -1,0 +1,331 @@
+---
+title: "函数"
+sidebar_position: 3
+---
+
+# 🧩 Functions（函数） {#functions}
+
+函数是定义了一个类的 Python 文件，类名为 `Pipe`、`Filter`、`Action` 或 `Event`。仅管理员可在**设置 > 函数**中创建函数。每个函数都有**启用**开关，且其**⋯**菜单中有**全局**开关。所有钩子均使用 `async def`（参阅[原因](/reference/plugins#async-rules)），各钩子可以声明的参数见[参数与阀门](/reference/plugins/arguments-and-valves)。
+
+## Pipe（管道） {#pipe}
+
+Pipe 向模型选择器添加一个由你的代码生成回复的模型。
+
+```python
+from pydantic import BaseModel, Field
+
+
+class Pipe:
+    class Valves(BaseModel):
+        MODEL_ID: str = Field(default="")
+
+    def __init__(self):
+        self.valves = self.Valves()
+
+    async def pipe(self, body: dict, __user__: dict):
+        return f"Hello, {__user__['name']}!"
+```
+
+`body` 是移除了 `metadata` 的对话补全请求。用户选择基于 Pipe 创建的工作空间模型时，`body["model"]` 已设为 Pipe 的 ID，工作空间模型的参数和系统提示词也已合并。`body["messages"]` 在用户消息后可能带有一条隐藏的工具消息，其中包含检索出的记忆、附加的知识或技能。这会在原生模式下启用**内置工具**时发生（参阅[提示词缓存](/features/models/prompt-caching)）。附加来源时，最后一条用户消息会套用引用模板，未经包装的文本见 `__metadata__["base_user_prompt"]`。
+
+### `pipe()` 可以返回什么？ {#what-can-pipe-return}
+
+| 请求 | 返回值 | 处理方式 |
+| :--- | :--- | :--- |
+| 流式 | `str` | 作为单个块发送 |
+| 流式 | 同步或异步生成器 | 逐项流式发送。`dict` 或 Pydantic 对象以 JSON 发送，`str` 以 `data:` 开头时原样发送，其他 `str` 包装为对话数据块。最后发送 `finish_reason: stop` 块和 `data: [DONE]` |
+| 流式 | `StreamingResponse` | 原样转发 |
+| 流式 | `dict` | 作为一行发送，无附加内容 |
+| 非流式 | `dict` 或 `StreamingResponse` | 原样返回 |
+| 非流式 | Pydantic 模型 | 转为字典 |
+| 非流式 | `str` 或生成器 | 合并为一个补全结果 |
+
+`pipe()` 中未捕获的异常会转换为 `{"error": {"detail": str(e)}}`，并在消息上显示错误。返回 `f"Error: {e}"` 则会显示普通文本。请通过返回值或 `yield` 提供回复。仅通过 `message` 或 `replace` 事件发送的内容会在保存回复时被覆盖。
+
+### 让一个 Pipe 提供多个模型 {#several-models-from-one-pipe}
+
+将 `pipes` 定义为 `async def` 方法或普通列表，提供由 `id` 和 `name` 组成的对象：
+
+```python
+class Pipe:
+    async def pipes(self):
+        return [{"id": "fast", "name": "Fast"}, {"id": "smart", "name": "Smart"}]
+
+    async def pipe(self, body: dict):
+        sub_id = body["model"].split(".", 1)[1]
+        return f"{sub_id}: Hello!"
+```
+
+每个条目会显示为模型 `<function id>.<id>`。由于函数 ID 只按第一个点分割，子模型 ID 可以包含点。如果类有 `name` 属性，该值会添加在每个子模型名称开头。如果 `pipes()` 抛出异常，函数将不列出模型，直到下次调用成功。如果某个条目缺少 `id` 或 `name`，列表会在该处截断。
+
+如需代理兼容 OpenAI 的提供商，请让 `pipes()` 获取 `/models`，使用 `httpx.AsyncClient` 发出请求。让 `pipe()` 从 `body["model"]` 中去掉函数 ID，将请求体发送到 `/chat/completions`，并在 `body["stream"]` 启用时返回遍历 `response.aiter_lines()` 的异步生成器。请将 API 密钥存放在阀门配置中。
+
+### 为什么 Pipe 运行自带工具的智能体时会重复回复？ {#my-pipe-runs-an-agent-with-its-own-tools-why-does-the-answer-repeat}
+
+请勿发送 `delta.tool_calls`。Open WebUI 会将其视为运行这些工具的请求，执行工具循环并再次调用 Pipe，最多调用 [`CHAT_RESPONSE_MAX_TOOL_CALL_ITERATIONS`](/reference/env-configuration#chat_response_max_tool_call_iterations) 次。每次内部工具运行完成后，请输出以下格式的数据块，由 Open WebUI 直接渲染：
+
+```python
+yield (
+    f'<details type="tool_calls" done="true" id="{call_id}" name="{name}" '
+    f'arguments="{html.escape(json.dumps(arguments))}">\n'
+    f"<summary>Tool Executed</summary>\n"
+    f"{html.escape(json.dumps(result, ensure_ascii=False))}\n</details>\n"
+)
+```
+
+### 从 Pipe 调用其他模型 {#calling-another-model-from-a-pipe}
+
+```python
+from open_webui.models.users import Users
+from open_webui.utils.chat import generate_chat_completion
+
+
+class Pipe:
+    async def pipe(self, body: dict, __user__: dict, __request__):
+        user = await Users.get_user_by_id(__user__["id"])
+        body["model"] = "qwen3.6:27b"
+        return await generate_chat_completion(__request__, body, user)
+```
+
+`open_webui.utils.chat.generate_chat_completion` 直接使用目标模型的连接，跳过该模型的 Filter、工具和知识，但仍会检查 `user` 账号的访问权限，除非启用了 [`BYPASS_MODEL_ACCESS_CONTROL`](/reference/env-configuration#bypass_model_access_control)。请勿将 `generate_chat_completion` 从 `open_webui.main` 导入。该模块中的同名函数是 `/api/chat/completions` 路由本身，收到 `session_id` 和 `chat_id` 后会启动独立的后台运行。
+
+设为[系统模型](/features/models/model-settings#system-model)的 Pipe 也会处理标题、标签、后续问题等后台任务，并通过 `__task__` 识别任务类型。这些调用均不执行 Filter。
+
+## Filter（过滤器） {#filter}
+
+Filter 可修改发送给模型的内容和模型返回的内容。
+
+```python
+class Filter:
+    async def inlet(self, body: dict) -> dict:
+        # once per user turn, before retrieval and the first model call
+        return body
+
+    async def request(self, body: dict) -> dict:
+        # before every call to the provider, including each tool-loop hop
+        return body
+
+    async def stream(self, event: dict) -> dict:
+        # each streamed chunk
+        return event
+
+    async def outlet(self, body: dict) -> dict:
+        # once, on the finished reply
+        return body
+```
+
+所有钩子都是可选的。请始终返回请求体，因为每个 Filter 的返回值是下一个 Filter 的输入，返回 `None` 会中断请求。每个工作进程为每个函数 ID 缓存一个实例并重复使用，因此请用参数或局部变量保存请求专用的值。
+
+### 哪些 Filter 会运行，顺序如何？ {#which-filters-run-and-in-what-order}
+
+| `is_active` | `is_global` | Filter 适用范围 |
+| :--- | :--- | :--- |
+| 开启 | 开启 | 所有模型 |
+| 开启 | 关闭 | 在**工作空间 > 模型**的**过滤器**行选中了此 Filter 的模型（保存到 `meta.filterIds`） |
+| 关闭 | 任意 | 无 |
+
+适用的 Filter 根据 `priority` 阀门值按升序运行，没有值时按 `0` 计算。值相同时按函数 ID 排序。Filter 仅用于对话请求。后台调用（标题、标签、后续问题、查询、自动补全、表情符号、图像提示词、上下文压缩、记忆审查及旧版工具选择）不执行任何 Filter 钩子，包括全局钩子。
+
+### `inlet`：修改用户发送的内容 {#filter-inlet}
+
+消息的 `content` 是字符串，有图像附件时是消息片段列表。请处理这两种类型，否则图像提示词会报错 `expected string or bytes-like object`：
+
+```python
+async def inlet(self, body: dict) -> dict:
+    for message in body.get("messages", []):
+        if message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            message["content"] = scrub(content)
+        elif isinstance(content, list):
+            for part in content:
+                if isinstance(part, dict) and isinstance(part.get("text"), str):
+                    part["text"] = scrub(part["text"])
+    return body
+```
+
+- **额外的提供商字段会保留**。只移除内部键，如 `metadata`、`features`、`tool_ids`、`files` 和 `skill_ids`，因此 `body["safety_identifier"]` 等字段会传给提供商。外发 HTTP 请求头应在**设置 > 连接**的连接配置中设置。Filter 不负责设置请求头。
+- **可添加工具**。将 OpenAI 格式的条目追加到 `body["tools"]` 即可。在原生模式下，这些工具会加入服务器解析所得的工具列表。如果传入请求已带有 `tools`，服务器将跳过工具解析。Filter 添加的工具需要自行执行。
+- **基础模型**取自工作空间模型的 `__model__["info"]["base_model_id"]`。
+- 执行 `inlet` 时，附加的文件和知识仅以引用形式存在，尚未生成检索片段。
+
+### `request`：对每次提供商调用应用处理 {#filter-request}
+
+一轮使用工具的交互会多次调用提供商。`inlet` 只处理第一次调用，`request` 会在每次调用前运行，包括工具获批后、获批工具执行前的调用。请用 `inlet` 处理每轮只需执行一次的工作（如计费、速率限制、编辑用户输入），用 `request` 处理每次调用都需要执行的工作（如调整参数、脱敏）。
+
+执行 `request` 时，`features`、`tool_ids`、`files`、`folder_id`、`skill_ids` 和 `machine_id` 已移除，首次调用时可从 `__features__` 参数读取功能配置。检索得到的 `<source>` 片段、解析后的 `tools` 数组、对话和文件夹的系统提示词以及网页搜索上下文已添加。工作空间模型自身的系统提示词在 `request` 后添加。在原生模式下，从第二次调用起，检索出的记忆、技能和知识以工具消息形式传入。如需改写检索片段文本，请使用 `request`。
+
+每次调用都会重新传入整段对话，因此修改必须是幂等的。每次调用前，系统消息会合并为一条，因此应检查系统消息是否*包含*你的文本：
+
+```python
+async def request(self, body: dict) -> dict:
+    marker = "Be concise."
+    if not any(m.get("role") == "system" and marker in str(m.get("content", "")) for m in body["messages"]):
+        body["messages"].insert(0, {"role": "system", "content": marker})
+    return body
+```
+
+### 钩子抛出异常时会怎样？ {#what-happens-when-a-hook-raises}
+
+如果 `inlet` 或本轮第一次 `request` 抛出异常，本轮交互会中止。如果后续 `request` 抛出异常，工具循环会报错并结束，已流式发送的内容会保留。如果 `stream` 抛出异常，Web 界面会丢弃该事件，但直连 API 的流会结束。`outlet` 的异常会记录并忽略，但通过 `/api/chat/completed` 调用时返回 HTTP 400。如需在异常时保持处理流程，可捕获异常并原样返回请求体。
+
+### `stream`：编辑流式数据块 {#filter-stream}
+
+```python
+async def stream(self, event: dict) -> dict:
+    for choice in event.get("choices") or []:
+        delta = choice.get("delta") or {}
+        if isinstance(delta.get("content"), str):
+            delta["content"] = delta["content"].replace(" [redacted]", "")
+    return event
+```
+
+- **匹配内容可能跨越数据块**。数据块不会事先合并，因此 `" [redac"` 和 `"ted]"` 可能分开到达。请用 `__metadata__["chat_id"]` 和 `["message_id"]` 作为键，按回复缓存末尾文本，回复结束时丢弃缓存。
+- **Responses API 连接**发送带类型的事件。文本会在 `response.output_text.done`、`response.content_part.done`、`response.output_item.done` 和 `response.completed` 中重复，Open WebUI 会据此重建消息。只修改增量内容时，界面和已保存消息中的修改都会被覆盖。请编辑每个包含文本的事件。如果 `stream` 处理 `response.completed` 时抛出异常，回复将丢失用量数据和响应 ID。
+- **每次回复只读取一次 Valves**。生成回复期间修改的阀门值从下一条回复起生效。
+- **模块会缓存**。对 `stream` 的修改会在其他钩子重新加载模块或服务器重启后生效。
+
+### `outlet`：处理生成完毕的回复 {#filter-outlet}
+
+`body` 包含 `messages`、`model`、`chat_id`、`session_id`、`filter_ids` 和 `id`（回复 ID）。每条消息带有 `id`、`role`、`content`、`info`、`timestamp`，以及可选的 `output`、`usage` 和 `sources`。生成完毕的回复还有 `finish_reason`（`stop`、`length`、`tool_calls`）。只有对 `content` 和 `output` 的修改会保存，而对话使用 `output` 渲染内容，因此请同时修改这两个字段：
+
+```python
+async def outlet(self, body: dict) -> dict:
+    for message in body["messages"]:
+        if isinstance(message.get("content"), str):
+            message["content"] = redact(message["content"])
+        for item in message.get("output") or []:
+            if item.get("type") != "message":
+                continue
+            for part in item.get("content") or []:
+                if part.get("type") == "output_text":
+                    part["text"] = redact(part["text"])
+    return body
+```
+
+同一请求中的 `__metadata__` 在 `inlet` 和 `outlet` 中是同一个字典，因此可以在一个钩子中存入开始时间，再在另一个钩子中读取。
+
+### 让用户开启或关闭 Filter {#filter-toggle}
+
+```python
+class Filter:
+    def __init__(self):
+        self.toggle = True
+        self.icon = "https://example.com/icons/web-search.svg"
+
+    async def inlet(self, body: dict) -> dict:
+        # runs only while the user has this filter selected
+        return body
+```
+
+使用 `self.toggle = True` 时，适用的 Filter 仅在请求的 `filter_ids` 包含其 ID 时运行。API 调用如果省略 `filter_ids`，就不会运行任何可切换的 Filter。此标志只控制钩子的分发，在钩子内部始终为 `True`。请使用 [UserValves](/reference/plugins/arguments-and-valves#valves) 保存各用户的设置。
+
+用户可在对话输入框的**+**菜单中找到带自定义图标的开关。使用托管图标的 URL 可避免 `/api/models` 的响应过大，使用 base64 会使响应膨胀。开启**显示输入框所选项**（位于**设置 > 偏好**）后，开关也会作为标签显示在菜单旁。所选项按对话保存在浏览器的会话存储中。若希望新对话默认开启，请在**工作空间 > 模型**中编辑模型，并在对应 Filter 下开启**在新对话中默认启用**（保存到 `meta.defaultFilterIds`）。
+
+### 通过 `file_handler` 替换内置检索 {#filter-file-handler}
+
+在类或实例上设置 `self.file_handler = True`，请勿在模块级设置。`inlet` 返回后，Open WebUI 会移除 `body["files"]` 和 `body["metadata"]["files"]`，这样内置 RAG 步骤找不到任何内容，模型会收到你注入的数据。此标志仅在处理 `inlet` 时读取，对 Filter 运行的每个请求生效。若需在自定义检索和内置检索之间切换，请将该 Filter 设为可切换。
+
+在 `inlet` 中读取引用，使用 `open_webui.retrieval.utils.get_sources_from_items` 检索，转换片段并插入 `body["messages"]`。若需可点击的引用，请使用 Open WebUI 自身的格式：`<source id="1" name="file.pdf" resource-id="<collection_id>" resource-type="collection">text</source>`。
+
+### Filter 与直接 API 调用 {#filter-api-requests}
+
+`inlet`、`request` 和 `stream` 对 `/api/chat/completions` 调用方的运行方式与 Web 界面完全相同。`outlet` 在流式和非流式路径中也会运行，除非 [`ENABLE_API_OUTLET_FILTERS`](/reference/env-configuration#enable_api_outlet_filters) 为 `False`。其副作用会生效，但 HTTP 响应仍保留原始文本。要取得过滤后的回复，可读取对话、监听 `chat:outlet` 套接字事件，或调用 `POST /api/chat/completed` 并传入完整的 `messages`、回复的 `id`、`chat_id` 和 `session_id`。字段值可以为空，但可切换的 Filter 仅在 `filter_ids` 包含其 ID 时运行。
+
+对于 API 调用方，`__event_emitter__` 在 `inlet` 和首次 `request` 中是可调用对象，但不会向可见的对话发送事件。该参数为 `None` 的情况出现在 `stream` 和 `outlet` 中，因此请在这些钩子中先检查。Web 界面发出的请求始终包含 `chat_id` 和 `session_id`。普通 API 调用的 `chat_id` 为空，`null` 是 `session_id` 的值。
+
+## Action（操作） {#action}
+
+Action 会在助手消息下添加按钮。点击按钮时，你的代码会处理截至该消息的对话。
+
+```python
+class Action:
+    async def action(self, body: dict, __event_call__=None):
+        ok = await __event_call__({
+            "type": "confirmation",
+            "data": {"title": "Rewrite?", "message": "Replace this reply?"},
+        })
+        if ok is not True:
+            return
+        text = body["messages"][-1]["content"]
+        return {"messages": [{"id": body["id"], "content": text.upper()}]}
+```
+
+`body` 包含 `model`、`messages`（以被点击消息结尾的分支）、`chat_id`、`session_id` 和 `id`（被点击消息的 ID）。请求体不含附件。Action 还接收 `__user__`、`__model__`、`__event_emitter__`、`__event_call__`、`__request__` 和 `__id__`，不会收到其他参数。
+
+**返回值**。`{"messages": [...]}` 会按照消息 ID 覆盖对应的消息字段，浏览器应用这些更新并保存对话。返回 `HTMLResponse` 并设置 `Content-Disposition: inline` 会生成[嵌入式富界面](/reference/plugins/events-and-ui#rich-ui-embeds)。其他返回值会被丢弃。如果抛出异常，则会返回 HTTP 400、显示浮动通知并将消息标记为错误。
+
+Action 在按钮发送的 HTTP 请求内运行，不使用后台任务系统。请用 `status` 事件报告进度，并为外部调用设置超时。
+
+### 通过一个函数提供多个按钮 {#several-buttons-from-one-function}
+
+```python
+class Action:
+    actions = [
+        {"id": "summarize", "name": "Summarize", "icon_url": "https://example.com/sum.svg"},
+        {"id": "translate", "name": "Translate", "icon_url": "https://example.com/tr.svg"},
+    ]
+
+    async def action(self, body: dict, __id__=None):
+        if __id__ == "summarize":
+            ...
+```
+
+`actions` 必须是类属性或在 `self` 上设置。`__id__` 仅为子操作 ID（例如 `summarize`），因此子操作 ID 不能含点。没有 `name` 的子操作会显示为 `<function name> (<sub id>)`。
+
+### 设置按钮图标和顺序 {#action-icon}
+
+图标依次取自子操作的 `icon_url`、文件头元数据中的 `icon_url`，以及类属性 `icon_url` 或 `icon`。请使用托管图标的 URL。`/api/models` 会为每个提供该操作的模型附带一份图标。如果 500 KB 的 base64 图标用于 20 个模型，每次页面加载会增加约 10 MB。按钮按 `priority` 阀门值升序排列，值相同时按函数 ID 排序。
+
+开启**全局**时，Action 会显示在所有模型上。否则仅显示在选择了该 Action 的模型上。非管理员只能在自己有权访问的模型上、自己拥有的对话中运行 Action。
+
+## Event（事件） {#event}
+
+Event 函数响应 Open WebUI 中各处发生的活动，例如注册、删除对话、新模型和启动。
+
+```python
+class Event:
+    async def event(self, event: dict, __event_name__: str = None, __id__: str = None, __app__=None, **kwargs):
+        if __event_name__ == "auth.signed_up":
+            print("new user:", (event.get("actor") or {}).get("email"))
+        elif __event_name__ == "system.startup.completed":
+            ...  # register routes, warm caches
+```
+
+每个已启用的 Event 函数都会收到**所有**事件，因此请检查 `__event_name__`。事件发生后（例如用户已经创建），后台任务会依次运行各函数。执行失败时不会重试，异常会记入日志且不会阻止其他函数运行。Event 函数不接收 `__user__`、`__event_emitter__` 或 `__event_call__`，支持 `Valves`，但不支持 `UserValves`。
+
+### `event` 中有什么？ {#what-is-in-event}
+
+结构与[事件 Webhook](/features/administration/webhooks#payload-format)发送的事件相同，包含 `schema`、`version`、`id`（等于 `__event_id__`）、`event`（事件名）、`resource` 和 `operation`（按事件名中的最后一个点拆分）、`created_at`、`instance_id`、`source`（`api`、`system`、`oauth`、`ldap`、`scim`、`trusted_header`）、`actor`（包含 `id`、`name`、`email`、`role`、`created_at`、`updated_at`、`type`，或为 `None`）、`subject`（`{"type", "id"}` 或 `None`）和 `data`。
+
+疑似包含秘密的键（`password`、`token`、`api_key`、`secret`、`key`、`cookie`，以及以 `_token`、`_secret` 或 `_key` 结尾的键等）会从 `actor`、`subject` 和 `data` 的任意嵌套层级中移除，因此请用 `.get()` 读取可选字段。超过 1,000 个字符的字符串会被截断。
+
+约有 200 种事件，按 `<area>.<action>` 命名，例如 `system.startup.completed`、`auth.signed_up`、`user.role_updated`、`chat.deleted`、`chat.response_completed`、`model.available`、`knowledge.file.added`、`function.valves_updated` 和 `config.updated`。完整列表位于**设置 > 常规 > 事件**，也可在此配置 Webhook。
+
+### 处理程序会运行几次？ {#how-often-does-my-handler-run}
+
+请求作用域内的事件只触发一次，由处理请求的副本发出。`system.startup.*` 和 `system.shutdown.*` 会在**每个**副本上触发，`model.available` / `model.unavailable` 会在每个获取模型列表的副本上触发。对于只能执行一次的副作用，请用 `event["id"]` 构造键，并采用 [Redis 的做法](/reference/plugins#patterns)。
+
+`function.enabling` 和 `function.disabling` 在开关状态写入前触发，操作会等待事件处理完成，因此请保持这些处理程序简短。每个函数都能收到所有开关状态变化的事件，若要只处理自身的事件，请比较 `event["subject"]["id"]` 和自身的 `__id__`。函数在尚未启用时也会收到自身的 `function.enabling` 事件。启用和重启是不同的事件，需要在两种情况下运行的初始化应同时处理两种事件，并确保可以安全执行两次。
+
+### 向用户收件箱发送通知 {#post-to-a-users-inbox}
+
+```python
+from open_webui.internal.db import get_async_db
+from open_webui.models.notifications import emit_changes, insert_notifications
+
+async with get_async_db() as db:
+    notified = await insert_notifications(
+        recipients={admin_id: "system.announcement"},
+        event_key=f"signup:{event['id']}",
+        data={"message": "Someone signed up and is waiting for approval."},
+        db=db,
+    )
+    await db.commit()
+await emit_changes(notified)
+```
+
+仅 `user` 和 `admin` 账号可以接收通知。每个用户针对同一 `event_key` 只会收到一条通知，因此重复调用不会产生重复通知。`data` 仅包含 `message`（1 至 2,000 个字符），且公告无法链接到条目。`emit_changes` 会刷新接收者已经打开的收件箱。
+
+需要在进程内执行逻辑时，请使用 Event 函数。如果想直接将事件发送到外部端点或对话服务，无需编写代码，可使用 [Webhook](/features/administration/webhooks)。

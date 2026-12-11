@@ -1,6 +1,6 @@
 ---
 title: "Open Terminal 与 Terminals"
-description: "在 Open WebUI 中构建应用、产出报告并运行智能体。Open Terminal 为你的 AI 提供一台计算机；Terminals 为每个人或项目提供独立工作区。"
+description: "在 Open WebUI 中开发应用、制作报告并运行智能体。Open Terminal 为 AI 提供一台计算机。Terminals 为每位用户或每个项目提供工作空间。"
 sidebar_position: 2
 ---
 
@@ -20,7 +20,7 @@ sidebar_position: 2
 
 你的 AI 可以安装依赖、编写应用、启动服务器并检查输出。Open WebUI 把文件、终端和预览放在对话旁边，你可以直接试用结果并提出修改意见。
 
-同一个循环也适用于演示文稿、一批修过的图片，或者对上千行数据的分析。脚本和交付物都是真实文件：可以检查、下载并在此基础上继续。持久化的工作区让下一个任务从你已经做完的部分开始。
+制作演示文稿、批量编辑图像或分析数千行数据，也适用相同的流程。脚本和交付成果都是实际文件，可以检查、下载，并继续处理。持久化工作空间让下一项任务可以接着已有成果继续进行。
 
 ![在 Open WebUI 界面中，Open Terminal 工作区及其文件浏览器会与聊天窗口并排显示。](/images/open-terminal-file-browser.png)
 
@@ -34,7 +34,7 @@ sidebar_position: 2
 
 ## 为每个项目提供工作场所 {#give-every-project-a-place-to-work}
 
-**Terminals** 让你在 Open WebUI 中创建并共享已配置好的工作区。软件、起始目录和初始化脚本只需设定一次；Terminals 会在需要时启动 Open Terminal 容器，运行在 Docker 或 Kubernetes 上。
+**Terminals** 让你在 Open WebUI 中创建和共享配置好的工作空间。软件、初始目录和设置脚本只需选定一次。Terminals 按需启动 Open Terminal 容器，支持 Docker 或 Kubernetes。
 
 为了自己的工作，可以让个人环境跨对话保留，或者给每个已保存的聊天分配独立环境，让不同项目拥有各自的文件和进程。
 
@@ -42,20 +42,20 @@ sidebar_position: 2
 
 对于团队，可以先安装所需的软件包、准备报表脚本，搭建分析环境，再向用户组共享其模板。采用用户作用域时，每个人都会获得独立的容器和持久化文件。将机器设为模型预设的**默认机器**，用户便可选择一个已有工作环境的报表助手。也可以为一个模型预设专门分配环境，或向所有获授权的用户共享环境。
 
-人们通过 Open WebUI 干活；运维人员在集中位置维护模板、访问权限和资源限制。你可以为整个团队提供一个有用的助手，而不必在每台笔记本上都搭一套开发环境。
+用户通过 Open WebUI 开展工作。运维人员集中维护模板、访问权限和资源限制，为整个团队提供助手，无需在每台笔记本电脑上分别搭建开发环境。
 
 ## 自动重复执行任务 {#make-useful-work-repeatable}
 
-在个人或共享工作区中编写报表脚本，然后为 Open WebUI [自动化](/features/chat-conversations/chat-features/automations)指定这台机器及工作目录。定时运行提示词，让它针对新数据执行脚本并汇总结果。工作区既可用于交互式工作，也可用于定期任务，可以使用模型或受支持的智能体。
+在个人或共享工作区中编写报表脚本，然后为 Open WebUI [自动化](/features/automations/)指定这台机器及工作目录。定时运行提示词，让它针对新数据执行脚本并汇总结果。工作区既可用于交互式工作，也可用于定期任务，可以使用模型或受支持的智能体。
 
 Terminals 可以停止空闲的环境，同时保留其持久化文件，然后按需重新启动。为每个模板设置 CPU 和内存上限。工作区可以为下一个任务保持可用，而不必让它的容器整天运行。
 
 ## 从一个真实任务开始 {#start-with-one-real-task}
 
-1. **[安装 Open Terminal](/features/open-terminal/setup/installation)。** Docker 会给它一个独立的容器环境；直接安装在宿主机上则可以使用该机器的文件和软件，权限受操作系统用户限制。
+1. **[安装 Open Terminal](/features/open-terminal/setup/installation)。** Docker 为它提供独立的容器环境。直接安装在主机上时，它以操作系统用户的权限使用主机的文件和软件。
 2. **[连接到 Open WebUI](/features/open-terminal/setup/connecting)。** 在管理区域的**设置 > 集成**中，找到**机器**区域，添加地址和 API 密钥。
 3. **在聊天中选择并使用机器。** 选择合适的模型或已安装的智能体，提供一个文件或项目，并说明你需要什么可用的结果。
 
 如需按需创建工作区，请**[部署 Terminals](https://github.com/open-webui/terminals#quick-start)**，然后在 Open WebUI 的**新建机器**菜单中创建第一个模板。如需用桌面应用连接自己的电脑，请使用 [Open WebUI Tether](/ecosystem/tether)。
 
-Open Terminal 采用 [MIT 许可证](https://github.com/open-webui/open-terminal/blob/main/LICENSE)，也可以通过它的 REST API 与你自己的应用集成。[Terminals](https://github.com/open-webui/terminals/blob/main/LICENSE) 对个人非商业用途免费；商业或组织内部的生产使用需要带 Terminals 权限的 [Open WebUI 企业版许可证](/enterprise)。
+Open Terminal 采用 [MIT 许可证](https://github.com/open-webui/open-terminal/blob/main/LICENSE)，也可通过 REST API 与自己的应用集成。[Terminals](https://github.com/open-webui/terminals/blob/main/LICENSE) 可免费用于开发和测试。生产使用需持有具备 Terminals 访问权限的 [Open WebUI 企业许可证](/enterprise)。

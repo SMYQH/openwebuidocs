@@ -5,17 +5,11 @@ title: "备份"
 
 # 备份您的实例 {#backing-up-your-instance}
 
- :::warning
-本教程由社区贡献，Open WebUI 团队不提供支持。它仅演示如何按具体使用场景自定义 Open WebUI。想参与贡献？请查看贡献教程。
-:::
+没有人喜欢数据丢失！
 
- 没有人喜欢数据丢失！
+如果自行托管 Open WebUI，可以制定正式的备份计划，为部分配置额外保留第二份和第三份副本。
 
- 如果您正在自托管 Open WebUI，可能希望制定某种正式的备份计划，以确保保留配置的第二份和第三份副本。
-
- 本指南旨在为用户提供一些基本建议，说明如何进行备份。
-
- 本指南假设用户已通过 Docker 安装 Open WebUI（或计划这样做）。对于 pip、uv 和 Conda 安装，请参见 [pip、uv 和 Conda 安装](#pip-uv-and-conda-installs)。
+本指南假设用户已通过 Docker 安装 Open WebUI（或计划这样做）。对于 pip、uv 和 Conda 安装，请参见 [pip、uv 和 Conda 安装](#pip-uv-and-conda-installs)。
 
 ## 确保数据持久化 {#ensuring-data-persistence}
 
@@ -25,7 +19,7 @@ title: "备份"
 
 :::note
 
-**设置 > 数据库**（管理员区域）中的 **Database** 下载并不是推荐的数据库备份方式。它按磁盘上的原样流式传输 `webui.db`；在 SQLite WAL 模式下，最近的写入可能仍保存在 `webui.db-wal` 中，因此该文件可能缺少近期数据。请按照[导出与导入数据库](/tutorials/maintenance/database)中的说明自行复制数据库文件，或在 PostgreSQL 上使用 `pg_dump`。
+**数据库**下载位于**设置 > 数据库**的管理区，会直接复制磁盘上的 `webui.db`。使用 SQLite 的 WAL 模式时，近期写入可能仍存放在 `webui.db-wal` 中，下载的文件可能缺少近期数据。请按[导出和导入数据库](/tutorials/maintenance/database)中的说明手动复制数据库文件，或使用 `pg_dump` 处理 PostgreSQL。
 
 :::
 
@@ -33,7 +27,7 @@ Docker 容器是临时性的，必须将数据持久化到宿主机文件系统�
 
 ## 使用 Docker 卷 {#using-docker-volumes}
 
-如果使用项目仓库中的 Docker Compose 配置，Open Web UI 的数据会保存在 Docker 卷中。
+如果使用项目仓库中的 Docker Compose 来部署 Open WebUI，则会使用 Docker 卷。
 
 Ollama 和 Open WebUI 的挂载配置为：
 
@@ -59,7 +53,7 @@ open-webui:
 
 ## 使用直接宿主机绑定 {#using-direct-host-binds}
 
-一些用户使用直接（固定）绑定到宿主机文件系统的方式部署 Open Web UI，如下所示：
+有些用户部署 Open WebUI 时，直接将宿主机文件系统的固定路径绑定到容器中，例如：
 
 ```yaml
 services:
@@ -75,7 +69,7 @@ services:
       - /opt/open-webui:/app/backend/data
 ```
 
-如果采用这种部署方式，请记下这些绑定挂载在宿主机上的实际路径。
+如果你的实例以这种方式部署，请记录这些宿主机路径。
 
 ## pip、uv 和 Conda 安装 {#pip-uv-and-conda-installs}
 
@@ -88,7 +82,7 @@ python -c "import open_webui, pathlib; print(pathlib.Path(open_webui.__file__).r
 需要备份两样东西：
 
 - **数据目录。** 它保存与 Docker 卷相同的文件，列表见[持久化数据存储中的文件](#files-in-persistent-data-store)。
-- **`.webui_secret_key` 文件**，除非你已在环境中设置 [`WEBUI_SECRET_KEY`](/reference/env-configuration#webui_secret_key)。`open-webui serve` 会在首次启动时于你运行命令所在的目录中创建它，而不是放在数据目录里，并且每次启动都会打印它的路径：`Loading WEBUI_SECRET_KEY from <path>`。恢复实例时若缺少该文件，会生成新密钥，从而让所有人退出登录。
+- **`.webui_secret_key` 文件**，除非在环境中设置了 [`WEBUI_SECRET_KEY`](/reference/env-configuration#webui_secret_key)。`open-webui serve` 首次启动时会在命令的运行目录中创建此文件，而不是在数据目录中。每次启动时都会输出其路径，格式为 `Loading WEBUI_SECRET_KEY from <path>`。恢复的实例如果缺少该文件，会生成新密钥，导致所有人退出登录。
 
 复制之前请先停止 Open WebUI，这样 `webui.db` 和它的 `webui.db-wal` 文件才会以相同状态被复制。
 
@@ -122,7 +116,7 @@ python -c "import open_webui, pathlib; print(pathlib.Path(open_webui.__file__).r
 
 **Export Config** 会下载 `config-<timestamp>.json`，这是一个扁平的 JSON 对象，用点分隔的键（如 `openai.api_base_urls` 或 `ui.banners`）保存 `config` 表中的每一行。
 
-- 该文件以明文保存机密：连接 API 密钥（`openai.api_keys`）、网页搜索 API 密钥、Jupyter token 和密码，以及 OAuth 客户端密钥。请像保存密码文件一样对待它。
+- 该文件以明文保存密钥，包括连接的 API 密钥（`openai.api_keys`）、Web 搜索的 API 密钥、Jupyter token、Jupyter 密码以及 OAuth 客户端密钥。请像保管密码文件一样保管它。
 - 它不包含存储在 `config` 表之外的一切：用户、聊天、模型、知识库、文件、functions 和 tools。仅以环境变量存在的设置（例如 `WEBUI_SECRET_KEY`）也不在其中。
 - 在 `ENABLE_PERSISTENT_CONFIG=False` 时，该文件保存的是 Open WebUI 实际运行所用的值，而这些值起始于环境变量。
 
@@ -134,13 +128,13 @@ python -c "import open_webui, pathlib; print(pathlib.Path(open_webui.__file__).r
 
 # 文件级备份方案 {#file-level-backup-approaches}
 
-备份应用数据的第一种方式是采用文件级备份方法，确保 Open Web UI 的持久化数据得到妥善备份。
+文件级备份将持久化的 Open WebUI 数据以文件形式复制。
 
-技术服务的备份方式几乎无穷无尽，但 `rsync` 作为增量任务的热门选择，将在此作为示例使用。
+备份服务的方法有很多。本指南以使用 `rclone` 将数据复制到云存储为例。
 
-用户可以针对整个 `data` 目录一次性备份所有实例数据，也可以创建更有选择性的备份任务，针对各个组件分别备份。您还可以为目标添加更具描述性的名称。
+可以备份整个 `data` 目录，也可以针对各组件拆成更小的备份任务。
 
-一个示范性的 rsync 任务如下所示：
+用于备份模型的 rclone 任务示例：
 
 ```bash
 
@@ -148,7 +142,7 @@ python -c "import open_webui, pathlib; print(pathlib.Path(open_webui.__file__).r
 
 # Configuration
 SOURCE_DIR="."  # Current directory (where the file structure resides)
-B2_BUCKET="b2://OpenWebUI-backups" # Your Backblaze B2 bucket
+B2_BUCKET="b2:OpenWebUI-backups" # Your Backblaze B2 bucket
 B2_PROFILE="your_rclone_profile" # Your rclone profile name
 
 # Ensure rclone is configured with your B2 credentials
@@ -171,7 +165,7 @@ EXCLUDE_LIST=(
 # Construct exclude arguments for rclone
 EXCLUDE_ARGS=""
 for EXCLUDE in "${EXCLUDE_LIST[@]}"; do
-    EXCLUDE_ARGS="$EXCLUDE_ARGS --exclude '$EXCLUDE'"
+    EXCLUDE_ARGS="$EXCLUDE_ARGS --exclude $EXCLUDE"
 done
 
 # Function to perform rclone sync with error checking
@@ -197,17 +191,17 @@ exit 0
 
 ## 带容器中断的 Rsync 任务 {#rsync-job-with-container-interruption}
 
-为保持数据完整性，通常建议在停止数据库写入后备份数据库文件。可修改上面的示例任务，在运行备份脚本前停止应用栈，完成后再启动。
+为了保证数据完整性，通常建议在文件系统停止写入时备份数据库。可微调上面的备份任务，让它先停止服务栈，再运行备份脚本，最后恢复服务。
 
 这种方式会导致实例停机。可在无人使用实例时运行该任务，也可每天在线备份，并每周停机做一次更稳妥的备份。
 
-``` bash
+```bash
 
 #!/bin/bash
 
 # Configuration
 COMPOSE_FILE="docker-compose.yml" # Path to your docker-compose.yml file
-B2_BUCKET="b2://OpenWebUI-backups" # Your Backblaze B2 bucket
+B2_BUCKET="b2:OpenWebUI-backups" # Your Backblaze B2 bucket
 B2_PROFILE="your_rclone_profile" # Your rclone profile name
 SOURCE_DIR="."  # Current directory (where the file structure resides)
 
@@ -229,7 +223,7 @@ EXCLUDE_LIST=(
 # Construct exclude arguments for rclone
 EXCLUDE_ARGS=""
 for EXCLUDE in "${EXCLUDE_LIST[@]}"; do
-    EXCLUDE_ARGS="$EXCLUDE_ARGS --exclude '$EXCLUDE'"
+    EXCLUDE_ARGS="$EXCLUDE_ARGS --exclude $EXCLUDE"
 done
 
 # Function to perform rclone sync with error checking
@@ -348,8 +342,8 @@ backup_sqlite
 rclone copy "$SOURCE" "$DESTINATION" $EXCLUDE_FILTERS --progress
 
 # Remove old backups, keeping the most recent NUM_SNAPSHOTS
-find "$B2_BUCKET" -type d -name "open-webui-backup-*" | sort -r | tail -n +$((NUM_SNAPSHOTS + 1)) | while read dir; do
-  rclone purge "$dir"
+rclone lsf --dirs-only "$B2_BUCKET" | grep '^open-webui-backup-' | sort -r | tail -n +$((NUM_SNAPSHOTS + 1)) | while read -r dir; do
+  rclone purge "$B2_BUCKET/${dir%/}"
 done
 
 echo "Backup completed to $DESTINATION"
@@ -359,7 +353,7 @@ echo "Backup completed to $DESTINATION"
 
 ## 时间点快照 {#point-in-time-snapshots}
 
-除了进行备份之外，用户还可能希望创建时间点快照，这些快照可以存储在本地（服务器上）、远程或两者都存储。
+除备份外，还可以创建时间点快照，并存储在本地（服务器上）、远端，或同时存储在两处。
 
 ```bash
 
@@ -400,7 +394,7 @@ exit 0
 
 # 商业工具 {#commercial-utilities}
 
-除了自编备份脚本之外，您还可以使用商业解决方案，这类工具通常通过在服务器上安装代理来抽象备份操作的复杂性。这超出了本文的讨论范围，但它们是方便的解决方案。
+除了自己编写备份脚本，还可以选择商业方案。它们通常在服务器上安装代理，代你处理复杂的备份操作。
 
 ---
 
@@ -408,9 +402,9 @@ exit 0
 
 您的 Open WebUI 实例可能部署在您控制的宿主机（物理机或虚拟机）上。
 
-宿主机级别的备份是对整个虚拟机（而非运行中的应用）进行快照或备份。
+主机级备份会复制整台虚拟机，包括应用。
 
-有些用户可能将其作为主要或唯一的保护手段，而另一些用户可能将其作为额外的数据保护层。
+有些人仅依赖这种方式保护数据，也有人在其他备份之外额外使用这一层保护。
 
 # 我需要多少份备份？ {#how-many-backups-do-i-need}
 
@@ -427,7 +421,7 @@ exit 0
 
 ## 示范备份方案 2（主存储 + 3 份副本） {#model-backup-plan-2-primary--3-copies}
 
-这个备份方案稍微复杂，但更为全面——每日向两个云存储提供商推送，以获得额外冗余。
+此方案更复杂，覆盖也更充分。它每天将备份推送到两家云存储提供商，以增加冗余。
 
 | 频率 | 目标 | 技术 | 描述 |
 |---|---|---|---|
@@ -437,12 +431,12 @@ exit 0
 
 # 扩展主题 {#additional-topics}
 
-为了使本指南保持合理的详尽程度，以下附加主题未作详细介绍，但根据您为实例数据保护计划投入的时间，这些主题可能值得关注：
+本指南未涵盖的主题：
 
 | 主题 | 描述 |
 |---|---|
 | SQLite 内置备份 | 考虑使用 SQLite 的 `.backup` 命令实现一致的数据库备份方案。 |
-| 加密 | 修改备份脚本，对静态备份数据进行加密。若要加密运行中的数据库所用存储，请参阅[数据库静态加密说明](/reference/database-schema#database-encryption-with-sqlcipher)。 |
+| 加密 | 修改备份脚本，对静态备份数据进行加密。若要加密运行中的数据库所用存储，请参阅[数据库静态加密说明](/reference/database-schema#can-the-database-be-encrypted)。 |
 | 灾难恢复与测试 | 制定灾难恢复计划，并定期测试备份和恢复流程。 |
 | 其他备份工具 | 探索其他命令行备份工具，如 `borgbackup` 或 `restic`，以获得更高级的功能。 |
 | 邮件通知与 Webhook | 实现邮件通知或 webhook，以监控备份成功或失败的情况。 |

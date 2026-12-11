@@ -1,0 +1,182 @@
+---
+title: "文档设置（管理员）"
+sidebar_position: 3
+---
+
+import Anchor from '@site/src/components/Anchor';
+
+管理员可在管理设置的**设置 > 文档**中配置上传文件的读取、嵌入和搜索方式。该标签页从上到下依次为**内容提取**、**嵌入**、**检索**、**文件**、**集成**和**危险区域**。点击**保存**后更改生效。
+
+![文档与检索设置](/images/admin/admin-documents.png)
+
+此处每项设置都有对应的环境变量，详见[环境变量参考](/reference/env-configuration#retrieval-augmented-generation-rag)。标记为 `ConfigVar` 的变量在首次启动时读取并保存，此后使用此标签页保存的值，环境变量将被忽略。
+
+有关标签页顶部的**内容提取引擎**，参见专门的[文档提取](/features/knowledge/document-extraction)页面。
+
+## 跳过嵌入并发送完整文档 {#bypass-embedding-and-retrieval}
+
+**跳过嵌入和检索**位于**内容提取**下。这个选项将聊天和知识库的上传文件都保存为提取后的文本，跳过嵌入，并将全文发送给模型。分块、**嵌入**及大部分**检索**设置会隐藏。此时每份文档都必须能放进模型的上下文窗口。该设置适合长上下文模型搭配短文档的环境，也适合嵌入处理耗时过长的情况（[`BYPASS_EMBEDDING_AND_RETRIEVAL`](/reference/env-configuration#bypass_embedding_and_retrieval)）。
+
+## 更改文档分块方式 {#chunking}
+
+以下选项位于**内容提取**下，适用于保存后处理的文件：
+
+| 设置 | 默认值 | 作用 |
+|---|---|---|
+| **文本分割器** | **默认（字符）** | 规定分块大小的计算方式。**Token (Tiktoken)**统计 Tiktoken token 数。**Token (Transformers)**使用**分词器模型**中指定的 Hugging Face 分词器（例如 `bert-base-uncased`）统计 token 数，使分块边界与嵌入模型的分词器相符。精简镜像不支持 Transformers 模式。对应变量为 [`TEXT_SPLITTER`](/reference/env-configuration#text_splitter) 和 [`TOKENIZER_MODEL`](/reference/env-configuration#tokenizer_model)（旧名称 `RAG_TEXT_SPLITTER` 和 `RAG_TOKENIZER_MODEL` 仍有效）。 |
+| **Markdown 标题文本分割器** | 开启 | 先按 Markdown 标题（H1 至 H6）切分文档，使同一节的内容归在一起，然后应用文本分割器。 |
+| **分块大小** | `1024` | 每个分块的最大字符数或 token 数。 |
+| **分块重叠** | `100` | 相邻分块共用的内容量，确保在边界被截断的句子仍能找到。 |
+| **最小分块大小目标** | `0`（关闭） | 使用 Markdown 标题分割器时显示。小于此大小的分块会合并到相邻分块中，避免单独的标题、目录条目或单行段落成为内容过少的分块。设为**分块大小**的一半左右通常效果较好。 |
+
+**分词器模型**留空时会使用本地嵌入模型的分词器，该分词器仅在默认引擎中可用。使用 Ollama、OpenAI 或 Azure OpenAI 生成嵌入时必须填写此字段，否则处理会失败并显示 `Tokenizer model required for Token (Transformers) text splitter`。
+
+新上传的文件立即采用新分块设置。已建立索引的文件保留旧分块，仍可使用。若要让新旧文件的结果一致，请重建索引。
+
+## 选择嵌入模型 {#embedding}
+
+**嵌入模型引擎**决定由谁计算嵌入向量：**默认（SentenceTransformers）**在 Open WebUI 内运行模型，也可以使用 **Ollama**、**OpenAI**或 **Azure OpenAI**。外部引擎会显示 **API 基础 URL**和 **API 密钥**字段，Azure OpenAI 还会显示**版本**（[`RAG_EMBEDDING_ENGINE`](/reference/env-configuration#embedding_engine)）。
+
+**嵌入模型**默认为 `sentence-transformers/all-MiniLM-L6-v2`。切换到 OpenAI 或 Azure OpenAI 会自动填入 `text-embedding-3-small`。使用 Ollama 时必须填写该字段。使用默认引擎时，点击字段旁的下载按钮会立即应用该模型，并在需要时从 Hugging Face 下载。精简镜像无法使用默认引擎，必须选用外部引擎。
+
+| 设置 | 默认值 | 作用 |
+|---|---|---|
+| **嵌入批大小** | `1` | 本地模型每批处理的分块数，或外部引擎每次请求处理的分块数。增大此值（例如设为 `32`）可加快本地引擎为大型上传文件生成嵌入的速度，但会增加内存占用。使用外部引擎时，仅在提供商接受每次请求包含多个输入的情况下增大此值。 |
+| **异步嵌入处理** | 开启 | 仅适用于外部引擎。并发发送嵌入请求。 |
+| **嵌入并发请求数** | `0`（无限制） | 仅适用于外部引擎。限制同时发出的请求数。建议设为 `5` 或 `10`，适用于提供商返回 `429 Too Many Requests` 的情况。 |
+| **查询前缀**、**内容前缀** | 留空 | 位于**高级**下。适用于搜索查询和存储文本需要不同前缀的嵌入模型。请按模型要求保留结尾的空格。对外部引擎，前缀会添加到文本中，除非通过 [`RAG_EMBEDDING_PREFIX_FIELD_NAME`](/reference/env-configuration#embedding_prefix_field_name)将前缀作为单独字段发送。默认引擎将前缀作为 `prompt` 传给 SentenceTransformers。 |
+
+不同模型的嵌入向量无法混用。更改嵌入模型或**内容前缀**后，请[重建索引](#re-index-after-changing-settings)，否则基于旧向量的检索结果可能质量低下或毫无意义。
+
+默认引擎默认逐块生成嵌入向量，因此处理大型 CSV 或大量 PDFs 可能需要很长时间。可提高**嵌入批大小**，或改用外部嵌入引擎。如果 Ollama 同时为嵌入模型和聊天模型提供服务，但内存不足以同时加载两者，回复会长时间停顿，直到 Ollama 完成模型切换。请选择体积足够小、能常驻内存的嵌入模型（用 `ollama ps` 查看），或将 [`RAG_OLLAMA_BASE_URL`](/reference/env-configuration#embedding_ollama_base_url) 指向单独的 Ollama。
+
+## 调整检索 {#retrieval-settings}
+
+**检索**部分决定将多少文档内容提供给模型：
+
+| 设置 | 默认值 | 作用 |
+|---|---|---|
+| **全文阈值类型** | **默认（字符）** | 决定下列阈值按字符还是按 Tiktoken token 计数。 |
+| **全文阈值（字符）**或**（Token）** | `50000` | 如果文件的提取文本不超过阈值，就跳过搜索并发送全文。超过阈值的文件改用检索，且不会截断文件。`0` 始终使用检索。用户自己的**全文**开关仍优先。 |
+| **始终使用全文** | 关闭 | 无论文档大小，均提供全文。用户会看到 `Full text is always enabled by your administrator.`，下方的搜索设置也会隐藏（[`RAG_FULL_CONTEXT`](/reference/env-configuration#retrieval_full_context)）。 |
+| **混合搜索** | 关闭 | 结合 BM25 关键词搜索和向量搜索，并对结果重排（[`ENABLE_RAG_HYBRID_SEARCH`](/reference/env-configuration#enable_hybrid_search)）。 |
+| **丰富混合搜索文本** | 关闭 | 适用于混合搜索。将文件名、标题、章节和片段加入关键词索引，以改善关键词匹配。 |
+| **重排引擎** | **默认（SentenceTransformers）** | 适用于混合搜索。参见下表。 |
+| **重排模型** | 留空 | 适用于混合搜索。用于对结果重新评分的模型，例如 `BAAI/bge-reranker-v2-m3`。留空时使用余弦相似度评分。 |
+| **重排批大小** | `32` | 本地重排模型每批评分的查询与段落对数。外部引擎会在一次请求中发送所有结果。 |
+| **Top K** | `10` | 传给模型的分块数。在混合搜索中，也表示每次查询为重排检索的候选分块数（[`RAG_TOP_K`](/reference/env-configuration#retrieval_top_k)）。 |
+| **重排 Top K** | `10` | 适用于混合搜索。每次查询重排后保留并传给模型的分块数。 |
+| **相关性阈值** | `0.0` | 适用于混合搜索。丢弃评分低于此值的结果。重排模型返回原始分数时允许使用负值。 |
+| **BM25 权重** | `0.5` | 适用于混合搜索。点击**默认**切换到**自定义**，再通过滑块在语义匹配（`0`）与字面匹配（`1`）之间调整权重。 |
+
+开启**混合搜索**无需重建索引。向量搜索沿用已有的嵌入向量，关键词搜索使用已保存的分块文本。
+
+三种重排引擎的区别在于调用的对象：
+
+| 引擎 | 设置值 | 所需配置 | 说明 |
+|---|---|---|---|
+| <Anchor id="reranker-default" />**默认（SentenceTransformers）** | 留空 | **重排模型**：Hugging Face 模型 ID 或本地路径 | 作为 CrossEncoder 加载（`jinaai/jina-colbert-v2` 作为 ColBERT），因此不支持 Ollama 模型标签。精简镜像不支持此引擎。保存时如果加载失败，混合搜索会关闭，日志会显示 `Error loading reranking model:`。 |
+| <Anchor id="reranker-external" />**外部** | `external` | **API 基础 URL**填入完整的重排端点（例如 `https://api.yourprovider.com/v1/rerank`），**API 密钥**可选 | Open WebUI 用 POST 发送 JSON，其中包含 `model`、`query`、`documents` 和 `top_n`，并从响应读取 `results[].index` 和 `results[].relevance_score`。聊天端点和嵌入端点不会按此格式响应。 |
+| <Anchor id="reranker-decisions" />**Decisions API** | `decisions` | **API 基础 URL**填入基础 URL，并设置**重排模型** | Open WebUI 会附加 `/decisions`。选择此引擎后，会自动填入 `https://api.openai.com/v1` 和 `gpt-6-luna`。 |
+
+混合搜索遇到错误时会静默回退到向量搜索。如果效果看起来没变，请查看 `DEBUG` 级别的日志（参见[混合搜索或重排没有效果](/troubleshooting/feature-not-working#hybrid-search-or-the-reranker-changes-nothing)）。
+
+另有两项相关设置位于其他位置。**检索查询生成**位于管理设置的**设置 > 系统模型**，启用后，系统模型会在检索之前将对话改写成搜索查询（[`ENABLE_RETRIEVAL_QUERY_GENERATION`](/reference/env-configuration#enable_retrieval_query_generation)）。[`RAG_SYSTEM_CONTEXT=True`](/reference/env-configuration#retrieval_system_context)将检索到的上下文放入系统消息，而非用户消息，使其位置固定，便于提供商在后续提问中复用提示词缓存。
+
+## 编辑 RAG 模板 {#rag-template}
+
+**RAG 模板**位于**检索**部分底部。这个提示词封装检索到的段落，并放在用户消息之前。留空会使用默认模板，其中还包含如何引用段落的说明。使用自定义模板时，应保留该说明（[`RAG_TEMPLATE`](/reference/env-configuration#retrieval_prompt_template)）。
+
+在需要插入检索段落的位置放置 `{{CONTEXT}}`（或旧版 `[context]`）。缺少占位符时，段落无处插入。使用多个占位符时，每个位置都会插入上下文。请省略 `{{QUERY}}` 和 `[query]`：用户消息始终附在模板后，使用查询占位符会使它出现两次。
+
+## 限制上传 {#limit-uploads}
+
+**文件**部分限制可上传的内容。留空表示无限制。
+
+| 设置 | 适用范围 |
+|---|---|
+| **允许的文件扩展名** | 不带点号的扩展名，以逗号分隔，例如 `pdf, docx, txt`。上传其他格式会失败，并显示 `File type <extension> is not allowed`。留空允许所有格式（[`RAG_ALLOWED_FILE_EXTENSIONS`](/reference/env-configuration#allowed_file_extensions)）。 |
+| **最大上传大小** | 聊天和知识库中单个文件的大小上限（MB，[`RAG_FILE_MAX_SIZE`](/reference/env-configuration#file_max_size)）。 |
+| **最大上传数量** | 聊天中可同时使用的文件数（[`RAG_FILE_MAX_COUNT`](/reference/env-configuration#file_max_count)）。 |
+| **知识库批量上传限制** | 单次向知识库上传的文件数（[`KNOWLEDGE_MAX_UPLOAD_COUNT`](/reference/env-configuration#knowledge_max_upload_count)）。 |
+| **知识库文件大小限制** | 知识库中单个文件的大小上限（MB，[`KNOWLEDGE_MAX_FILE_SIZE`](/reference/env-configuration#knowledge_max_file_size)）。 |
+| **知识库文件数量限制** | 每个知识库的文件数（[`KNOWLEDGE_MAX_FILE_COUNT`](/reference/env-configuration#knowledge_max_file_count)）。 |
+| **图像压缩宽度**、**图像压缩高度** | 上传图像压缩后的像素尺寸（[`FILE_IMAGE_COMPRESSION_WIDTH`](/reference/env-configuration#file_image_compression_width)）。 |
+
+知识库所有者可以为单个知识库设置更低的上限（参见[文件限制](/features/knowledge/knowledge-bases#file-limits)）。
+
+Office 和 EPUB 文件采用归档格式，因此还要检查解包后的大小。解包大小的阈值按原文件大小乘以 100 计算，最小为 10 MB，最大为**最大上传大小**，该设置留空时最大为 100 MB。超过阈值时，上传会失败并显示 `Document archive is too large after decompression`。正常文档很少触发此限制。
+
+## 修改设置后重建索引 {#re-index-after-changing-settings}
+
+**重建向量索引**位于**危险区域**下。它在一个后台任务中使用当前设置重建所有已存储的向量，包括用户记忆、知识库搜索索引、知识库中的所有文件，以及聊天上传等其他已索引文件。此任务会一并应用提取、分块和嵌入设置的更改。
+
+| 更改项 | 是否需要重建索引？ |
+|---|---|
+| 嵌入模型、引擎或**内容前缀** | 需要。新旧向量无法比较。 |
+| 分块大小、重叠或分割器 | 无需重建，但为获得一致结果，建议重建。 |
+| 提取引擎、PDF 设置、CSV 摘要 | 仅已建立索引的文件需要重建。 |
+| **混合搜索**、重排、Top K | 无需重建。 |
+
+重建索引会通过提取引擎重新处理每个保留原文件的文件。因此，除了生成嵌入的耗时，还需考虑重新提取的耗时。如果使用付费嵌入 API，还需考虑费用。在知识库[文件查看器](/features/knowledge/knowledge-bases#browse-preview-and-correct-files)中修正的文本会被新提取的内容覆盖。音频、图像和视频文件保留已存文本，缺少原文件或提取失败的文件也一样。
+
+任务运行时，**重建向量索引**下方的说明会显示处理阶段和文件数，按钮会变为**停止**。同一时间只能运行一个重建索引任务。完成前搜索结果可能不完整。点击**停止**后，剩余向量会等下次运行时才重建。任务结束时会显示提示。单个文件出错不会中断任务，所以即使报告成功，也应检查服务器日志，找出需要处理的文件。
+
+## 重置上传内容或向量存储 {#reset-uploads-or-the-vector-store}
+
+**危险区域**的另外两个按钮影响实例中的所有用户，且操作无法撤销：
+
+| 按钮 | 删除内容 | 保留内容 |
+|---|---|---|
+| **重置上传目录** | 所有文件记录、所有存储的文件（位于当前使用的本地上传目录或 S3、GCS、Azure 存储中），以及向量存储 | 清空后的知识库和已失去向量的记忆 |
+| **重置向量存储/知识库** | 向量存储和所有知识库 | 上传的文件和已失去向量的记忆 |
+
+使用默认的 Chroma 数据库时，重置向量存储会移除所有集合，包括知识库、单个文件、缓存的 Web 搜索结果和记忆。记忆保留文本，因此可以通过**重建向量索引**重建其向量。
+
+## 选择向量数据库 {#choose-a-vector-database}
+
+启动时，系统会将嵌入向量存储在 [`VECTOR_DB`](/reference/env-configuration#vector_db)指定的数据库中。默认使用嵌入式 ChromaDB。精简镜像仅支持 `pgvector`，因此默认使用它。
+
+| 值 | 维护方 |
+|---|---|
+| `chroma`、`pgvector` | Open WebUI 团队 |
+| `elasticsearch`、`mariadb-vector`、`milvus`、`opengauss`、`opensearch`、`oracle23ai`、`pinecone`、`qdrant`、`s3vector`、`valkey`、`weaviate` | 社区贡献者，属于非核心集成 |
+
+嵌入式 ChromaDB 将数据保存在本地 SQLite 文件中，仅允许一个进程写入。因此，使用多个工作进程或副本时不安全。此类部署可选择 `pgvector`、`mariadb-vector`、`milvus` 或 `qdrant`，也可将 ChromaDB 作为服务器运行（[`CHROMA_HTTP_HOST`](/reference/env-configuration#chroma_http_host)）。切换数据库不会迁移现有向量，之后请重建索引。
+
+## 将现有向量数据库用作知识库 {#use-an-existing-vector-database-as-a-knowledge-base}
+
+可以让知识库直接使用已维护的向量存储，无需上传文档。Open WebUI 会在聊天时查询该存储，文档、嵌入向量和索引仍保留在你的存储中。此功能处于实验阶段，配置可能随版本变化。
+
+在管理设置中打开**设置 > 集成**，点击**添加连接**（位于**外部知识源**下）。支持的提供商有**兼容 OpenAI**的服务（OpenAI 向量存储、Azure OpenAI v1 和 LiteLLM）、**Qdrant**、**Milvus**和 **pgvector**。使用 Qdrant、Milvus 或 pgvector 时，必须安装该提供商的 Python 客户端（例如 `qdrant-client` 或 `pymilvus`），并将其纳入 Open WebUI 镜像。支持的 Qdrant 服务器版本见 [Qdrant 设置](/reference/env-configuration#qdrant)。
+
+**OpenAI 兼容服务。**提供商使用构建存储时采用的嵌入模型执行搜索。填写**端点**（对于 Azure OpenAI，填写 `/openai/v1` URL）和 **API 密钥 / 令牌**，再点击**验证连接**加载存储。开启**将存储列为知识库**后，**存储 ID**所列的存储（留空表示全部）会在**工作空间 > 知识**中显示为只读知识库。系统从端点实时读取，访问权限在连接上设置。关闭此选项时，可通过一个或多个存储创建知识库，每个知识库都需要一条返回文档的**测试查询**。
+
+**Qdrant、Milvus和 pgvector。**Open WebUI 使用自己的嵌入模型对问题进行嵌入，并按向量查询你的数据库。因此，已存向量必须由**同一个嵌入模型**生成，且维度相同，否则搜索结果毫无意义。请填写**端点**、**API 密钥 / 令牌**（pgvector 无需填写）、**超时**（默认 30 秒）和**集合**。此外，还需填写**数据库**（用于 Milvus），或**表**和**集合字段**（用于 pgvector）。然后映射记录字段：
+
+| 字段 | Qdrant | Milvus | pgvector |
+|---|---|---|---|
+| **内容字段**（分块文本） | `payload.text` | `data.text` | `text` |
+| **向量字段** | 未命名的向量 | `vector` | `vector` |
+| **元数据字段** | `payload.metadata` | `metadata` | `vmetadata` |
+| **文档 ID 字段** | `id` | `id` | `id` |
+
+可使用点号分隔的路径访问嵌套字段。只有**测试查询**返回结果后，才可以创建或保存知识源。随后它会和其他知识库一样显示在**工作空间 > 知识**中。如果结果的 `source` 字段包含网址，引用中的标题会链接到该页面。
+
+启用[检索查询生成](/reference/env-configuration#enable_retrieval_query_generation)时，所有生成的查询会同时运行。系统按排名合并结果、去除重复项，最多保留设置的结果数。连接中的**重排结果**选项位于**高级**下。启用后，系统会使用本标签页选定的重排模型，对各查询结果重新评分，丢弃低于相关性阈值的结果。每个查询最多保留**重排 Top K**项，最后将合并后的列表按分数排序。
+
+## 允许用户从 Google Drive 或 OneDrive 选择文件 {#let-users-pick-files-from-google-drive-or-onedrive}
+
+**集成**部分用于启用 **Google Drive** 和 **OneDrive** 选项。它们位于聊天的 **+** > **附件**菜单。启用前，需要分别通过环境变量配置凭据并重启。
+
+**Google Drive**（[`ENABLE_GOOGLE_DRIVE_INTEGRATION`](/reference/env-configuration#enable_google_drive_integration)）需要 [`GOOGLE_DRIVE_CLIENT_ID`](/reference/env-configuration#google_drive_client_id) 和 [`GOOGLE_DRIVE_API_KEY`](/reference/env-configuration#google_drive_api_key)。在 Google Cloud 项目中：
+
+1. 启用 **Google Drive API** 和 **Google Picker API**。
+2. 创建 OAuth 2.0 客户端。将**已获授权的 JavaScript 来源**和**已获授权的重定向 URI**均设为同一个 URL，即你用来打开 Open WebUI 的地址，如有端口则一并填写。
+3. 在 OAuth 同意屏幕上，将应用状态设为**正式发布**，或保留为**测试**并将你的用户添加为测试用户。添加 `https://www.googleapis.com/auth/drive.file` 作用域。这是 Open WebUI 请求的唯一作用域，仅覆盖用户自己选择的文件。Google 将它归为非敏感作用域，因此自托管实例无需验证，用户也不会看到“未验证应用”警告。
+4. 创建 API 密钥。在**应用限制**中选择**网站**，并添加你的 Open WebUI URL。在 **API 限制**中仅允许 Drive 和 Picker APIs。
+5. 将 `GOOGLE_DRIVE_CLIENT_ID` 设为 Google 显示的完整客户端 ID（`<project number>-....apps.googleusercontent.com`，选择器会从中读取项目编号），并将 `GOOGLE_DRIVE_API_KEY` 设为 API 密钥，切勿填入 OAuth 客户端密钥。重启后，在此处启用 **Google Drive**。
+
+用户可以同时选择多个文件。设置了**最大上传数量**后，选择器最多允许选择剩余名额的文件数。某个文件下载失败时会报告错误，其他文件仍会附加。选择器以列表视图打开，因为 `drive.file` 作用域不允许访问缩略图。
+
+**OneDrive**（[`ENABLE_ONEDRIVE_INTEGRATION`](/reference/env-configuration#enable_onedrive_integration)）可提供 **Microsoft OneDrive（个人）**，条件是设置了 [`ONEDRIVE_CLIENT_ID_PERSONAL`](/reference/env-configuration#onedrive_client_id_personal)。它也可提供 **Microsoft OneDrive（工作或学校）**，条件是设置了 [`ONEDRIVE_CLIENT_ID_BUSINESS`](/reference/env-configuration#onedrive_client_id_business)、[`ONEDRIVE_SHAREPOINT_URL`](/reference/env-configuration#onedrive_sharepoint_url)和 [`ONEDRIVE_SHAREPOINT_TENANT_ID`](/reference/env-configuration#onedrive_sharepoint_tenant_id)。两者需要独立的 Azure 应用注册，均以你的 Open WebUI URL 作为单页应用重定向 URI，并在弹出窗口中登录。注册步骤参见 [OneDrive 和 SharePoint 指南](/tutorials/integrations/onedrive-sharepoint)。

@@ -1,0 +1,207 @@
+---
+title: "语音转文字引擎"
+sidebar_position: 4
+---
+
+# 语音转文字引擎 {#speech-to-text-engines}
+
+语音转文字引擎将语音输入和标准语音通话转为文本。前往**设置 > 音频**的管理员区域，在**语音转文字引擎**下选择引擎，填写出现的字段，然后点击**保存**。对应的变量是 [`AUDIO_STT_ENGINE`](/reference/env-configuration#audio_stt_engine)。快速对比请参阅[如何选择语音转文字引擎？](/features/voice#which-stt-engine)
+
+![管理员音频设置中选择了 OpenAI 引擎的语音转文字设置](/images/tutorials/stt/stt-config.png)
+
+## Whisper（本地） {#whisper-local}
+
+默认引擎（`AUDIO_STT_ENGINE` 为空）。Open WebUI 在自己的服务器上使用 [faster-whisper](https://github.com/SYSTRAN/faster-whisper)转录。音频全程留在你的设备上，且不会产生服务费用。精简镜像未包含此引擎。
+
+| 设置 | 值 |
+| :--- | :--- |
+| **STT 模型** | Whisper 模型大小：`tiny`、`base`（默认）、`small`、`medium` 或 `large`。模型越大越准确，但运行速度越慢。点击字段旁的下载按钮可加载新模型。 |
+
+可通过环境变量调整：
+
+- [`WHISPER_MODEL`](/reference/env-configuration#whisper_model)：初始模型，默认为 `base`。模型文件存入 [`WHISPER_MODEL_DIR`](/reference/env-configuration#whisper_model_dir)。
+- [`WHISPER_COMPUTE_TYPE`](/reference/env-configuration#whisper_compute_type)：所有镜像默认均为 `int8`，包括 `:cuda` 镜像。在 GPU 上设为 `float16`（或 `int8_float16`）。`float32` 最慢，但适用于所有环境。
+- [`WHISPER_LANGUAGE`](/reference/env-configuration#whisper_language)：强制使用一种 ISO 639-1 语言代码，例如 `en`。也适用于 OpenAI 和 Deepgram 引擎，并覆盖每位用户的**语言**设置。
+- [`WHISPER_MULTILINGUAL`](/reference/env-configuration#whisper_multilingual)：默认为 `false`，只使用模型的英语版本。对其他语言，请设为 `true`。
+- [`WHISPER_VAD_FILTER`](/reference/env-configuration#whisper_vad_filter)：开启语音活动检测，跳过静音片段。
+- [`WHISPER_MODEL_AUTO_UPDATE`](/reference/env-configuration#whisper_model_auto_update)：自动下载模型更新。离线模式下关闭。
+
+对于较小的模型，CPU 转录往往能达到 GPU 的速度，并且没有相关兼容性问题。旧款 GPUs 的计算类型错误见[音频故障排查](/troubleshooting/feature-not-working#whisper-stt-not-working--compute-type-error)。
+
+## OpenAI {#openai}
+
+托管转录服务，无需本地模型。
+
+| 设置 | 值 |
+| :--- | :--- |
+| **语音转文字引擎** | **OpenAI** |
+| **API 基础 URL** | `https://api.openai.com/v1` |
+| **API 密钥** | 你的 OpenAI API 密钥。未设置时，初始值取自 `OPENAI_API_KEY`，与 `https://api.openai.com/v1` 配对。 |
+| **请求格式** | **多部分上传**（默认） |
+| **STT 模型** | `gpt-transcribe` |
+
+`AUDIO_STT_MODEL` 默认为空，因此务必设置模型。OpenAI 的转录模型如下：
+
+| 模型 | 说明 |
+| :--- | :--- |
+| `gpt-transcribe` | 推荐使用的当前模型。词错误率约为 `whisper-1` 的一半。 |
+| `gpt-live-transcribe` | 低延迟流式转录 |
+| `whisper-1` | 旧版 Whisper large-v2。字段中仍有此推荐项，但即将下线（见下文）。 |
+
+OpenAI 将从其服务移除 `whisper-1`、`gpt-4o-transcribe`、`gpt-4o-mini-transcribe` 和 `gpt-4o-transcribe-diarize` 四个模型，API 下线日期为 2027-02-26。如果**STT 模型**使用其中任一模型，请在此日期前切换至 `gpt-transcribe`。请参阅 [OpenAI 弃用页面](https://developers.openai.com/api/docs/deprecations)。
+
+Open WebUI 会在请求中发送用户的**语言**设置（或 `WHISPER_LANGUAGE`）。如果请求失败，会省略语言后重试。两者均留空时，由 OpenAI 检测语言。变量：[`AUDIO_STT_OPENAI_API_BASE_URL`](/reference/env-configuration#audio_stt_openai_api_base_url)、[`AUDIO_STT_OPENAI_API_KEY`](/reference/env-configuration#audio_stt_openai_api_key)、[`AUDIO_STT_MODEL`](/reference/env-configuration#audio_stt_model)。
+
+```yaml
+environment:
+  - AUDIO_STT_ENGINE=openai
+  - AUDIO_STT_OPENAI_API_KEY=sk-...
+  - AUDIO_STT_MODEL=gpt-transcribe
+```
+
+## 自托管的 OpenAI 兼容服务器 {#self-hosted}
+
+**OpenAI** 引擎适用于实现了 `/v1/audio/transcriptions` 的任何服务器。选择引擎只是选择 API 协议，无需 OpenAI 账户。此示例使用 [LocalAI](https://localai.io/docs/installation/) 和原版 Whisper base 模型。
+
+启动启用身份验证的 LocalAI 服务器，监听端口 8081（需要在该机器上安装 FFmpeg）：
+
+```bash
+mkdir -p models backends
+local-ai backends install whisper --backends-path ./backends
+local-ai models install whisper-1 --models-path ./models --backends-path ./backends
+
+export LOCALAI_API_KEY='replace-with-your-own-secret'
+local-ai run --address 127.0.0.1:8081 --models-path ./models --backends-path ./backends
+```
+
+LocalAI 模型库中的 `whisper-1` 通过 `whisper.cpp` 运行 Whisper base 模型。此名称只是本地标识符。连接 Open WebUI 前请先测试：
+
+```bash
+curl --fail-with-body http://127.0.0.1:8081/v1/audio/transcriptions \
+  -H "Authorization: Bearer $LOCALAI_API_KEY" \
+  -F model=whisper-1 \
+  -F file=@recording.wav \
+  -F response_format=json
+```
+
+响应应包含 `text` 字段。然后按下表设置：
+
+| 设置 | 值 |
+| :--- | :--- |
+| **语音转文字引擎** | **OpenAI** |
+| **API 基础 URL** | Open WebUI **后端**可以访问的地址，以 `/v1` 结尾（见下文） |
+| **API 密钥** | 你在 `LOCALAI_API_KEY` 中设置的密钥 |
+| **请求格式** | **多部分上传** |
+| **STT 模型** | 服务器上的模型名称，此处为 `whisper-1` |
+
+用户需将个人的**语音转文字引擎**保留为**默认**，录音才会发到此服务器。
+
+请求由后端发出，因此容器内的 `127.0.0.1` 指向容器自身：
+
+| 部署方式 | API 基础 URL |
+| :--- | :--- |
+| 两者均直接运行在同一台主机上 | `http://127.0.0.1:8081/v1` |
+| 两个容器位于同一个 Docker 网络中，LocalAI 监听端口 8080，服务名为 `localai` | `http://localai:8080/v1` |
+| Open WebUI 在 Docker Desktop 中运行，LocalAI 在可访问的主机网络接口上监听端口 8081 | `http://host.docker.internal:8081/v1` |
+
+只绑定到 `127.0.0.1` 的主机服务可能无法从容器访问。允许其他主机访问 LocalAI 时，请保持身份验证开启。
+
+| 症状 | 解决方法 |
+| :--- | :--- |
+| 连接被拒绝或超时 | 从 Open WebUI 后端所在的主机或容器检查地址，并确认 LocalAI 在可访问的网络接口和端口上监听。 |
+| 401 或 403 | 保存的**API 密钥**必须与 LocalAI 的密钥一致。 |
+| 找不到模型 | 使用相同的授权标头调用 `GET /v1/models`，列出已安装的模型名称。 |
+| 404 | 基础 URL 应以 `/v1` 结尾。Open WebUI 会自行附加 `/audio/transcriptions`。 |
+| 音频解码错误 | 确保 LocalAI 可以使用 FFmpeg，再用 `curl` 测试 WAV 文件。对于浏览器录音，请检查[支持的类型](#accepted-audio)是否包含浏览器发送的类型。 |
+| 错误提到 `response_format` | 中间的代理添加了该字段。请参阅[OpenAI 兼容 STT 在代理后失败](/troubleshooting/feature-not-working#openai-compatible-stt-fails-behind-a-proxy)。 |
+
+**请求格式**决定音频的发送方式。**多部分上传**发送表单，包含 `model`、`language`（如果已设置）和 `file`。**JSON Base64** 发送 JSON 请求体，其中 `model`、`language` 和 `input_audio` 是三个字段，最后一个字段包含 Base64 编码的音频及其 `format`。对应变量为 [`AUDIO_STT_OPENAI_API_REQUEST_FORMAT`](/reference/env-configuration#audio_stt_openai_api_request_format)（`multipart` 或 `json`）。Open WebUI 不会发送 `response_format`，且只读取响应中的 `text` 字段。特定后端的选项请参阅 [LocalAI 的转录文档](https://localai.io/docs/features/audio-to-text/)。
+
+## Azure AI Speech {#azure}
+
+Open WebUI 会将每段录音发送到 Azure 的[快速转录 API](https://learn.microsoft.com/azure/ai-services/speech-service/fast-transcription-create)。你需要创建 Azure Speech 资源（又称用于 Speech 的 Foundry 资源），所在区域必须在**快速转录**列中有勾选标记，详见 Microsoft 的 [Speech 服务区域表](https://learn.microsoft.com/azure/ai-services/speech-service/regions?tabs=stt)。Microsoft 的文档标明 Azure Government 不支持快速转录，因此该环境无法使用此引擎。
+
+| 设置 | 值 |
+| :--- | :--- |
+| **语音转文字引擎** | **Azure AI Speech** |
+| **API 密钥** | Azure 门户中**资源管理 > 密钥和终结点**下的任一密钥 |
+| **Azure 区域** | 资源的区域标识符，例如 `westus` 或 `westeurope`。留空时使用 `eastus`。密钥仅适用于所属区域，用于其他区域会导致身份验证失败。 |
+| **语言区域设置** | 用户使用的语言，用逗号分隔，不加空格，例如 `en-US,de-DE` |
+| **端点 URL** | 留空，使用资源自身端点时才填写（见下文） |
+| **最大说话人数** | 留空时为 `3` |
+
+**语言区域设置。** Azure 会从 Open WebUI 发送的语言区域设置中，为每段录音选出一种主要语言。留空时，Open WebUI 会发送 `en-US`、`es-ES`、`es-MX`、`fr-FR`、`hi-IN`、`it-IT`、`de-DE`、`en-GB`、`en-IN`、`ja-JP`、`ko-KR`、`pt-BR` 和 `zh-CN`。缩小列表范围并提高候选语言的准确性有助于改善检测效果。如果音频中没有列表里的任何语言，Azure 会尝试自行识别。每个语言区域设置均按输入原样发送，因此 `en-US, de-DE` 会发送带前导空格的 `" de-DE"`。用户个人的**语言**设置对此引擎无效。请参阅 Microsoft 的[语言支持](https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=stt)。
+
+**端点 URL。** 请求默认发往 `https://<region>.api.cognitive.microsoft.com`。**端点 URL**会替换该地址，Open WebUI 会附加 `/speechtotext/transcriptions:transcribe?api-version=2024-11-15`。只需输入协议和主机，例如资源的 `https://<resource-name>.cognitiveservices.azure.com`，去掉 Azure 显示在末尾的 `/`。
+
+**最大说话人数。** Open WebUI 始终要求 Azure 区分说话人，并以此值为人数上限。最终保留的是合并后的转录文本，其中没有说话人标签。
+
+**较长的录音。** 超过 20 MB 的音频会拆成多段（参阅[支持的音频](#accepted-audio)），每段作为独立请求发送并单独检测语言。跳过预处理时，文件会整个发送。Open WebUI 拒绝超过 200 MB 的文件，Microsoft 要求 API 版本 `2024-11-15` 的音频短于 2 小时。
+
+变量：[`AUDIO_STT_AZURE_API_KEY`](/reference/env-configuration#audio_stt_azure_api_key)、[`AUDIO_STT_AZURE_REGION`](/reference/env-configuration#audio_stt_azure_region)、[`AUDIO_STT_AZURE_LOCALES`](/reference/env-configuration#audio_stt_azure_locales)、[`AUDIO_STT_AZURE_BASE_URL`](/reference/env-configuration#audio_stt_azure_base_url)、[`AUDIO_STT_AZURE_MAX_SPEAKERS`](/reference/env-configuration#audio_stt_azure_max_speakers)。
+
+故障排查：
+
+- **"Azure API key and region are required for Azure STT"**：未保存密钥。
+- **"External: Access denied due to invalid subscription key or wrong API endpoint"**：检查密钥，确认**Azure 区域**与资源所在区域一致，且**端点 URL**不含路径。
+- **"External: Resource not found"**：**端点 URL**的主机名后有路径。
+- **Language could not be identified**：Azure 返回的消息。请将**语言区域设置**设为实际使用的语言。
+- **"An error occurred during transcription."**：其他 Azure 错误。错误代码和消息列于服务器日志中包含 `Azure STT error` 的那一行。
+- **以 "Failed to parse Azure response:" 开头的消息**：Azure 响应缺少转录文本。
+- **以 "Error transcribing chunk:" 开头的消息**：请求未到达 Azure，例如区域名称输入有误。
+
+如果密钥和区域正确，但仍无法转录，请确认你的区域是否支持快速转录。Microsoft 的[配额和限制](https://learn.microsoft.com/azure/ai-services/speech-service/speech-services-quotas-and-limits)仅列出标准（S0）层级的快速转录限制。
+
+## Mistral 语音转文字（Voxtral） {#mistral}
+
+| 设置 | 值 |
+| :--- | :--- |
+| **语音转文字引擎** | **MistralAI** |
+| **API 基础 URL** | `https://api.mistral.ai/v1`（默认） |
+| **API 密钥** | 你的 Mistral API 密钥 |
+| **STT 模型** | `voxtral-mini-2602`（Voxtral Mini Transcribe 2） |
+| **使用 Chat Completions API** | 关闭 |
+
+请显式设置模型。留空时，Open WebUI 会回退到 `voxtral-mini-latest`，而 Mistral 已停止发布 `-latest` 别名。请从 [Mistral 模型概览](https://docs.mistral.ai/getting-started/models/models_overview/)中选择带日期的 ID。此引擎会拒绝超过 20 MB 的录音。
+
+**使用 Chat Completions API**（仅在选择 **MistralAI** 时显示）会将请求发送到 `<API Base URL>/chat/completions`，跳过转录端点。请求会发送**STT 模型**和一条用户消息，其中音频以 Base64 编码存入 `input_audio`，另附指令 `Transcribe this audio exactly as spoken in its original language. Do not translate it to another language.` 若用户设置了**语言**，指令则变为 `Transcribe this audio exactly as spoken in <language>. Do not translate it.` 响应的消息内容会作为转录文本，因此请将**STT 模型**设为在 Chat Completions 上支持音频的 Mistral 模型。FLAC 和 MP3 会原样发送，其他编码会先转换为 MP3。开启 [`BYPASS_PYDUB_PREPROCESSING`](/reference/env-configuration#bypass_pydub_preprocessing)会跳过转换，而该设置在精简镜像中始终开启。
+
+变量：[`AUDIO_STT_MISTRAL_API_KEY`](/reference/env-configuration#audio_stt_mistral_api_key)、[`AUDIO_STT_MISTRAL_API_BASE_URL`](/reference/env-configuration#audio_stt_mistral_api_base_url)、[`AUDIO_STT_MISTRAL_USE_CHAT_COMPLETIONS`](/reference/env-configuration#audio_stt_mistral_use_chat_completions)、[`AUDIO_STT_MODEL`](/reference/env-configuration#audio_stt_model)。
+
+故障排查：
+
+- **"Mistral API key is required for Mistral STT"**：未保存密钥。
+- **"Failed to parse Mistral response: Empty transcript in response"**：响应中没有文本。如果开启了**使用 Chat Completions API**，请尝试其他**STT 模型**或关闭此选项。
+- **"Audio conversion failed. Chat completions API requires mp3 or wav format."**：缺少 FFmpeg 或文件已损坏。请以 WAV 或 MP3 格式录音，或关闭该选项。
+- **"Mistral chat transcription requires MP3 or WAV in slim; local conversion is unavailable."**：精简镜像无法转换音频，因此开启该选项时只支持 `.mp3` 和 `.wav` 文件。
+
+## Deepgram {#deepgram}
+
+| 设置 | 值 |
+| :--- | :--- |
+| **语音转文字引擎** | **Deepgram** |
+| **API 密钥** | 你的 Deepgram API 密钥 |
+| **STT 模型** | 可选。从 Deepgram 提供的 [Deepgram 模型列表](https://developers.deepgram.com/docs/models)选择模型名称。留空时使用 Deepgram 的默认模型。 |
+
+Open WebUI 将音频发送到 `https://api.deepgram.com/v1/listen`，启用智能格式化，并在相应字段已设置时附带模型以及用户的**语言**设置（或 `WHISPER_LANGUAGE`）。首次请求失败时，会省略语言后重试。端点固定不变。出现错误时，`External:` 后显示 Deepgram 的消息。变量：[`DEEPGRAM_API_KEY`](/reference/env-configuration#deepgram_api_key)、[`AUDIO_STT_MODEL`](/reference/env-configuration#audio_stt_model)。
+
+## Web API（浏览器） {#web-api}
+
+使用 **Web API**（`AUDIO_STT_ENGINE=web`）时，每位用户的浏览器通过自带的语音识别进行转录，录音不会发往服务器。识别质量和语言支持取决于浏览器。标准语音通话需要服务器转录，因此此引擎不支持标准语音通话。实时语音通话仍可使用。
+
+即使管理员选择其他引擎，用户也可以为个人语音输入选择 **Web API**。设置项位于**设置 > 音频**。
+
+## 支持哪些音频文件 {#accepted-audio}
+
+录音和上传的音频必须先通过两项检查，才能转录：
+
+- **MIME 类型。** **支持的 MIME 类型**（除 **Web API** 外的引擎均显示此设置项）或 [`AUDIO_STT_SUPPORTED_CONTENT_TYPES`](/reference/env-configuration#audio_stt_supported_content_types) 接受以逗号分隔的列表，例如 `audio/wav,audio/mpeg,video/*`。留空（默认）时，Open WebUI 接受 `audio/*` 和 `video/webm`。
+- **文件扩展名。**[`AUDIO_STT_ALLOWED_EXTENSIONS`](/reference/env-configuration#audio_stt_allowed_extensions) 默认为 `mp3,wav,m4a,webm,ogg,flac,mp4,mpga,mpeg`。其他扩展名会被拒绝并返回 `400 Invalid audio file extension`。留空可跳过检查。管理员设置中没有对应字段。
+
+随后 Open WebUI 会为各引擎预处理音频。列表之外的格式会转换为 MP3，超过 20 MB 的音频会重新编码成较小的 MP3。如果仍然太大，就会拆成最大 20 MB 的片段分别转录，再合并结果。此步骤需要 FFmpeg，标准的 Docker 镜像已包含它。开启 [`BYPASS_PYDUB_PREPROCESSING`](/reference/env-configuration#bypass_pydub_preprocessing) 会跳过此步骤并原样发送文件。精简镜像始终跳过此步骤。
+
+## 服务器上的录音存储 {#server-side-recording-storage}
+
+录音到达转录端点后，服务器会先将原始音频写入 `DATA_DIR/cache/audio/transcriptions`，再发送给引擎。处理结束后，服务器仍会保留该文件。决定保留哪些音频，以及如何保护数据卷及其备份时，请将此目录纳入考虑。浏览器语音识别（**Web API**）不会通过此端点发送录音。
+
+其他问题，例如麦克风访问、缺少 FFmpeg 或识别效果不佳，请参阅[音频故障排查](/troubleshooting/feature-not-working#speech-to-text-stt-issues)。
