@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 import { load } from "cheerio";
 
 const entryFiles = ["agents.txt", "llms.txt", "llms-full.txt"];
+const legacyFiles = new Map([
+	["agents-4dc6e43d839b4b37a7e62704c4834ebd.txt", "agents.txt"],
+	["llms-1b8c7f68364d84801e67b75ab6b4825f.txt", "llms.txt"],
+	["llms-full-06c4a1fcfaa3960bf98fdcfed050f4ee.txt", "llms-full.txt"],
+]);
 
 function verifyDiscovery(read, siteUrl) {
 	const guide = read("agents.txt");
@@ -20,14 +25,12 @@ function verifyDiscovery(read, siteUrl) {
 	assert.ok(robots.includes(new URL("agents.txt", siteUrl).href), "Wrong robots agent guide URL");
 
 	const redirects = read("_redirects");
-	for (const name of entryFiles) {
-		const stem = name.slice(0, -4);
+	for (const [legacy, name] of legacyFiles) {
 		const target = new URL(name, siteUrl).pathname;
-		assert.ok(redirects.includes("/assets/files/" + stem + "-*.txt " + target + " 301"),
+		assert.ok(redirects.includes("/assets/files/" + legacy + " " + target + " 301"),
 			"Missing legacy redirect for " + name);
 	}
-	assert.ok(redirects.indexOf("/assets/files/llms-full-") < redirects.indexOf("/assets/files/llms-*.txt"),
-		"The specific full-corpus redirect must precede the index rule");
+	assert.ok(!/^\/assets\/files\/\S*\*/m.test(redirects), "Legacy download paths must be exact");
 }
 
 for (const basePath of ["/", "/manual/"]) {

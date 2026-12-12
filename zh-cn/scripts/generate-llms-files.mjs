@@ -130,9 +130,9 @@ const robotsLines = [
 fs.writeFileSync(path.join(BUILD_DIR, "robots.txt"), robotsLines.join("\n"), "utf8");
 
 const redirects = [
-	"/assets/files/llms-full-*.txt " + fullUrl.pathname + " 301",
-	"/assets/files/llms-*.txt " + indexUrl.pathname + " 301",
-	"/assets/files/agents-*.txt " + agentsUrl.pathname + " 301",
+	"/assets/files/agents-4dc6e43d839b4b37a7e62704c4834ebd.txt " + agentsUrl.pathname + " 301",
+	"/assets/files/llms-1b8c7f68364d84801e67b75ab6b4825f.txt " + indexUrl.pathname + " 301",
+	"/assets/files/llms-full-06c4a1fcfaa3960bf98fdcfed050f4ee.txt " + fullUrl.pathname + " 301",
 	"",
 ];
 fs.writeFileSync(path.join(BUILD_DIR, "_redirects"), redirects.join("\n"), "utf8");
