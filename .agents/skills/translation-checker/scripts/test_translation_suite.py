@@ -364,6 +364,92 @@ class ExtractionTests(Fixture):
 
 
 class VerificationTests(Fixture):
+    def strong_findings(self, target, suffix=".mdx"):
+        source = Document("**Label.** Description.\n", suffix, self.terms)
+        translated = Document(target, suffix, self.terms)
+        return [issue.line for issue in compare("fixture" + suffix, source, translated, self.config)
+                if issue.code == "strong-emphasis"]
+
+    def test_strong_delimiter_flanking(self):
+        text = generated_cjk(3)
+        for target in (
+            f"**{text}。**{text}",
+            f"{text}**+**{text}",
+            f"**[{text}](/alpha)**{text}**[{text}](/beta)**{text}",
+            f"**`literal`**{text}",
+            f"**{text}：**API {text}",
+            f"API**+ > {text}**",
+            f"***{text}。***{text}",
+            f"start **word **{text}。**{text}",
+        ):
+            with self.subTest(target=target):
+                self.assertEqual(self.strong_findings(target), [1])
+        for target in (
+            f"**{text}**{text}",
+            f"**{text}**。{text}",
+            f"{text} **+** {text}",
+            f"[**{text}**](/alpha){text}[**{text}**](/beta){text}",
+            f"**`literal`** {text}",
+            f"**{text}\n{text}**{text}",
+            f"***{text}***{text}",
+        ):
+            with self.subTest(target=target):
+                self.assertEqual(self.strong_findings(target), [])
+
+    def test_strong_delimiter_line_in_markdown_and_mdx_blocks(self):
+        text = generated_cjk(3)
+        failing = f"**{text}。**{text}"
+        targets = (
+            (f"---\ntitle: {text}\n---\n\n> **{text}\n> {text}。**{text}", 6),
+            (f"| {text} | {text} |\n| --- | --- |\n| {text} | {failing} |", 3),
+            (f"<Tabs>\n  <TabItem>\n\n    {failing}\n\n  </TabItem>\n</Tabs>", 4),
+            (f":::tip {failing}\n\n{text}\n\n:::", 1),
+            (f"## {failing} {{#heading}}", 1),
+            (f"<span>{failing}</span>", 1),
+            (f"[{failing}][]\n\n[{failing}]: /reference\n", 1),
+        )
+        for target, line in targets:
+            with self.subTest(target=target):
+                self.assertEqual(self.strong_findings(target), [line])
+        for suffix in (".md", ".mdx"):
+            with self.subTest(suffix=suffix):
+                self.assertEqual(self.strong_findings(f"    {failing}", suffix), [1])
+                explicit_markdown = f"---\nmdx:\n  format: md\n---\n\n    {failing}"
+                self.assertEqual(self.strong_findings(explicit_markdown, suffix), [])
+
+    def test_strong_delimiter_ignores_literal_asterisks(self):
+        text = generated_cjk(3)
+        failing = f"**{text}。**{text}"
+        for target in (
+            f"---\ntitle: '{failing}'\n---\n\n{text}\n",
+            f"```txt\n{failing}\n```\n",
+            f"`{failing}`\n",
+            f"<span title=\"{failing}\">{text}</span>",
+            f"<span>**{text}</span><span>{text}。**{text}</span>",
+            f"{{/* {failing} */}}\n\n{text}",
+            f"<!--\n{failing}\n-->\n\n{text}",
+            rf"\*\*{text}。\*\*{text}",
+            f"** STATUS **{text}",
+            f"| {text} | {text} |\n| --- | --- |\n| **{text} | {text}。**{text} |",
+        ):
+            with self.subTest(target=target):
+                self.assertEqual(self.strong_findings(target), [])
+
+    def test_strict_audit_reports_unrendered_strong_at_target_line(self):
+        text = generated_cjk(3)
+        self.put(self.source, "page.md", "**Label.** Description.\n")
+        target = self.put(self.target, "page.md", f"\n**{text}。**{text}\n")
+        report = self.root / "report.json"
+        options = ["--source", str(self.source), "--target", str(self.target), "--report", str(report), "--strict"]
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(check_main(options), 1)
+        [issue] = json.loads(report.read_text(encoding="utf-8"))["issues"]
+        self.assertEqual((issue["path"], issue["line"], issue["code"], issue["severity"]),
+                         ("page.md", 2, "strong-emphasis", "error"))
+        target.write_text(f"\n**{text}**。{text}\n", encoding="utf-8")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(check_main(options), 0)
+
     def test_setting_default_cannot_be_satisfied_by_another_setting_or_body(self):
         def section(key, value, label):
             return f"#### `{key}`\n\n- Type: `int`\n- {label}: {value}\n- Description: `10000`.\n\n"
@@ -1351,6 +1437,19 @@ class UpdateTests(Fixture):
         bundle = self.fill(prepare(self.source, self.target, self.config, []))
         apply_bundle(bundle, self.source, self.target, self.config)
         self.assertFalse((self.target / "a.md").exists())
+
+    def test_candidate_cannot_write_unrendered_strong(self):
+        self.put(self.source, "page.md", "**Label.** Description.\n")
+        bundle = prepare(self.source, self.target, self.config, [])
+        segment = bundle["files"][0]["segments"][0]
+        opening, closing = PLACEHOLDER.findall(segment["source"])
+        text = generated_cjk(3)
+        segment["translation"] = f"{opening}{text}。{closing}{text}。"
+        with self.assertRaisesRegex(ValueError, r"strong-emphasis \(line 1\)"):
+            apply_bundle(bundle, self.source, self.target, self.config, write=True)
+        self.assertFalse((self.target / "page.md").exists())
+        segment["translation"] = f"{opening}{text}{closing}。{text}。"
+        apply_bundle(bundle, self.source, self.target, self.config)
 
     def test_stale_target_source_or_config_rejected(self):
         src = self.put(self.source, "a.md", "Source body paragraph.\n")

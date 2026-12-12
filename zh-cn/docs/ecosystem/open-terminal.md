@@ -56,6 +56,6 @@ Terminals 可以停止空闲的环境，同时保留其持久化文件，然后�
 2. **[连接到 Open WebUI](/features/open-terminal/setup/connecting)。** 在管理区域的**设置 > 集成**中，找到**机器**区域，添加地址和 API 密钥。
 3. **在聊天中选择并使用机器。** 选择合适的模型或已安装的智能体，提供一个文件或项目，并说明你需要什么可用的结果。
 
-如需按需创建工作区，请**[部署 Terminals](https://github.com/open-webui/terminals#quick-start)**，然后在 Open WebUI 的**新建机器**菜单中创建第一个模板。如需用桌面应用连接自己的电脑，请使用 [Open WebUI Tether](/ecosystem/tether)。
+如需按需创建工作区，请[**部署 Terminals**](https://github.com/open-webui/terminals#quick-start)，然后在 Open WebUI 的**新建机器**菜单中创建第一个模板。如需用桌面应用连接自己的电脑，请使用 [Open WebUI Tether](/ecosystem/tether)。
 
 Open Terminal 采用 [MIT 许可证](https://github.com/open-webui/open-terminal/blob/main/LICENSE)，也可通过 REST API 与自己的应用集成。[Terminals](https://github.com/open-webui/terminals/blob/main/LICENSE) 可免费用于开发和测试。生产使用需持有具备 Terminals 访问权限的 [Open WebUI 企业许可证](/enterprise)。

@@ -116,7 +116,7 @@ Open WebUI 基于标准协议构建，主要使用 **OpenAI Chat Completions 协
 
   内置工具也会触发该问题，包括记忆。因此，看起来像是间歇性故障，因为只有模型选择调用工具时当前轮次才会失败。可以采取以下做法：
 
-  - 在模型的**高级参数（Advanced Params）**中把 **Function Calling** 设为 **Legacy**。此时工具会通过一个独立的非流式请求执行，不会触及受影响的代码路径。该模式下内置工具不可用。
+  - 在模型的**高级参数（Advanced Params）** 中把 **Function Calling** 设为 **Legacy**。此时工具会通过一个独立的非流式请求执行，不会触及受影响的代码路径。该模式下内置工具不可用。
   - 如果你只需要普通对话，请为该模型关闭**内置工具**能力。
   - 若要使用可用的原生工具调用，请在前面架设一个能转换到 Google 原生 API 的网关，例如 LiteLLM 或 OpenRouter，或者使用直接调用 `generateContent` 的管道。
 
@@ -512,7 +512,7 @@ Open WebUI 基于标准协议构建，主要使用 **OpenAI Chat Completions 协
   | **Model IDs** | **必填**——填写具体 Deployment Name（例如 `my-gpt4-deployment`） |
 
   :::info
-  Azure OpenAI 使用的是**部署名（deployment names）**作为模型 ID，而不是标准 OpenAI 模型名。因此你必须把部署名加入 Model IDs 白名单。
+  Azure OpenAI 使用的是**部署名（deployment names）** 作为模型 ID，而不是标准 OpenAI 模型名。因此你必须把部署名加入 Model IDs 白名单。
   :::
 
   :::tip Azure 会根据 URL 自动识别

@@ -54,9 +54,9 @@ ghcr.io/open-webui/open-webui:v0.x.x
 ## 扩展策略 {#scaling-strategy}
 
 - **平台原生自动扩缩容**：按 CPU 利用率、内存或请求数配置扩缩容规则。
-- **健康检查。**使用 `/health` 检查存活状态，使用 `/ready` 检查就绪状态。`/ready` 等待启动完成，并检查数据库和 Redis 的连接。
+- **健康检查**。使用 `/health` 检查存活状态，使用 `/ready` 检查就绪状态。`/ready` 等待启动完成，并检查数据库和 Redis 的连接。
 - **任务级环境变量**：在任务定义中通过环境变量或密钥传入所有共享基础设施配置。
-- **会话亲和性。**可选，仅在使用 `ENABLE_WEBSOCKET_SUPPORT=false` 时为必需项。参见[会话亲和性](/troubleshooting/broken-page-or-replies#session-affinity-sticky-sessions)。使用 `WEBSOCKET_MANAGER=redis` 时，无论是否启用亲和性，Redis 都会在实例间传递实时更新。
+- **会话亲和性**。可选，仅在使用 `ENABLE_WEBSOCKET_SUPPORT=false` 时为必需项。参见[会话亲和性](/troubleshooting/broken-page-or-replies#session-affinity-sticky-sessions)。使用 `WEBSOCKET_MANAGER=redis` 时，无论是否启用亲和性，Redis 都会在实例间传递实时更新。
 
 ## 关键注意事项 {#key-considerations}
 

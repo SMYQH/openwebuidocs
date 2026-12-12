@@ -43,11 +43,11 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 当提示词换到第二行时，可点击消息框右上角的按钮打开**输入**，在占据整个高度的编辑器中编辑完整提示词。关闭编辑器后，文本仍留在消息框中。
 
-消息框中的**+**按钮提供附件和聊天级开关，例如**Web 搜索**和**代码解释器**。录音会作为音频文件附加到消息中。
+消息框中的 **+** 按钮提供附件和聊天级开关，例如**Web 搜索**和**代码解释器**。录音会作为音频文件附加到消息中。
 
 - **附加文件。** 文件处理方式默认取决于**设置 > 偏好设置 > 文件 > 默认上传模式**。**相关段落**（默认）会将文件分块并按相关性检索。**全文**会将整个文件的内容放入对话。点击附件的**全文**开关可单独更改该文件的模式。参阅[检索模式](/features/knowledge/#retrieval-modes)。
-- **附加其他聊天。** 从**+ > 附件 > 引用聊天**选择自己的聊天，或将聊天从侧边栏拖到消息框中。拖动也适用于其他人拥有的聊天。整个对话以纯文本形式加入上下文，无需分块或向量搜索。你能阅读的任何聊天均可附加，包括[他人共享给你的聊天](/features/chat/sharing#using-a-shared-chat-as-context)以及[他人共享给你的文件夹](/features/folders/#sharing-folders)中的聊天。
-- **对比提示词的两个版本。** 点击**对比文本**（位于**+**菜单），或输入 `/compare`，即可并排打开当前提示词和空白的**建议修订**窗格。将改写版本粘贴到该窗格中，例如模型帮你改写的文本，然后点击**对比**，即可并排查看带更改标记的两个版本。**用于提示词**会将右侧窗格的内容填入消息框。也可以通过**对比修订**打开同一界面，该选项位于[技能](/features/skills#supporting-files)和[提示词](/features/prompts#create-a-prompt)编辑器中，以及[模型编辑器](/features/models#editor-layout)的系统提示词处。此时**应用到草稿**会将右侧窗格内容填入编辑器，你仍需手动保存。
+- **附加其他聊天。** 从 **+ > 附件 > 引用聊天**选择自己的聊天，或将聊天从侧边栏拖到消息框中。拖动也适用于其他人拥有的聊天。整个对话以纯文本形式加入上下文，无需分块或向量搜索。你能阅读的任何聊天均可附加，包括[他人共享给你的聊天](/features/chat/sharing#using-a-shared-chat-as-context)以及[他人共享给你的文件夹](/features/folders/#sharing-folders)中的聊天。
+- **对比提示词的两个版本。** 点击**对比文本**（位于 **+** 菜单），或输入 `/compare`，即可并排打开当前提示词和空白的**建议修订**窗格。将改写版本粘贴到该窗格中，例如模型帮你改写的文本，然后点击**对比**，即可并排查看带更改标记的两个版本。**用于提示词**会将右侧窗格的内容填入消息框。也可以通过**对比修订**打开同一界面，该选项位于[技能](/features/skills#supporting-files)和[提示词](/features/prompts#create-a-prompt)编辑器中，以及[模型编辑器](/features/models#editor-layout)的系统提示词处。此时**应用到草稿**会将右侧窗格内容填入编辑器，你仍需手动保存。
 
 ### 触发字符 {#trigger-characters}
 
@@ -145,7 +145,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 在单模型聊天中，**重新生成**会针对同一提示词创建另一条回复。使用回复下方的箭头切换版本。下一条消息会从你当前查看的分支继续，只有该分支上的消息会作为历史记录发送。
 
-**概览**位于**+**菜单，会在聊天旁以标签页显示整场对话的地图。每条消息显示为一张卡片，点击卡片可将聊天切换到相应分支。重新生成的回复和编辑后的提示词分别作为独立分支。若想标记回复以便在地图中再次找到，将指针悬停在模型的卡片上，再点击心形图标。已收藏的卡片会保留实心红心，再次点击即可取消。点击心形图标也会切换到该分支。除了临时聊天，收藏标记会随聊天保存。Action 插件可以通过 [`chat:message:favorite`](/reference/plugins/events-and-ui#event-types) 事件设置相同标记。
+**概览**位于 **+** 菜单，会在聊天旁以标签页显示整场对话的地图。每条消息显示为一张卡片，点击卡片可将聊天切换到相应分支。重新生成的回复和编辑后的提示词分别作为独立分支。若想标记回复以便在地图中再次找到，将指针悬停在模型的卡片上，再点击心形图标。已收藏的卡片会保留实心红心，再次点击即可取消。点击心形图标也会切换到该分支。除了临时聊天，收藏标记会随聊天保存。Action 插件可以通过 [`chat:message:favorite`](/reference/plugins/events-and-ui#event-types) 事件设置相同标记。
 
 如果回复包含工具调用、推理块或代码解释器输出，点击**编辑**会打开结构化编辑器。每项输出（文本、思考、工具调用、代码块、Web 搜索、文件搜索或计算机搜索）都会显示为单独的可折叠字段。**JSON** 开关会显示底层 [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses) 的数据，以便直接编辑。纯文本回复会打开普通文本框。
 
@@ -198,7 +198,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 侧边栏中的**新建聊天**（包括侧边栏文件夹中的同名按钮）会保留已打开的标签页。移动端顶部栏的**新建聊天**按钮和临时聊天快捷键会关闭这些标签页。双击聊天标签页可重命名聊天。如果你拥有文件夹、是管理员或有写入权限，也可在[文件夹页面](/features/folders/#the-folder-page)中用同样方式重命名文件夹。
 
-未选择机器时，选择**文件**、**新建文件**、**新建终端**、**浏览器**、**桌面**或**语音笔记**（均位于**+**菜单）会先打开机器选择器。开启[代码解释器](/features/chat/code-execution#files)时，**文件**会直接打开代码解释器文件。选定机器后，**+**菜单会增加**文件**（另开一个[文件浏览器](/features/open-terminal/file-browser#browsing)标签页）、**新建文件**（编写文件并通过**另存为**保存在机器上）及**新建终端**（另开一个 shell）。机器支持相应功能时会显示**浏览器**和**桌面**（参阅[浏览器标签页](/features/open-terminal/use-cases/web-development#the-browser-tab)）。机器支持 **Git** 且工作文件夹位于仓库内时，也会显示该选项（参阅 [Git](/features/open-terminal/file-browser#git)）。从文件浏览器打开的文件自带标签页，未保存的更改用一个圆点标记。
+未选择机器时，选择**文件**、**新建文件**、**新建终端**、**浏览器**、**桌面**或**语音笔记**（均位于 **+** 菜单）会先打开机器选择器。开启[代码解释器](/features/chat/code-execution#files)时，**文件**会直接打开代码解释器文件。选定机器后，**+** 菜单会增加**文件**（另开一个[文件浏览器](/features/open-terminal/file-browser#browsing)标签页）、**新建文件**（编写文件并通过**另存为**保存在机器上）及**新建终端**（另开一个 shell）。机器支持相应功能时会显示**浏览器**和**桌面**（参阅[浏览器标签页](/features/open-terminal/use-cases/web-development#the-browser-tab)）。机器支持 **Git** 且工作文件夹位于仓库内时，也会显示该选项（参阅 [Git](/features/open-terminal/file-browser#git)）。从文件浏览器打开的文件自带标签页，未保存的更改用一个圆点标记。
 
 拖动标签页或选中标签页后按 `Alt+Shift+Left/Right` 可重新排序，点击**x**可关闭标签页。在大屏幕上，**分屏**按钮可将工作区拆为多个窗格，或将它们重新合并。也可将标签页、侧边栏或文件夹页面中的聊天，或笔记页面中的笔记拖到窗格边缘，横向或纵向拆分视图。
 
@@ -206,7 +206,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 ### 侧边聊天 {#side-chats}
 
-通过**新建聊天**（位于**+**菜单）、**新建聊天标签页**[快捷键](#tab-shortcuts)或 `/side`，可以开启一个以当前对话为起点的聊天标签页，以便单独提问，原聊天中不会添加这些消息。每次使用都会打开一个新的编号标签页。侧边聊天具备与主聊天相同的消息框、命令和功能。它使用模型默认的工具和功能，以及主聊天的终端，且无法更换终端。
+通过**新建聊天**（位于 **+** 菜单）、**新建聊天标签页**[快捷键](#tab-shortcuts)或 `/side`，可以开启一个以当前对话为起点的聊天标签页，以便单独提问，原聊天中不会添加这些消息。每次使用都会打开一个新的编号标签页。侧边聊天具备与主聊天相同的消息框、命令和功能。它使用模型默认的工具和功能，以及主聊天的终端，且无法更换终端。
 
 侧边聊天需要[允许侧边聊天](/features/authentication-access/rbac/permissions#3-chat-permissions)权限，该权限默认对用户关闭（[`USER_PERMISSIONS_CHAT_SIDE_CHAT`](/reference/env-configuration#user_permissions_chat_side_chat)）。`/side` 还要求恰好选中一个模型。
 
@@ -243,9 +243,9 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 部分功能的行为有所不同：
 
-- **文件和图片留在聊天中。** 图片存为 Base64 数据，其他文件存为提取后的文本。在临时聊天菜单中选择**下载 > 导出聊天（.json）**会包含这些内容，导出已保存的聊天则不会。浏览器会提取什么内容、又会向后端发送什么内容，详见[临时聊天中的文档附件](/features/knowledge/document-extraction#document-attachments-in-temporary-chats)。
-- **[聊天变量](/features/models/system-prompts-and-parameters#chat-variables)**随每个请求发送，只在当前聊天存续期间保留。
-- **[消息队列](#send-while-a-reply-is-still-running)**存储在浏览器中，重新加载后会丢失。
+- **文件和图片留在聊天中。** 图片存为 Base64 数据，其他文件存为提取后的文本。在临时聊天菜单中选择**下载 > 导出聊天（.json）** 会包含这些内容，导出已保存的聊天则不会。浏览器会提取什么内容、又会向后端发送什么内容，详见[临时聊天中的文档附件](/features/knowledge/document-extraction#document-attachments-in-temporary-chats)。
+- [**聊天变量**](/features/models/system-prompts-and-parameters#chat-variables)随每个请求发送，只在当前聊天存续期间保留。
+- [**消息队列**](#send-while-a-reply-is-still-running)存储在浏览器中，重新加载后会丢失。
 - **提问和审批会在当前标签页中显示为对话框。** [询问用户工具](/features/tools/built-in-tools)发出的提问，以及根据 [**请求批准**](/features/tools#tool-approval)设置等待审批的工具调用，都会在浏览器标签页中弹出对话框。约两分钟内无人回应、离开聊天或标签页断开连接，均视为拒绝。该标签页必须正打开这场临时聊天，否则请求会立即取消。已保存的聊天在重载或断开连接后仍可继续。如果在 60 秒内且回答时限未到之前重新打开聊天，问题会再次发送。
 
 [频道](/features/channels)中的聊天与临时聊天有相同的限制，也无法使用询问用户工具。

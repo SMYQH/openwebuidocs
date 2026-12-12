@@ -187,7 +187,7 @@ API 调用方也可使用相同的控件。如何在请求中选择选项，参�
 
 ## 共享模型 {#share-a-model}
 
-编辑器右上角的**访问权限**按钮决定谁可以使用模型，可指定用户和群组，也可向所有人公开。非管理员只有拥有 [**共享模型**](/features/authentication-access/rbac/permissions#2-sharing-permissions) 权限时才能看到该按钮。已保存模型的每次共享变更都会立即保存，无需点击**保存并更新**。共享权限不允许的变更会被拒绝，并返回「You do not have permission to share with the requested audience」。列表中模型的**访问权限**操作位于**...**菜单，无需打开编辑器即可进入同一[访问设置](/features/authentication-access/rbac/groups#resource-access-rbac)。
+编辑器右上角的**访问权限**按钮决定谁可以使用模型，可指定用户和群组，也可向所有人公开。非管理员只有拥有 [**共享模型**](/features/authentication-access/rbac/permissions#2-sharing-permissions) 权限时才能看到该按钮。已保存模型的每次共享变更都会立即保存，无需点击**保存并更新**。共享权限不允许的变更会被拒绝，并返回「You do not have permission to share with the requested audience」。列表中模型的**访问权限**操作位于 **...** 菜单，无需打开编辑器即可进入同一[访问设置](/features/authentication-access/rbac/groups#resource-access-rbac)。
 
 读取权限允许用户使用模型聊天。此类模型在**工作区 > 模型**中带有**只读**标签，打开其编辑器会返回 `You do not have permission to edit this model`。Open WebUI 发送给这些用户的内容不包含模型的系统提示词和其他参数。只有所有者、管理员（启用 `BYPASS_ADMIN_ACCESS_CONTROL` 时）和具有写入权限的用户才能收到这些内容。
 

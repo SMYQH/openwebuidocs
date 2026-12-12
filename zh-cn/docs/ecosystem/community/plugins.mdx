@@ -64,7 +64,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 | **[MCP App Bridge](https://github.com/Classic298/open-webui-plugins/tree/main/mcp-app-bridge)** | 在任何 [MCP](/features/tools/mcp) 服务器上发现和调用工具，然后通过 Open WebUI 的 Rich UI 管道将应用的 UI 资源渲染为**沙盒化的交互式嵌入**显示在聊天中。遵循服务器声明的 CSP 和域策略（connect/resource/frame），并自动调整 iframe 大小。需要能通过 Streamable HTTP 端点访问的 MCP 服务器。 |
 | **[Email Composer](https://github.com/Classic298/open-webui-plugins/tree/main/email-composer)** | 将自然语言请求转化为可发送的电子邮件，以**交互式 Rich UI 卡片**呈现：富文本正文带格式工具栏、收件人/抄送/密送管理、优先级徽章、字数统计、复制为富文本、下载为 `.eml`，以及通过 `mailto:` 一键发送。需要原生函数调用；自动保存使用**允许 iframe 同源**设置。 |
 | **[Sub Agent](https://github.com/Skyzi000/open-webui-extensions/blob/main/tools/sub_agent.py)** | 将工具密集、多步骤的任务委托给在**隔离上下文**中运行的自主子智能体，只返回最终结果，这样主对话不会被中间工具调用填满。支持并行运行子智能体，通过允许/排除列表控制每个子智能体可以使用的工具（常规、MCP、终端、内置）和技能。需要原生函数调用。 |
-| **[Ollama Model Card Generator](https://openwebui.com/posts/ollama_model_card_generator_ee80d7a1)** | **管理员工具。**根据已安装的 Ollama 模型的元数据生成模型卡片，并防止覆盖现有卡片。该工具会写入数据库，请先预览。 |
+| **[Ollama Model Card Generator](https://openwebui.com/posts/ollama_model_card_generator_ee80d7a1)** | **管理员工具**。根据已安装的 Ollama 模型的元数据生成模型卡片，并防止覆盖现有卡片。该工具会写入数据库，请先预览。 |
 | **[Reveal.js Slide Deck Builder](https://openwebui.com/posts/revealjs_presentation_slide_deck_builder_rich_ui_59243191)** | 让模型在聊天中生成和渲染完全交互式的 [Reveal.js](https://revealjs.com/) HTML5 幻灯片，支持 9 种主题、键盘和箭头导航以及全屏。从 CDN 加载 Reveal.js；需要**允许 iframe 同源**用户设置。 |
 | **[Ask User](https://openwebui.com/posts/ask_user_14182520)** | 让模型在回答前暂停并弹出 1-5 个澄清问题，然后将收集到的答案反馈到其上下文中。设计上有边界限制（最多 5 个问题，无开放式后续循环），因此模糊的请求能够被清晰地界定。 |
 

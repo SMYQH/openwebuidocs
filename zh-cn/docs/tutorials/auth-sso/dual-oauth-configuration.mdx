@@ -56,11 +56,11 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 
 1.  **Microsoft** 用作内置 Microsoft 提供商，使用 `MICROSOFT_CLIENT_ID`、`MICROSOFT_CLIENT_SECRET` 和 `MICROSOFT_CLIENT_TENANT_ID` 注册，并拥有自己的租户发现 URL。`OPENID_PROVIDER_URL` 属于通用的 OIDC 提供商，该提供商还需要 `OAUTH_CLIENT_ID`。
 2.  **Google** 只要设置了 `GOOGLE_CLIENT_ID` 和 `GOOGLE_CLIENT_SECRET`，就会注册为内置 Google 提供商，与其他提供商无关。
-3.  **账号合并。**两个提供商都会返回用户的邮箱地址，因此 `OAUTH_MERGE_ACCOUNTS_BY_EMAIL=true` 确保用户点击“使用 Google 登录”或“使用 Microsoft 登录”时都进入同一账号。
+3.  **账号合并**。两个提供商都会返回用户的邮箱地址，因此 `OAUTH_MERGE_ACCOUNTS_BY_EMAIL=true` 确保用户点击“使用 Google 登录”或“使用 Microsoft 登录”时都进入同一账号。
 
 ## 故障排查 {#troubleshooting}
 
-- **重定向不匹配。**确保两个控制台中的重定向 URI 与 `MICROSOFT_REDIRECT_URI` 和 `GOOGLE_REDIRECT_URI` 匹配（若已设置），否则应与实际用于访问的 URL 匹配。Open WebUI 根据传入请求构建回调 URL。`WEBUI_URL` 指定登录后浏览器跳转的地址。
+- **重定向不匹配**。确保两个控制台中的重定向 URI 与 `MICROSOFT_REDIRECT_URI` 和 `GOOGLE_REDIRECT_URI` 匹配（若已设置），否则应与实际用于访问的 URL 匹配。Open WebUI 根据传入请求构建回调 URL。`WEBUI_URL` 指定登录后浏览器跳转的地址。
 - **合并失败**：仔细检查 `OAUTH_MERGE_ACCOUNTS_BY_EMAIL` 是否设置为 `true`。
-- **Microsoft 退出登录。**退出时，会从当前会话登录时使用的提供商查找结束会话端点，因此 Microsoft 会话不依赖 `OPENID_PROVIDER_URL` 即可退出。如果设置了 `OPENID_END_SESSION_ENDPOINT`，则以它为准。
+- **Microsoft 退出登录**。退出时，会从当前会话登录时使用的提供商查找结束会话端点，因此 Microsoft 会话不依赖 `OPENID_PROVIDER_URL` 即可退出。如果设置了 `OPENID_END_SESSION_ENDPOINT`，则以它为准。
 - **Azure AD 刷新令牌失败（`AADSTS90009`）**：如果刷新时出现“Application is requesting a token for itself”错误，请设置 `OAUTH_REFRESH_TOKEN_INCLUDE_SCOPE=true`。Azure AD 要求刷新请求显式包含权限范围。你可能还需要在 `MICROSOFT_OAUTH_SCOPE` 中加入 `offline_access` 和所需的自定义 API 权限范围。

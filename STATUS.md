@@ -24,6 +24,11 @@
 
 See the [semantic review workflow](.agents/skills/translation-semantic-review/SKILL.md) and [checker workflow](.agents/skills/translation-checker/SKILL.md). Exact exceptions expire when either document changes beyond line endings.
 
+### 2026-12-12 Chinese bold rendering
+
+- Repaired 227 lines in 57 documents. The production build generated 316 routed documentation pages with zero broken links, anchors, Markdown links, or duplicate routes.
+- Added the `strong-emphasis` audit error and candidate validation. The rule detected all 227 lines in the previous Markdown, and Chinese documentation changes now trigger the translation tooling workflow.
+
 ### 2026-12-11 Sync through `baa33de9`
 
 - Reorganized Features into six sidebar groups and replaced the old troubleshooting pages with six symptom guides.

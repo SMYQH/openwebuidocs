@@ -11,6 +11,7 @@ on:
       - ".github/workflows/translation-tools.yml"
       - "pyproject.toml"
       - "uv.lock"
+      - "zh-cn/docs/**"
   push:
     branches: [main]
     paths:
@@ -22,6 +23,7 @@ on:
       - ".github/workflows/translation-tools.yml"
       - "pyproject.toml"
       - "uv.lock"
+      - "zh-cn/docs/**"
   workflow_dispatch:
 
 jobs:

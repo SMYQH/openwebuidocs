@@ -19,9 +19,9 @@ sidebar_position: 3
 
 ![设置 > 集成中已添加连接器](/images/openapi-servers/open-webui/settings.png)
 
-**仅供自己使用：**在 [Tether](/ecosystem/tether#bring-your-own-models-and-tools) 应用中添加服务器。它会从你自己的计算机通过 Tether 访问，仅对你可见，显示在**你的设备**下，路径为**+ > 工具**。
+**仅供自己使用**：在 [Tether](/ecosystem/tether#bring-your-own-models-and-tools) 应用中添加服务器。它会从你自己的计算机通过 Tether 访问，仅对你可见，显示在**你的设备**下，路径为 **+ > 工具**。
 
-管理员添加的服务器默认隐藏，用户需要在聊天中的**+ > 工具**中自行启用。若希望某个模型的新聊天均默认启用某个服务器，请将它加入模型的**工具**一行，路径为**工作区 > 模型**。用户仍可在聊天中关闭它。
+管理员添加的服务器默认隐藏，用户需要在聊天中的 **+ > 工具**中自行启用。若希望某个模型的新聊天均默认启用某个服务器，请将它加入模型的**工具**一行，路径为**工作区 > 模型**。用户仍可在聊天中关闭它。
 
 **连接器**区域显示为灰色的条件是 [`ENABLE_TOOL_SERVERS`](/reference/env-configuration#enable_tool_servers) 为 `False`。
 
@@ -43,7 +43,7 @@ sidebar_position: 3
 | **无** | 不发送凭据。 |
 | **Bearer** | 发送你填写的**密钥**，所有用户共用。用于 API 密钥，包括 mcpo 的 `--api-key`。 |
 | **会话** | 发送用户自己的 Open WebUI 会话令牌，适合向 Open WebUI 验证身份的服务器。 |
-| **OAuth** | 发送用户登录 Open WebUI 时取得的 SSO 访问令牌。会话失效后，此类服务器会在**+ > 工具**下显示为需要登录。选择它会打开 SSO 登录页。 |
+| **OAuth** | 发送用户登录 Open WebUI 时取得的 SSO 访问令牌。会话失效后，此类服务器会在 **+ > 工具**下显示为需要登录。选择它会打开 SSO 登录页。 |
 
 用户分别以 OAuth 2.1 登录工具服务器本身的功能，仅在[MCP 连接](/features/tools/mcp#authentication-modes)上可用。
 

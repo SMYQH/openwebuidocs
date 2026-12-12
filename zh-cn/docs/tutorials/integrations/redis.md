@@ -578,7 +578,7 @@ REDIS_KEY_PREFIX="openwebui-dev"
    docker restart redis
    ```
 
-**预防方法：**始终将 `timeout` 设为合理值（如 1800 秒），并配合客户端的 `REDIS_HEALTH_CHECK_INTERVAL`（见下文）。
+**预防方法**：始终将 `timeout` 设为合理值（如 1800 秒），并配合客户端的 `REDIS_HEALTH_CHECK_INTERVAL`（见下文）。
 
 #### 问题：空闲期后首次请求出现 "Connection reset by peer" 错误 {#issue-connection-reset-by-peer-errors-on-first-request-after-idle-period}
 

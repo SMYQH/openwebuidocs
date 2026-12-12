@@ -269,11 +269,11 @@
       "reason": "The added Dify API quickstart is first-party evidence for the distinction between Dify apps' native API and the OpenAI-compatible service that an adapter must expose."
     },
     {
-      "fingerprint": "a2ec31805779cb9918410ab5db74e022a447da2ef2802869b6bd69cc5a59d8b1",
+      "fingerprint": "d15954b0a2064e2478035d7389478467a7badb68753aac7441284a9bc5127c91",
       "reason": "The extra Tether mention identifies the app that owns the personal Integrations settings. The upstream Tether guide places personal OpenAPI connections there."
     },
     {
-      "fingerprint": "c2ae2475b264c14d95d41f6845e7009cae3ca82689aef5448d640eb6127368a0",
+      "fingerprint": "0fde2900449fbef4177034d4a23121c44e122b186ebc0efb81ff1b8985958595",
       "reason": "The added local link points to the Tether guide's Bring Your Own Models and Tools section, which documents the personal OpenAPI connection path."
     },
     {
@@ -285,11 +285,11 @@
       "reason": "Keycloak: the upstream env fence at EOF lacks its closing delimiter. The Chinese file closes it and every fenced code body matches."
     },
     {
-      "fingerprint": "ce1532f73fc69770bd48651f288f7cce6fb97388e7f8ce1925d91349a7fe074d",
+      "fingerprint": "221d3cfb63463df07f058ae857ae5e6e66f0d84faf41572c38eb5dd6560e8a16",
       "reason": "The Chinese homepage keeps its translation-status notice and its link to the English source; the extra bold delimiters belong to that notice."
     },
     {
-      "fingerprint": "9f269063bd9acf205fec45d26470689e51d499fbc20f82bb62f91770b970da0b",
+      "fingerprint": "3e36dd0cb545c9fc6eea7c1fa8dd963b561adda11304d4534086dd0c6343a3cc",
       "reason": "The Chinese translation Beta notice directs readers to the official English documentation because translated content may be out of date or incomplete."
     },
     {
@@ -317,7 +317,7 @@
       "reason": "The comparison distinguishes one self-hosted SSO provider from paid multi-provider SSO and group-level controls. Its cloud paragraph distinguishes Google OAuth from OIDC and SAML. The connector guidance distinguishes periodic indexing from paid source permission sync."
     },
     {
-      "fingerprint": "ed0d502d76b37e3c4b80a595791a7254f6b93110d97877295cd9ab13ca1d0981",
+      "fingerprint": "ef671c1e11a462e67196bc2f6849c66ffa98a56e068af01fd199c9684e673475",
       "reason": "The additional brackets and bold delimiters belong to the local Tether integration link and the settings path for personal OpenAPI connections."
     },
     {

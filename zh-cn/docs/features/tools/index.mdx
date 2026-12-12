@@ -28,10 +28,10 @@ sidebar_position: 1
 
 工具需要 [`ENABLE_TOOLS`](/reference/env-configuration#enable_tools)，该功能默认开启。安装前请阅读工具代码，参见 [安装工具和函数安全吗？](#security)。
 
-- **从社区导入：**打开 [社区资源库](https://openwebui.com/search)，选择工具，点击 **获取**，输入实例的 URL（如 `http://localhost:3000`），然后点击 **导入到 WebUI**。进入工具编辑器后，检查代码并点击 **保存**。[社区插件](/ecosystem/community/plugins)介绍了如何安全浏览。
-- **从 URL 导入：**在 **工作区 > 工具**中，点击 **+**，选择 **从 URL 导入**。
-- **从文件导入：**可通过 **导入 JSON**加载工具。该选项位于 **工作区 > 工具**，接受通过 **导出 JSON**保存的文件。
-- **编写工具：**点击 **+ > 创建**可打开空白编辑器。参见 [编写工具](/reference/plugins/tools)。模型也可通过 `create_tool` [内置工具](/features/tools/built-in-tools#tool-creation)在聊天中编写工具。
+- **从社区导入**：打开 [社区资源库](https://openwebui.com/search)，选择工具，点击 **获取**，输入实例的 URL（如 `http://localhost:3000`），然后点击 **导入到 WebUI**。进入工具编辑器后，检查代码并点击 **保存**。[社区插件](/ecosystem/community/plugins)介绍了如何安全浏览。
+- **从 URL 导入**：在 **工作区 > 工具**中，点击 **+**，选择 **从 URL 导入**。
+- **从文件导入**：可通过 **导入 JSON**加载工具。该选项位于 **工作区 > 工具**，接受通过 **导出 JSON**保存的文件。
+- **编写工具**：点击 **+ > 创建**可打开空白编辑器。参见 [编写工具](/reference/plugins/tools)。模型也可通过 `create_tool` [内置工具](/features/tools/built-in-tools#tool-creation)在聊天中编写工具。
 
 **工作区 > 工具** 中某个工具所在行上的开关用于启用或停用它。该开关只出现在你有权限编辑的工具上。已停用的工具不会出现在对话中，包括已选中它的对话，并且其 Python 依赖不会被安装。
 
@@ -53,8 +53,8 @@ sidebar_position: 1
 
 ## 为聊天或模型启用工具 {#use-tools-in-chat}
 
-- **单个聊天：**打开消息输入框的 **+** 菜单，选择 **工具**并打开所需工具。
-- **使用某个模型的所有聊天：**在 **工作区 > 模型**中编辑模型，打开 **工具**一行，选择工具后点击 **保存**。使用该模型的新聊天默认启用这些工具，用户仍可将其关闭。
+- **单个聊天**：打开消息输入框的 **+** 菜单，选择 **工具**并打开所需工具。
+- **使用某个模型的所有聊天**：在 **工作区 > 模型**中编辑模型，打开 **工具**一行，选择工具后点击 **保存**。使用该模型的新聊天默认启用这些工具，用户仍可将其关闭。
 
 两种方式都受访问控制约束。用户聊天时，Open WebUI 会检查该用户是否有权读取各个工具，静默跳过不可读的工具。因此，共用模型绑定的私有工具只有在其他用户通过单独授权、群组或工具公开获得读取权限后，才会对他们生效。**工作区 > 工具**权限只控制谁可创建和管理工具。
 
@@ -68,9 +68,9 @@ sidebar_position: 1
 
 设置项 **函数调用**位于 **高级参数**，可选 **默认**（即原生）、**原生**或 **旧版**：
 
-1. **所有模型：**在管理员区域 **设置 > 模型**中，点击列表顶部的 **模型默认值**，设置 **函数调用**后点击 **保存**。此设置适用于现在和将来所有未单独设置的模型。等效的环境变量设置为 `DEFAULT_MODEL_PARAMS: '{"function_calling": "legacy"}'`。没有独立的 `FUNCTION_CALLING_MODE` 变量，只有 `"legacy"` 会改变行为。
-2. **单个模型：**在管理员区域 **设置 > 模型**中编辑模型，打开 **高级参数**，然后设置 **函数调用**。这会覆盖该模型的默认值。
-3. **单个聊天：**打开消息输入框旁的 **模型控制**菜单，进入 **控制 > 高级参数**，设置该聊天的 **函数调用**。
+1. **所有模型**：在管理员区域 **设置 > 模型**中，点击列表顶部的 **模型默认值**，设置 **函数调用**后点击 **保存**。此设置适用于现在和将来所有未单独设置的模型。等效的环境变量设置为 `DEFAULT_MODEL_PARAMS: '{"function_calling": "legacy"}'`。没有独立的 `FUNCTION_CALLING_MODE` 变量，只有 `"legacy"` 会改变行为。
+2. **单个模型**：在管理员区域 **设置 > 模型**中编辑模型，打开 **高级参数**，然后设置 **函数调用**。这会覆盖该模型的默认值。
+3. **单个聊天**：打开消息输入框旁的 **模型控制**菜单，进入 **控制 > 高级参数**，设置该聊天的 **函数调用**。
 
 ### 将所有模型切换到旧版模式 {#enable-legacy-for-all-models}
 
@@ -80,7 +80,7 @@ sidebar_position: 1
 
 每次回复前，旧版模式都会向 [系统模型](/features/models/model-settings#system-model)发送单独请求。未设置系统模型时，使用聊天模型。该请求带有两条消息：
 
-- **系统消息：**使用 **工具函数调用提示词**，可在 **提示词**区域找到，路径为管理员区域的 **设置 > 系统模型**（[`TOOLS_FUNCTION_CALLING_PROMPT_TEMPLATE`](/reference/env-configuration#tools_function_calling_prompt_template)）。该字段留空时使用内置提示词。`{{TOOLS}}` 会替换为聊天工具定义的 JSON 列表。其他占位符不会替换。
+- **系统消息**：使用 **工具函数调用提示词**，可在 **提示词**区域找到，路径为管理员区域的 **设置 > 系统模型**（[`TOOLS_FUNCTION_CALLING_PROMPT_TEMPLATE`](/reference/env-configuration#tools_function_calling_prompt_template)）。该字段留空时使用内置提示词。`{{TOOLS}}` 会替换为聊天工具定义的 JSON 列表。其他占位符不会替换。
 - **User**：`History:` 后跟最多四条你最新消息之前的消息，每条写成 `ROLE: """text"""`，然后是 `Query:` 和你最新的消息。没有更早的消息时，只发送 `Query:` 这一行。
 
 Open WebUI 读取回复中第一个 `{` 到最后一个 `}` 之间的全部内容，并将其解析为 JSON。`tool_calls` 数组中的每一项都使用各自的 `name` 和 `parameters` 执行。缺少 `tool_calls` 时，对象本身视为一次调用。`{"tool_calls": []}` 不执行任何调用。名称与所有已启用工具均不匹配时，跳过该调用，并记录 `Tool "<name>" not found`。回复为空或无效时不执行任何工具，聊天模型也不会收到工具结果。工具结果和检索文档一样，通过 RAG 模板传给聊天模型。自定义提示词必须保留 `{{TOOLS}}`，并要求输出采用上述 JSON 结构。该提示词在原生模式下无效。
@@ -135,9 +135,9 @@ Decide whether this exact tool call requires human approval before execution. Re
 
 自定义策略会完全覆盖内置策略。
 
-**默认引擎：**由聊天模型决定。Open WebUI 将策略加入系统提示词，为每个工具添加必填的 `__approval__` 参数，并在工具运行前移除此参数。仅当模型发送的值恰好是 `{"required": false}` 时，调用才无需审批。参数并非普通 JSON 对象的工具，或已自行定义 `__approval__` 的工具，不会获得该参数，始终需要审批。旧版模式不向任何工具添加该参数，因此每次调用都需审批。这种方式无需额外服务，但能影响模型的内容（如工具结果中的指令）也可能影响其判断。
+**默认引擎**：由聊天模型决定。Open WebUI 将策略加入系统提示词，为每个工具添加必填的 `__approval__` 参数，并在工具运行前移除此参数。仅当模型发送的值恰好是 `{"required": false}` 时，调用才无需审批。参数并非普通 JSON 对象的工具，或已自行定义 `__approval__` 的工具，不会获得该参数，始终需要审批。旧版模式不向任何工具添加该参数，因此每次调用都需审批。这种方式无需额外服务，但能影响模型的内容（如工具结果中的指令）也可能影响其判断。
 
-**Decisions API 引擎：**每次调用时，Open WebUI 发送 `POST <API Base URL>/decisions`，其中包含 **模型**、策略、你的最新请求和最近四条用户消息、工具定义和名称、实参、工具类型及 Open Terminal ID。服务返回调用需要审批的概率，达到或超过 **审批阈值**时须审批。服务在 5 秒内未响应、调用失败、响应无效或阈值不在 0 至 1 的数值范围内时，也需要审批。设置项包括 **API 基础 URL**（[`TOOL_PERMISSIONS_AUTO_DECISIONS_API_BASE_URL`](/reference/env-configuration#tool_permissions_auto_decisions_api_base_url)，`https://api.openai.com/v1`）、**API 密钥**（[`TOOL_PERMISSIONS_AUTO_DECISIONS_API_KEY`](/reference/env-configuration#tool_permissions_auto_decisions_api_key)）、**模型**（[`TOOL_PERMISSIONS_AUTO_DECISIONS_MODEL`](/reference/env-configuration#tool_permissions_auto_decisions_model)，`gpt-6-luna`）、**审批阈值**（[`TOOL_PERMISSIONS_AUTO_DECISIONS_THRESHOLD`](/reference/env-configuration#tool_permissions_auto_decisions_threshold)，`0.5`）。它使用的 `/decisions` 端点与工具搜索的 **Decisions API** 引擎相同。
+**Decisions API 引擎**：每次调用时，Open WebUI 发送 `POST <API Base URL>/decisions`，其中包含 **模型**、策略、你的最新请求和最近四条用户消息、工具定义和名称、实参、工具类型及 Open Terminal ID。服务返回调用需要审批的概率，达到或超过 **审批阈值**时须审批。服务在 5 秒内未响应、调用失败、响应无效或阈值不在 0 至 1 的数值范围内时，也需要审批。设置项包括 **API 基础 URL**（[`TOOL_PERMISSIONS_AUTO_DECISIONS_API_BASE_URL`](/reference/env-configuration#tool_permissions_auto_decisions_api_base_url)，`https://api.openai.com/v1`）、**API 密钥**（[`TOOL_PERMISSIONS_AUTO_DECISIONS_API_KEY`](/reference/env-configuration#tool_permissions_auto_decisions_api_key)）、**模型**（[`TOOL_PERMISSIONS_AUTO_DECISIONS_MODEL`](/reference/env-configuration#tool_permissions_auto_decisions_model)，`gpt-6-luna`）、**审批阈值**（[`TOOL_PERMISSIONS_AUTO_DECISIONS_THRESHOLD`](/reference/env-configuration#tool_permissions_auto_decisions_threshold)，`0.5`）。它使用的 `/decisions` 端点与工具搜索的 **Decisions API** 引擎相同。
 
 `search_tools` 无需审批即可运行。关闭 **自动权限**后，原先使用 **自动**的聊天将切换到 **请求审批**。
 
@@ -191,11 +191,11 @@ Decide whether this exact tool call requires human approval before execution. Re
 
 函数和 Pipelines 可以在服务器上运行任意 Python 代码，关闭工具沙箱的工作区工具也具备这一能力。这些代码可访问 Open WebUI 进程能访问的数据库、配置、文件和网络。恶意插件可能窃取数据、安装恶意软件、挖掘加密货币、横向进入其他系统，或破坏实例。
 
-- **只从可信来源安装，并先阅读代码。**如果看不懂插件会做什么，请勿安装。
+- **只从可信来源安装，并先阅读代码**。如果看不懂插件会做什么，请勿安装。
 - **精选插件也未经审核。**[社区网站](https://openwebui.com/)上的插件由作者发布，即使受到推荐、入选精选或广受欢迎，也没有经过审核。参见 [社区插件](/ecosystem/community/plugins)。
-- **将创建或导入工具的权限视同 Shell 访问权限。**获得 **工具访问**或 **导入工具**权限的用户可在服务器上运行代码，除非已启用 [工具沙箱](#tool-sandbox)。无论是否开启沙箱，都只有管理员可以创建函数。
+- **将创建或导入工具的权限视同 Shell 访问权限**。获得 **工具访问**或 **导入工具**权限的用户可在服务器上运行代码，除非已启用 [工具沙箱](#tool-sandbox)。无论是否开启沙箱，都只有管理员可以创建函数。
 - **保护数据目录。**`/app/backend/data` 位于 Docker 中，存放数据库、配置和缓存的插件代码。拥有此目录的写入权限，即可执行代码。
-- **定期审计。**检查 **工作区 > 工具**和管理员区域的 **设置 > 函数**。
+- **定期审计**。检查 **工作区 > 工具**和管理员区域的 **设置 > 函数**。
 
 MCP 和 OpenAPI 服务器独立于 Open WebUI 运行，但会收到模型填写的实参及你配置的凭据。因此，请只连接可信服务器。完整的安全模型见 [安全政策](/security)。
 
@@ -203,10 +203,10 @@ MCP 和 OpenAPI 服务器独立于 Open WebUI 运行，但会收到模型填写�
 
 请逐项检查：
 
-1. **工具已在此聊天中启用。**检查 **+ > 工具**，或模型的 **工具**一行（位于 **工作区 > 模型**）。管理员添加的工具服务器只有在用户或模型启用后才会生效。若在 **工作区 > 工具**中关闭了工具，即使选中了也会跳过。
-2. **用户可以读取工具。**如果聊天用户没有模型所绑定工具的读取权限，系统会静默跳过该工具。模型绑定的知识库也同样如此。
-3. **聊天采用原生模式。**检查 **函数调用**，分别查看聊天中的 **控制 > 高级参数**、模型的 **高级参数**和 **模型默认值**。旧版模式通过单独请求选择工具，无法使用内置工具。
-4. **允许使用内置工具。**使用内置工具须在模型编辑器中开启模型的 **内置工具**能力和相应类别，在全局开启对应功能，且用户拥有 `features.*` 权限。网页搜索、图像生成和代码解释器还需在当前聊天的消息输入框中开启。通过 API 发送且未提供 `session_id` 的请求无法使用内置工具。参见 [启用内置工具的条件](/features/tools/built-in-tools#what-turns-a-built-in-tool-on)。
-5. **知识库需要搜索。**原生模式下，绑定到模型或文件夹的知识库不会注入提示词，模型必须调用 `query_knowledge_files` 等工具。可在系统提示词中指明，例如“先用 list_knowledge，再用 query_knowledge_files，最后作答。”文档使用全文模式且未生成嵌入时，知识库工具不返回结果。参见 [知识库](/features/tools/built-in-tools#knowledge)。
-6. **模型有能力执行调用。**打开新聊天，仅启用该工具并发送简单请求。保持配置不变，换用能力更强的模型重试。如果更强的模型成功，问题出在原模型或其服务配置。即使单次调用成功，多步任务也可能需要能力更强的模型。参见 [哪些模型支持原生工具调用？](#model-requirements--caveats)。
-7. **服务器能够响应。**对于 MCP 和 OpenAPI 工具，连接、身份验证和工具服务器错误会显示在聊天或服务器日志中。参见 [MCP 故障排查](/features/tools/mcp#failed-to-connect-to-mcp-server)和 [OpenAPI 故障排查](/features/tools/openapi-servers#troubleshooting)。
+1. **工具已在此聊天中启用**。检查 **+ > 工具**，或模型的 **工具**一行（位于 **工作区 > 模型**）。管理员添加的工具服务器只有在用户或模型启用后才会生效。若在 **工作区 > 工具**中关闭了工具，即使选中了也会跳过。
+2. **用户可以读取工具**。如果聊天用户没有模型所绑定工具的读取权限，系统会静默跳过该工具。模型绑定的知识库也同样如此。
+3. **聊天采用原生模式**。检查 **函数调用**，分别查看聊天中的 **控制 > 高级参数**、模型的 **高级参数**和 **模型默认值**。旧版模式通过单独请求选择工具，无法使用内置工具。
+4. **允许使用内置工具**。使用内置工具须在模型编辑器中开启模型的 **内置工具**能力和相应类别，在全局开启对应功能，且用户拥有 `features.*` 权限。网页搜索、图像生成和代码解释器还需在当前聊天的消息输入框中开启。通过 API 发送且未提供 `session_id` 的请求无法使用内置工具。参见 [启用内置工具的条件](/features/tools/built-in-tools#what-turns-a-built-in-tool-on)。
+5. **知识库需要搜索**。原生模式下，绑定到模型或文件夹的知识库不会注入提示词，模型必须调用 `query_knowledge_files` 等工具。可在系统提示词中指明，例如“先用 list_knowledge，再用 query_knowledge_files，最后作答。”文档使用全文模式且未生成嵌入时，知识库工具不返回结果。参见 [知识库](/features/tools/built-in-tools#knowledge)。
+6. **模型有能力执行调用**。打开新聊天，仅启用该工具并发送简单请求。保持配置不变，换用能力更强的模型重试。如果更强的模型成功，问题出在原模型或其服务配置。即使单次调用成功，多步任务也可能需要能力更强的模型。参见 [哪些模型支持原生工具调用？](#model-requirements--caveats)。
+7. **服务器能够响应**。对于 MCP 和 OpenAPI 工具，连接、身份验证和工具服务器错误会显示在聊天或服务器日志中。参见 [MCP 故障排查](/features/tools/mcp#failed-to-connect-to-mcp-server)和 [OpenAPI 故障排查](/features/tools/openapi-servers#troubleshooting)。

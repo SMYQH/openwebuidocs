@@ -21,7 +21,7 @@ title: "模型"
 
 **隐藏的模型仍会列出。** **隐藏模型**只会将 `info.meta.hidden` 设为 `true`。`GET /api/models` 仍返回该模型，`/api/chat/completions` 仍可调用它。如需禁止 API 用户使用该模型，请撤销其访问权限。
 
-**将模型存入 git。**先导出并编辑，再在部署时同步：
+**将模型存入 git**。先导出并编辑，再在部署时同步：
 
 ```bash
 curl -s -H "Authorization: Bearer $OWUI_KEY" "$OWUI_URL/api/v1/models/export" > models.json
@@ -38,4 +38,4 @@ curl -s -X POST "$OWUI_URL/api/v1/models/sync" \
 - 存储在实例上的头像会导出为数据 URI。如果无法读取文件，则导出为 `null`。
 - [语音虚拟形象](/features/voice/voice-mode#voice-avatars)只导出文件 ID。目标实例上缺少这些文件时，导入或同步会返回 `403`（`Avatar or animation file is not accessible. Upload it again.`）。
 
-**Functions 也用相同方式同步。**使用 `GET /api/v1/functions/export` 导出（添加 `?include_valves=true` 可包含 Valves），通过 `POST /api/v1/functions/sync` 发送 `{"functions": [...]}` 同步。同步会删除列表之外的函数及其版本历史。两个端点均仅限管理员。
+**Functions 也用相同方式同步**。使用 `GET /api/v1/functions/export` 导出（添加 `?include_valves=true` 可包含 Valves），通过 `POST /api/v1/functions/sync` 发送 `{"functions": [...]}` 同步。同步会删除列表之外的函数及其版本历史。两个端点均仅限管理员。

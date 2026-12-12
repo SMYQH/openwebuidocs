@@ -25,11 +25,11 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 ## 创建活动 {#create-an-event}
 
-1. 点击顶部栏的**+**（**创建**），或在周视图或日视图中点击一个整点时段。
+1. 点击顶部栏的 **+**（**创建**），或在周视图或日视图中点击一个整点时段。
 2. 填写**标题**（必填）、**日历**、**时间**（也可开启**全天**）、**地点**、**重复**、**提醒**和**描述**。
 3. 点击**创建**。
 
-点击**+**会打开今天的活动表单，起止时间按你的本地时钟设为当前时间至一小时后。点击一个整点时段会以该时间打开表单，例如 09:00 至 10:00。点击月视图中的某一天，或周视图中的日期标题，会打开当天的日视图。
+点击 **+** 会打开今天的活动表单，起止时间按你的本地时钟设为当前时间至一小时后。点击一个整点时段会以该时间打开表单，例如 09:00 至 10:00。点击月视图中的某一天，或周视图中的日期标题，会打开当天的日视图。
 
 ## 修改、移动或删除活动 {#change-move-or-delete-an-event}
 
@@ -69,7 +69,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 - **向 Slack、Discord 或你的端点发送 webhook。**在**通知目标**下添加一个目标，路径为**设置 > 通知**。选中**日历提醒**，此选项位于**自动事件**下。**自动发送**设为**仅离开时**（默认）时，只有约三分钟未使用 Open WebUI 才会发送。选择**始终**则每次都发送。载荷的 `action` 为 `calendar_alert`。管理员须启用**用户 Webhook**并授权。参见[在其他位置接收通知](/features/chat/#get-notified-somewhere-else-webhooks)。
 - **通过 [Tether](/ecosystem/tether) 接收桌面通知。**在后台运行 Tether，并开启**浏览器通知**（位于**设置 > 通知**）后，即使浏览器已关闭，也会收到系统日历提醒。
-- **通过 CalDAV 使用手机日历应用。**保存到 [CalDAV 日历](#connect-a-caldav-account)的活动及其提醒会一并写入服务器，因此设备上的 iCloud、Fastmail 或 Nextcloud 应用会自行提醒你。
+- **通过 CalDAV 使用手机日历应用**。保存到 [CalDAV 日历](#connect-a-caldav-account)的活动及其提醒会一并写入服务器，因此设备上的 iCloud、Fastmail 或 Nextcloud 应用会自行提醒你。
 
 日历不提供电子邮件提醒。
 
@@ -96,11 +96,11 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 开启[原生函数调用](/features/tools#tool-calling-modes-default-vs-native)和模型内置工具下的**日历**类别（均为默认设置）后，模型可以列出日历，并按你的时区搜索、创建、更新或删除活动：
 
-> **你：**从下周一开始，在每个工作日的 9am 安排一次团队站会。
+> **你**：从下周一开始，在每个工作日的 9am 安排一次团队站会。
 >
-> **你：**本周我的日历上有什么安排？
+> **你**：本周我的日历上有什么安排？
 >
-> **你：**把明天的设计评审移到 3pm，地点设为 A 座。
+> **你**：把明天的设计评审移到 3pm，地点设为 A 座。
 
 更改周期性活动会影响整个系列，删除后无法恢复。实例必须开启日历，你也须拥有**日历**权限。工具和参数详见[内置工具参考](/features/tools/built-in-tools#calendar)。
 
@@ -116,11 +116,11 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 ### 能与 Google 日历同步吗？ {#does-it-sync-with-google-calendar}
 
-仅支持单向同步。Open WebUI 使用用户名和密码连接 CalDAV 服务器，但 Google 的 CalDAV 要求使用 Google 自己的登录方式，因此 Google 账户无法通过**添加 CalDAV 账户…**添加。支持以下方式：
+仅支持单向同步。Open WebUI 使用用户名和密码连接 CalDAV 服务器，但 Google 的 CalDAV 要求使用 Google 自己的登录方式，因此 Google 账户无法通过**添加 CalDAV 账户…** 添加。支持以下方式：
 
 - **从 Google 同步到 Open WebUI，只读。**在 Google 日历中，打开某个日历的设置，复制其**iCal 格式的私密地址**并[订阅](#subscribe-to-an-ical-link)。Google 中的更改会在每次刷新时同步。
 - **从 Open WebUI 同步到 Google，只读。**[发布日历](#publish-a-calendar-for-other-apps)后，在 Google 日历中选择**通过 URL 添加**并输入链接。Google 从自己的服务器抓取链接，因此你的 Open WebUI 必须能从互联网访问。
-- **一次性复制。**导出 `.ics` 文件，来源为 Google，然后[导入](#import-an-ics-file)。
+- **一次性复制**。导出 `.ics` 文件，来源为 Google，然后[导入](#import-an-ics-file)。
 
 如需双向同步，请使用支持 CalDAV 和应用专用密码的日历服务，例如 iCloud、Fastmail 或 Nextcloud。
 
@@ -157,4 +157,4 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 - **实例级设置：**调整**日历**开关，路径为管理区的**设置 > 功能**。也可使用 [`ENABLE_CALENDAR`](/reference/env-configuration#enable_calendar)。开启后，同一部分还会显示**日历订阅**（[`ENABLE_CALENDAR_SUBSCRIPTIONS`](/reference/env-configuration#enable_calendar_subscriptions)）、**日历发布**（[`ENABLE_CALENDAR_PUBLISHING`](/reference/env-configuration#enable_calendar_publishing)）和 **CalDAV 日历**（[`ENABLE_CALENDAR_CALDAV`](/reference/env-configuration#enable_calendar_caldav)）。四项均默认开启。
 - **按用户或群组设置：** **日历**权限位于**功能**下，路径为**设置 > 群组**。默认开启（[`USER_PERMISSIONS_FEATURES_CALENDAR`](/reference/env-configuration#user_permissions_features_calendar)）。缺少该权限时，打开 `/calendar` 会转到首页，模型也不会获得日历工具。参见[权限](/features/authentication-access/rbac/permissions#4-features-permissions)。
 - **公开共享：** **日历公开共享**权限位于**设置 > 群组**，默认关闭（[`USER_PERMISSIONS_CALENDAR_ALLOW_PUBLIC_SHARING`](/reference/env-configuration#user_permissions_calendar_allow_public_sharing)）。
-- **检查频率：**调度器每隔 [`SCHEDULER_POLL_INTERVAL`](/reference/env-configuration#scheduler_poll_interval) 秒检查提醒并刷新已到期的日历，与自动化共用调度间隔。
+- **检查频率**：调度器每隔 [`SCHEDULER_POLL_INTERVAL`](/reference/env-configuration#scheduler_poll_interval) 秒检查提醒并刷新已到期的日历，与自动化共用调度间隔。

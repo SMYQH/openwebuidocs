@@ -21,6 +21,8 @@ from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 
 
 PARSER = MarkdownIt("commonmark").enable("table").disable("html_block")
+MDX_PROSE_PARSER = MarkdownIt("commonmark").enable("table").disable(["html_block", "code"])
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 # Metadata fields whose values are prose and must be translated.
 TEXT_FIELDS = {"title", "sidebar_label", "description", "label"}
 # Search-term lists. Translations may localize them, but keyword lists are
@@ -265,6 +267,74 @@ def prose(text: str, terms: list[str]) -> str:
     return "".join(pieces)
 
 
+def punctuation_boundary(inside: str, outside: str) -> bool:
+    return bool(outside and not outside.isspace() and unicodedata.category(outside)[0] not in "PS"
+                and unicodedata.category(inside)[0] in "PS")
+
+
+def emphasis_marker_groups(text: str) -> list[list[Protected]]:
+    """Keep markers within each JSX child or collapsed link label."""
+    scopes = []
+    groups = {}
+    labels = []
+    for span in inline_protected(text, []):
+        if span.kind == "jsx":
+            tag = re.match(r"<(/?)([\w.-]*)(?=[\s/>])", span.value)
+            if tag and tag[1] and scopes:
+                scopes.pop()
+            elif tag and not tag[1] and tag[2].lower() not in VOID_TAGS and not span.value.endswith("/>"):
+                scopes.append(span.start)
+        elif span.kind == "symbol" and span.value in {"**", "***"}:
+            groups.setdefault(tuple(scopes), []).append(span)
+        elif span.kind == "reference" and span.value.startswith("[") and span.value.endswith("][]"):
+            offset = span.start + 1
+            for group in emphasis_marker_groups(span.value[1:-3]):
+                labels.append([Protected(marker.start + offset, marker.end + offset, marker.kind, marker.value)
+                               for marker in group])
+    return [*groups.values(), *labels]
+
+
+def flanking_offsets(text: str, markers: list[Protected]) -> list[int]:
+    boundaries = []
+    for opening, closing in zip(markers[::2], markers[1::2]):
+        inner = text[opening.end:closing.start]
+        if opening.value != closing.value or not inner or inner != inner.strip():
+            continue
+        # A punctuation-facing delimiter needs punctuation or whitespace
+        # outside the pair to open or close on that side.
+        if punctuation_boundary(inner[0], text[max(0, opening.start - 1):opening.start]):
+            boundaries.append(opening.start)
+        if punctuation_boundary(inner[-1], text[closing.end:closing.end + 1]):
+            boundaries.append(closing.end)
+    return boundaries
+
+
+def strong_emphasis_lines(body: str, first_line: int, *, mdx: bool) -> list[int]:
+    """Locate paired asterisk markers with broken flanking in Chinese prose."""
+    lines = set()
+    env = {}
+    parser = MDX_PROSE_PARSER if mdx else PARSER
+    for token in parser.parse(body, env):
+        text = token.content
+        if token.type != "inline" or not token.map or "**" not in text or not CJK.search(text):
+            continue
+        groups = emphasis_marker_groups(text)
+        # Probe the whole inline block so spaces can restore spans whose
+        # delimiters were accidentally paired with neighboring spans.
+        current = sum(child.type == "strong_open" for child in token.children or [])
+        # Also try skipping an unmatched first run within each group.
+        for first in (0, 1):
+            boundaries = sorted(offset for markers in groups for offset in flanking_offsets(text, markers[first:]))
+            if not boundaries:
+                continue
+            repaired = text
+            for offset in reversed(boundaries):
+                repaired = repaired[:offset] + " " + repaired[offset:]
+            if inline_structure(repaired, env).count("strong_open") > current:
+                lines.update(first_line + token.map[0] + text.count("\n", 0, offset) for offset in boundaries)
+    return sorted(lines)
+
+
 class Document:
     def __init__(self, text: str, suffix: str, terms: list[str]):
         self.text, self.suffix, self.terms = text, suffix, list(terms)
@@ -282,6 +352,7 @@ class Document:
         self.ordered_item_rows: set[int] = set()
         self.table_rows: set[int] = set()
         self.table_data_rows: set[int] = set()
+        self.strong_emphasis_lines: list[int] = []
         self.literal_spans: list[Protected] = []
         self.admonitions: list[str] = []
         self.body_start = 0
@@ -391,7 +462,6 @@ class Document:
                                       block_starts=tuple(start - self.body_start for start in block_starts))
         jsx_tags = [span for span in body_spans if span.kind == "jsx"]
         jsx_cursor, jsx_stack = 0, []
-        void_tags = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
         in_table_body = False
         for token in tokens:
             if token.type == "code_block" and token.map:
@@ -407,7 +477,7 @@ class Document:
                     if tag[1]:
                         if tag[2] in jsx_stack:
                             del jsx_stack[len(jsx_stack) - 1 - jsx_stack[::-1].index(tag[2]):]
-                    elif not span.value.rstrip().endswith("/>") and tag[2].lower() not in void_tags:
+                    elif not span.value.rstrip().endswith("/>") and tag[2].lower() not in VOID_TAGS:
                         jsx_stack.append(tag[2])
                 if jsx_stack:
                     continue
@@ -430,12 +500,14 @@ class Document:
             if span.kind in {"inline_code", "comment"}:
                 opaque_body[span.start:span.end] = ["\n" if c == "\n" else " " for c in span.value]
         opaque_body = "".join(opaque_body)
+        opaque_ranges = []
         for pattern in [r"(?ms)^[ \t]*(?:import|export)\s+.*?(?:;[ \t]*(?:\n|$)|\n\s*\n|\Z)", r"(?is)<(script|style|pre|code)\b[^>]*>.*?</\1\s*>"]:
             for m in re.finditer(pattern, opaque_body):
                 first = self.body_start + m.start() + len(m[0]) - len(m[0].lstrip())
                 if first < len(blocked) and blocked[first]:
                     continue
                 protect(self.body_start + m.start(), self.body_start + m.end())
+                opaque_ranges.append(m.span())
                 self.opaque_code.append(self.text[self.body_start + m.start():self.body_start + m.end()])
         # Inline ranges may cross lines (JSX props, code spans, expressions).
         # Scan only unblocked runs: braces/backticks in code must never eat prose.
@@ -462,6 +534,21 @@ class Document:
                 ranges.append(Protected(cursor + span.start, cursor + span.end, span.kind, span.value))
             cursor = end
         self.literal_spans = ranges
+        if "**" in body and CJK.search(body):
+            # Preserve line numbers and delimiter character classes while
+            # keeping opaque MDX content out of the inline check.
+            probe = list(parse_body)
+            for start, end in opaque_ranges:
+                probe[start:end] = parse_body[start:end].replace("*", "∗")
+            for span in ranges:
+                if span.kind in {"comment", "expression", "jsx", "math"} and "*" in span.value:
+                    probe[span.start - self.body_start:span.end - self.body_start] = span.value.replace("*", "∗")
+            # The site defaults to MDX for both extensions. An explicit format
+            # may opt back into Markdown and its indented code blocks.
+            mdx_settings = self.metadata.get("mdx") if isinstance(self.metadata, dict) else None
+            mode = mdx_settings.get("format") if isinstance(mdx_settings, dict) else None
+            is_mdx = mode != "md" and (mode != "detect" or self.suffix != ".md")
+            self.strong_emphasis_lines = strong_emphasis_lines("".join(probe), self.line(self.body_start), mdx=is_mdx)
         # Heading scanning also works inside JSX containers ignored by CommonMark.
         seen: dict[str, int] = {}
         admonition_stack: list[int] = []
@@ -595,8 +682,8 @@ def markup_signature(text: str, terms: list[str]) -> list[str]:
     return [p.value for p in inline_protected(text, terms) if p.kind != "term"]
 
 
-def inline_structure(text: str) -> list[str]:
-    return [token.type for token in PARSER.parseInline(text)[0].children or [] if token.type != "text"]
+def inline_structure(text: str, env: dict | None = None) -> list[str]:
+    return [token.type for token in PARSER.parseInline(text, env)[0].children or [] if token.type != "text"]
 
 
 JSON_LD = re.compile(r"<script\b[^>]*type=[\"\']application/ld\+json[\"\'][^>]*>\s*\{JSON\.stringify\((?P<payload>.*?)\)\}\s*</script>", re.S)

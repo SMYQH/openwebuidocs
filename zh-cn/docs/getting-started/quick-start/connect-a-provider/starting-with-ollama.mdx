@@ -11,7 +11,7 @@ Open WebUI 可以很方便地连接并管理你的 **Ollama** 实例。本指南
 
 ## 面向协议的设计 {#protocol-oriented-design}
 
-Open WebUI 的设计是**面向协议（Protocol-Oriented）**的。当我们提到 “Ollama” 时，具体指的是 **Ollama API 协议**（通常运行在 `11434` 端口）。
+Open WebUI 的设计是**面向协议（Protocol-Oriented）** 的。当我们提到 “Ollama” 时，具体指的是 **Ollama API 协议**（通常运行在 `11434` 端口）。
 
 尽管某些工具可能提供基础兼容，但这一连接类型针对 Ollama 服务本身的独特能力做了优化，例如原生模型管理，以及直接通过管理界面拉取模型。
 
@@ -99,7 +99,7 @@ Ollama 也可以直接从 Hugging Face 下载 GGUF 模型。在 **从 Ollama.com
 
 在 **从 Ollama.com 拉取模型** 旁边，**更新所有模型** 按钮会再次逐个拉取该服务器上的每个模型，从而把每个模型更新到其标签的最新版本。Ollama 只下载发生变化的部分，因此已经是最新的模型会很快完成。
 
-更新期间，对话框显示 **正在更新“model-name”**及进度条。**取消**会停止当前下载并跳过剩余模型。对于无法拉取的模型，例如你自己创建而非从 Ollama.com 下载的模型，Open WebUI 会显示包含模型名称的错误，再处理下一个。只有成功拉取了所有模型，结束时才显示 **所有模型均为最新版本**。
+更新期间，对话框显示 **正在更新“model-name”** 及进度条。**取消**会停止当前下载并跳过剩余模型。对于无法拉取的模型，例如你自己创建而非从 Ollama.com 下载的模型，Open WebUI 会显示包含模型名称的错误，再处理下一个。只有成功拉取了所有模型，结束时才显示 **所有模型均为最新版本**。
 
 更新之后，已经加载的模型会继续运行旧版本，直到被卸载。参见[卸载已加载的模型](#unloading-loaded-models)。
 
@@ -144,7 +144,7 @@ Ollama 只在对话没有发送系统提示词时才使用模型自身的系统�
 当一段安静期之后的首次回复比之后的回复慢得多时，说明 Ollama 正在把模型重新加载进内存。默认情况下，Ollama 会卸载 5 分钟内没有使用过的模型。有两个设置可以改变模型保持加载的时间：
 
 - **`OLLAMA_KEEP_ALIVE`**，在 **Ollama 服务器** 上设置，对所有模型生效。它接受 `10m` 或 `24h` 这样的时长、秒数，或者一个负数，用来让模型保持加载。请参阅 Ollama 的[keep-alive FAQ](https://docs.ollama.com/faq#how-do-i-keep-a-model-loaded-in-memory-or-make-it-unload-immediately)。
-- Open WebUI 的高级参数 **keep_alive（Ollama）**会随每个聊天请求以 `keep_alive` 发送给 Ollama，并取代该次请求的 `OLLAMA_KEEP_ALIVE`。可在 **工作区** > **模型**中为单个模型设置，也可在对话的 **控件**中设置，还可到 **设置 > 个人资料 > 高级**中设置，但此处仅管理员账户可见（参阅[系统提示词与参数](/features/models/system-prompts-and-parameters)）。从 **默认**切换到 **自定义**会填入 `5m`。选 **默认**时 Open WebUI 不发送该参数，由 `OLLAMA_KEEP_ALIVE` 生效。
+- Open WebUI 的高级参数 **keep_alive（Ollama）** 会随每个聊天请求以 `keep_alive` 发送给 Ollama，并取代该次请求的 `OLLAMA_KEEP_ALIVE`。可在 **工作区** > **模型**中为单个模型设置，也可在对话的 **控件**中设置，还可到 **设置 > 个人资料 > 高级**中设置，但此处仅管理员账户可见（参阅[系统提示词与参数](/features/models/system-prompts-and-parameters)）。从 **默认**切换到 **自定义**会填入 `5m`。选 **默认**时 Open WebUI 不发送该参数，由 `OLLAMA_KEEP_ALIVE` 生效。
 
 模型会在内存中停留 keep-alive 指定的时长，因此该值越大，模型在两次对话之间占用内存的时间就越长。
 
@@ -156,7 +156,7 @@ Ollama 会自行将模型的思考过程与答案分开。支持思考的模型�
 
 ### 控制思考级别 {#controlling-thinking}
 
-**模型控制 > 控件 > 高级参数**（也可在模型编辑器中按模型设置）中的 **think（Ollama）**参数，会以 `think` 发送给 Ollama。输入 `true`、`false`，或 `low`、`medium`、`high` 等推理强度。GPT-OSS 只接受强度级别。未设置时使用 Ollama 的默认行为，即支持思考的模型默认启用思考。
+**模型控制 > 控件 > 高级参数**（也可在模型编辑器中按模型设置）中的 **think（Ollama）** 参数，会以 `think` 发送给 Ollama。输入 `true`、`false`，或 `low`、`medium`、`high` 等推理强度。GPT-OSS 只接受强度级别。未设置时使用 Ollama 的默认行为，即支持思考的模型默认启用思考。
 
 如果模型在正文中以 `<think>...</think>` 形式输出推理过程，则由 **推理标签**设置处理。参阅[推理与思考模型指南](/features/models/reasoning-models)，了解两个设置和故障排查步骤。
 

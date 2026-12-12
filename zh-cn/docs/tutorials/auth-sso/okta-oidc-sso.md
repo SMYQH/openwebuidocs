@@ -206,7 +206,7 @@ ENABLE_LOGIN_FORM="false"
 ## 故障排查 {#troubleshooting}
 
 *   **400 Bad Request / 重定向 URI 不匹配：** 仔细检查 Okta 应用程序中的 **Sign-in redirect URI** 是否与 `<your-open-webui-url>/oauth/oidc/callback` 完全一致。
-*   **组未同步。**确认 `OAUTH_GROUPS_CLAIM` 环境变量与 Okta ID token 设置中的声明名称一致。组发生变更后，请确保用户退出并重新登录，因为更新 OIDC 需要执行登录流程。
+*   **组未同步**。确认 `OAUTH_GROUPS_CLAIM` 环境变量与 Okta ID token 设置中的声明名称一致。组发生变更后，请确保用户退出并重新登录，因为更新 OIDC 需要执行登录流程。
 *   **配置错误：** 查看 Open WebUI 服务器日志中与 OIDC 配置相关的详细错误信息。
 
 *   请参阅官方 [Open WebUI SSO 文档](/features/authentication-access/auth/sso)。

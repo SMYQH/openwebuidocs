@@ -794,7 +794,7 @@ SQLite 不支持 NFS、SMB、Azure Files、CephFS 或其他以网络为后端的
 
 - 类型：`str`
 - 默认值：`-65536`
-- 描述：设置 SQLite 的 `PRAGMA cache_size` 值。负值表示以 KiB 为单位的缓存大小。默认值 `-65536` 分配约 64 MB 的页缓存。较大缓存可减少读密集型工作负载的磁盘 I/O。设为空字符串可完全跳过此 PRAGMA。**此设置仅适用于 SQLite 数据库。**每个连接有自己的缓存。内存受限的容器应调低此值，例如设为 `-2000`，并限制 `DATABASE_POOL_SIZE`。
+- 描述：设置 SQLite 的 `PRAGMA cache_size` 值。负值表示以 KiB 为单位的缓存大小。默认值 `-65536` 分配约 64 MB 的页缓存。较大缓存可减少读密集型工作负载的磁盘 I/O。设为空字符串可完全跳过此 PRAGMA。**此设置仅适用于 SQLite 数据库**。每个连接有自己的缓存。内存受限的容器应调低此值，例如设为 `-2000`，并限制 `DATABASE_POOL_SIZE`。
 
 #### `DATABASE_SQLITE_PRAGMA_TEMP_STORE` {#database\_sqlite\_pragma\_temp\_store}
 
@@ -806,7 +806,7 @@ SQLite 不支持 NFS、SMB、Azure Files、CephFS 或其他以网络为后端的
 
 - 类型：`str`
 - 默认值：`268435456`
-- 描述：设置 SQLite 的 `PRAGMA mmap_size` 值（字节）。默认值 `268435456` 启用约 256 MB 的内存映射 I/O，可免去系统调用开销，从而显著提高读取性能。设为 `0` 可关闭 mmap，设为空字符串则完全跳过此 PRAGMA。**此设置仅适用于 SQLite 数据库。**每个连接有独立窗口。内存受限的容器应设为 `0`，并限制 `DATABASE_POOL_SIZE`。
+- 描述：设置 SQLite 的 `PRAGMA mmap_size` 值（字节）。默认值 `268435456` 启用约 256 MB 的内存映射 I/O，可免去系统调用开销，从而显著提高读取性能。设为 `0` 可关闭 mmap，设为空字符串则完全跳过此 PRAGMA。**此设置仅适用于 SQLite 数据库**。每个连接有独立窗口。内存受限的容器应设为 `0`，并限制 `DATABASE_POOL_SIZE`。
 
 #### `DATABASE_SQLITE_PRAGMA_JOURNAL_SIZE_LIMIT` {#database\_sqlite\_pragma\_journal\_size\_limit}
 
@@ -1784,7 +1784,7 @@ OpenAI 和 Ollama 连接、工具服务器（OpenAPI 和 MCP）以及外部文�
 
 - 类型：`bool`
 - 默认值：`True`
-- 描述：控制是否在通过身份验证后将**旧版** `oauth_id_token` Cookie 写入浏览器（不安全，不推荐，令牌可能过期或失去关联），适用于成功完成 OAuth 登录的情况。此设置用于**向后兼容**，部分自定义工具或旧版本可能依赖读取该 Cookie。**推荐使用新版的服务端会话管理。**仅跳过 MFA 步骤的 OAuth 登录才会设置该 Cookie：[`ENABLE_MFA`](#enable_mfa) 关闭时始终设置，MFA 开启时则仅在 [`MFA_ALLOW_OAUTH_BYPASS`](#mfa_allow_oauth_bypass) 为 `true` 时设置。
+- 描述：控制是否在通过身份验证后将**旧版** `oauth_id_token` Cookie 写入浏览器（不安全，不推荐，令牌可能过期或失去关联），适用于成功完成 OAuth 登录的情况。此设置用于**向后兼容**，部分自定义工具或旧版本可能依赖读取该 Cookie。**推荐使用新版的服务端会话管理**。仅跳过 MFA 步骤的 OAuth 登录才会设置该 Cookie：[`ENABLE_MFA`](#enable_mfa) 关闭时始终设置，MFA 开启时则仅在 [`MFA_ALLOW_OAUTH_BYPASS`](#mfa_allow_oauth_bypass) 为 `true` 时设置。
 - 用途：对于新的且安全的部署，**建议将其设为 `False`**，以尽量减少暴露给客户端的信息。仅当你有依赖旧版基于 Cookie 方式的集成时才保持为 `True`。
 
 #### `ENABLE_OAUTH_TOKEN_EXCHANGE` {#enable\_oauth\_token\_exchange}
@@ -5524,7 +5524,7 @@ Strictly return in JSON format:
 - 类型：`str`
 - 默认值：`""`（空）
 - 持久化：这是 `ConfigVar` 变量，保存在配置键 `rag.paddleocr_vl_token` 下。
-- 描述：PaddleOCR-vl 服务器的身份验证令牌。每个版面解析请求都会以 `Authorization: token <value>` 发送此令牌。**此值为空时，运行时会跳过 PaddleOCR-vl 引擎。**即使已设置 `CONTENT_EXTRACTION_ENGINE=paddleocr_vl`，当前文档仍会回退到默认的加载器链。设置该令牌即可启用引擎。仅 PDF 和图像文件会发送给 PaddleOCR-vl。其他文件类型使用内置加载器。
+- 描述：PaddleOCR-vl 服务器的身份验证令牌。每个版面解析请求都会以 `Authorization: token <value>` 发送此令牌。**此值为空时，运行时会跳过 PaddleOCR-vl 引擎**。即使已设置 `CONTENT_EXTRACTION_ENGINE=paddleocr_vl`，当前文档仍会回退到默认的加载器链。设置该令牌即可启用引擎。仅 PDF 和图像文件会发送给 PaddleOCR-vl。其他文件类型使用内置加载器。
 
 ### 文档智能 (Azure) {#document-intelligence-azure}
 
@@ -6950,7 +6950,7 @@ Qdrant 由核心团队以外的人员维护。升级 Open WebUI 前请先备份�
 - 类型：`int`
 - 默认值：`10000`（毫秒）
 - 持久化：这是 `ConfigVar` 变量，保存在配置键 `web.loader.playwright_timeout` 下。
-- 描述：指定 Playwright 请求的超时时间。通过 **Playwright 超时（毫秒）**设置，此项位于 **设置 > Web 搜索**（管理员区域），在 **网页加载引擎**设为 `playwright` 时可用。参阅 [Playwright 和外部加载器设置](/troubleshooting/feature-not-working#playwright-and-external-loader-settings)，了解该设置限制的操作及超时错误。
+- 描述：指定 Playwright 请求的超时时间。通过 **Playwright 超时（毫秒）** 设置，此项位于 **设置 > Web 搜索**（管理员区域），在 **网页加载引擎**设为 `playwright` 时可用。参阅 [Playwright 和外部加载器设置](/troubleshooting/feature-not-working#playwright-and-external-loader-settings)，了解该设置限制的操作及超时错误。
 
 #### `FIRECRAWL_API_BASE_URL` {#firecrawl\_api\_base\_url}
 

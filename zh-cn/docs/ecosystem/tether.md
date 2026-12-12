@@ -39,7 +39,7 @@ Tether 的可选**工作空间沙箱**允许你指定任务可用的文件范围
 
 工作区内的文件仍然可以被修改或删除。该 Tether 安装中的所有 WebUI 连接共享同一个选定文件夹。沙箱生效期间，浏览器控制、桌面控制和直接 HTTP 访问都会被禁用。
 
-本地 MCP 命令、单独连接的终端和**主机 Shell（不受限制）**都在沙箱之外。该沙箱只限制 Open Terminal 的访问范围。平台支持和进程生命周期的详情见[沙箱指南](https://github.com/open-webui/tether/blob/main/docs/sandbox.md)。
+本地 MCP 命令、单独连接的终端和**主机 Shell（不受限制）** 都在沙箱之外。该沙箱只限制 Open Terminal 的访问范围。平台支持和进程生命周期的详情见[沙箱指南](https://github.com/open-webui/tether/blob/main/docs/sandbox.md)。
 
 </details>
 
@@ -55,7 +55,7 @@ Tether 的可选**工作空间沙箱**允许你指定任务可用的文件范围
 
 你需要一个现成的 Open WebUI 实例和一个账户。
 
-1. 在你想使用的电脑上**[安装 Tether](https://github.com/open-webui/tether/releases/latest)**。
+1. 在你想使用的电脑上[**安装 Tether**](https://github.com/open-webui/tether/releases/latest)。
 2. **输入你的 Open WebUI 地址**并登录。
 3. 选择 **Install and connect** 以启用本地文件和命令，Tether 会为你安装 Open Terminal。选择 **Not now** 则可以在不启用本地执行的情况下使用桌面聊天。
 4. **设置你的访问偏好**，然后在聊天的 **Your devices** 下选择这台电脑。选一个能力足够的工具调用模型，并在[文件浏览器](/features/open-terminal/file-browser)中打开你的文件夹。

@@ -62,6 +62,30 @@ Other quoted headings still require translation.
 Both update providers receive prose fence titles as segments. Titles consisting
 of filenames or paths remain literal, along with code bodies and other directives.
 
+### Bold rendering
+
+`strong-emphasis` reports a target error when spacing at a paired `**` boundary
+restores strong emphasis in a paragraph, heading, or table cell containing
+Chinese prose. CommonMark can reject a delimiter next to punctuation inside the
+pair and a letter outside it, even when the file has the expected count of `**`.
+The check covers multi-line spans, combined bold and italics, and indented
+MDX prose. It skips fenced and inline code, escaped markers, and opaque MDX
+content. It runs in both the strict audit and translation candidate validation.
+
+- Write `**标签**。说明` to keep sentence-ending punctuation outside the bold span.
+- Write `[**链接文字**](./page.md)说明` to keep bold inside the link text and preserve the destination.
+- Write `点击 **+** 打开` when the symbol itself needs bold.
+- `**词语**后续文字` already renders correctly. Keep its original spacing.
+
+Check the reported line in context and confirm the result in the production
+build. If the link uses its display text as an implicit reference label, keep
+that label as the explicit reference identifier when editing the display text.
+For a provider task, add boundary spacing if moving the markup would reorder
+protected placeholders. Preserve quoted diagnostic markers such as
+`\*\* REJECT \*\*` verbatim.
+
+### Literal preservation and quality signals
+
 A literal that upstream uses and the translation never uses is a failure. A
 literal the translation adds, or mentions a different number of times, is a
 review signal instead: translations legitimately repeat a term a different

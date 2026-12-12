@@ -22,7 +22,7 @@ Open WebUI 向 OpenAI 请求添加以下字段：
 | `params` | Open WebUI 参数，例如 `function_calling` 和 `model_controls`。 |
 | `chat_id`、`id`、`user_message`、`parent_id`、`session_id` | 将回复写入保存的聊天，响应中不返回回复。请参阅[聊天](/reference/api/chats#completion-and-chat)。 |
 
-**哪个路由会应用工作区模型？**只有此端点会同时应用工作区模型的基础模型、系统提示词、参数和过滤器。`/openai` 下的代理路由只应用其中部分设置：
+**哪个路由会应用工作区模型**？只有此端点会同时应用工作区模型的基础模型、系统提示词、参数和过滤器。`/openai` 下的代理路由只应用其中部分设置：
 
 | 路由 | 如何处理工作区模型 |
 | :--- | :--- |
@@ -94,8 +94,8 @@ curl -s "$OWUI_URL/api/chat/completions" \
 
 检索到内容时，普通 API 请求的响应会带有来源（请求不含 `session_id` 和 `chat_id`）：
 
-- **非流式：**顶层的 `sources` 键，与 `choices` 同级。
-- **流式：**第一个事件是 `data: {"sources": [...]}`，早于模型的第一个数据块。它不包含 `choices`。如果从每个事件读取 `choices[0].delta.content`，请跳过此事件。
+- **非流式**：顶层的 `sources` 键，与 `choices` 同级。
+- **流式**：第一个事件是 `data: {"sources": [...]}`，早于模型的第一个数据块。它不包含 `choices`。如果从每个事件读取 `choices[0].delta.content`，请跳过此事件。
 
 每个条目包含 `source`（文件或集合）、`document`（检索到的文本块）和 `metadata`（每个文本块对应一个对象）。如果向量数据库返回距离，还会包含 `distances`。未检索到任何内容时不会返回来源字段。
 

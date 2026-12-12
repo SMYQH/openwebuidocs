@@ -1014,6 +1014,9 @@ def compare(path: str, source: Document, target: Document, config: dict) -> list
         add("source-parse", f"Upstream defect: {error}", line, severity="warning")
     for line, error in target.errors:
         add("target-parse", error, line)
+    for line in target.strong_emphasis_lines:
+        add("strong-emphasis", "Strong emphasis markers render as text beside Chinese prose. Space the delimiter boundary, "
+            "move sentence punctuation outside bold, or place bold inside the link text", line)
     if metadata_literals(source.metadata) != metadata_literals(target.metadata):
         add("metadata-literal", "Non-translatable metadata keys or values changed")
     # Localizable fields may change values, but must not silently disappear.

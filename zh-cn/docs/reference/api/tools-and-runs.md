@@ -9,8 +9,8 @@ title: "工具与运行"
 
 - **[内置工具](/features/tools/built-in-tools)**，包括网页搜索、知识库、代码解释器、记忆等。
 - **[工作空间工具](/features/tools)**，即你自己的 Python 工具。
-- **[MCP 服务器](/features/tools/mcp)**和在 Open WebUI 中配置的 OpenAPI 工具服务器。
-- **[Open Terminal](/features/open-terminal)**机器。
+- [**MCP 服务器**](/features/tools/mcp)和在 Open WebUI 中配置的 OpenAPI 工具服务器。
+- [**Open Terminal**](/features/open-terminal)机器。
 
 ## 如何选择模式？ {#the-one-rule-that-decides-your-whole-integration}
 

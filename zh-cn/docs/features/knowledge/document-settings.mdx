@@ -23,7 +23,7 @@ import Anchor from '@site/src/components/Anchor';
 
 | 设置 | 默认值 | 作用 |
 |---|---|---|
-| **文本分割器** | **默认（字符）** | 规定分块大小的计算方式。**Token (Tiktoken)**统计 Tiktoken token 数。**Token (Transformers)**使用**分词器模型**中指定的 Hugging Face 分词器（例如 `bert-base-uncased`）统计 token 数，使分块边界与嵌入模型的分词器相符。精简镜像不支持 Transformers 模式。对应变量为 [`TEXT_SPLITTER`](/reference/env-configuration#text_splitter) 和 [`TOKENIZER_MODEL`](/reference/env-configuration#tokenizer_model)（旧名称 `RAG_TEXT_SPLITTER` 和 `RAG_TOKENIZER_MODEL` 仍有效）。 |
+| **文本分割器** | **默认（字符）** | 规定分块大小的计算方式。**Token (Tiktoken)** 统计 Tiktoken token 数。**Token (Transformers)** 使用**分词器模型**中指定的 Hugging Face 分词器（例如 `bert-base-uncased`）统计 token 数，使分块边界与嵌入模型的分词器相符。精简镜像不支持 Transformers 模式。对应变量为 [`TEXT_SPLITTER`](/reference/env-configuration#text_splitter) 和 [`TOKENIZER_MODEL`](/reference/env-configuration#tokenizer_model)（旧名称 `RAG_TEXT_SPLITTER` 和 `RAG_TOKENIZER_MODEL` 仍有效）。 |
 | **Markdown 标题文本分割器** | 开启 | 先按 Markdown 标题（H1 至 H6）切分文档，使同一节的内容归在一起，然后应用文本分割器。 |
 | **分块大小** | `1024` | 每个分块的最大字符数或 token 数。 |
 | **分块重叠** | `100` | 相邻分块共用的内容量，确保在边界被截断的句子仍能找到。 |

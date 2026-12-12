@@ -78,7 +78,7 @@ WantedBy=multi-user.target
 - **横向扩展**：让自动扩缩容组根据 CPU 利用率或请求数增减 VM。
 - **健康检查**：将负载均衡器健康检查指向 `/ready`，它在启动完成且数据库与 Redis 响应后才会应答。`/health` 只表示进程正在运行。
 - **每台 VM 一个进程**：保持 `UVICORN_WORKERS=1`，把容量管理交给自动扩缩容系统。
-- **粘性会话。**可选，仅在使用 `ENABLE_WEBSOCKET_SUPPORT=false` 时为必需项。参见[会话亲和性](/troubleshooting/broken-page-or-replies#session-affinity-sticky-sessions)。
+- **粘性会话**。可选，仅在使用 `ENABLE_WEBSOCKET_SUPPORT=false` 时为必需项。参见[会话亲和性](/troubleshooting/broken-page-or-replies#session-affinity-sticky-sessions)。
 
 ## 关键注意事项 {#key-considerations}
 

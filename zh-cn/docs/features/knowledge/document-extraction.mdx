@@ -69,7 +69,7 @@ docker run -d --name tika -p 9998:9998 --restart unless-stopped apache/tika:late
 
 如果句子或表格经常跨页，并且引用无需页码，可选择**单一文档**。
 
-**PDF 图像提取（OCR）**默认关闭，因此扫描页不会产生文本。如果所有页面均无文本，上传失败并显示 `The content provided is empty. Please ensure that there is text or data present before proceeding.` 如果部分页面有文本，上传会成功，但搜索结果不会包含扫描页，也不会提示缺失。开启 OCR 后，系统会跳过提取器无法解码的图像，并在日志中记录 `Skipping unreadable PDF image`。OCR 每次上传使用一个处理器线程。在空闲的多核服务器上，可提高 `EngineConfig.onnxruntime.intra_op_num_threads`（在 `RAPIDOCR_PARAMS` 中配置）。
+**PDF 图像提取（OCR）** 默认关闭，因此扫描页不会产生文本。如果所有页面均无文本，上传失败并显示 `The content provided is empty. Please ensure that there is text or data present before proceeding.` 如果部分页面有文本，上传会成功，但搜索结果不会包含扫描页，也不会提示缺失。开启 OCR 后，系统会跳过提取器无法解码的图像，并在日志中记录 `Skipping unreadable PDF image`。OCR 每次上传使用一个处理器线程。在空闲的多核服务器上，可提高 `EngineConfig.onnxruntime.intra_op_num_threads`（在 `RAPIDOCR_PARAMS` 中配置）。
 
 ## 默认引擎支持哪些文件类型？ {#which-file-types-work-with-the-default-engine}
 

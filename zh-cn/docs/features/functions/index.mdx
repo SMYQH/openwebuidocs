@@ -19,10 +19,10 @@ sidebar_position: 1
 
 类型由代码中的类名决定（`Pipe`、`Filter`、`Action` 或 `Event`），无需手动设置。
 
-- **Pipe：**在模型选择器中显示为模型，并通过其 `pipe()` 方法处理整个请求，可以使用 LLM，也可以独立运行。一个 Pipe 可以提供多个模型（manifold）。
-- **Filter：**在调用模型前后运行。`inlet()` 在请求到达模型前修改请求。`request()` 在每次模型调用前运行，包括工具调用循环中的每次模型调用。`stream()` 接收流式片段。`outlet()` 处理完成的回复。
-- **Action：**显示为回复下方工具栏中的按钮。点击会运行 `action()`，可显示进度、请求用户输入及修改消息。
-- **Event：**在后台运行，无用户界面。其 `event()` 方法接收所有系统事件，并处理相关事件。它还可以注册自己的 API 端点。
+- **Pipe**：在模型选择器中显示为模型，并通过其 `pipe()` 方法处理整个请求，可以使用 LLM，也可以独立运行。一个 Pipe 可以提供多个模型（manifold）。
+- **Filter**：在调用模型前后运行。`inlet()` 在请求到达模型前修改请求。`request()` 在每次模型调用前运行，包括工具调用循环中的每次模型调用。`stream()` 接收流式片段。`outlet()` 处理完成的回复。
+- **Action**：显示为回复下方工具栏中的按钮。点击会运行 `action()`，可显示进度、请求用户输入及修改消息。
+- **Event**：在后台运行，无用户界面。其 `event()` 方法接收所有系统事件，并处理相关事件。它还可以注册自己的 API 端点。
 
 ## 安装函数 {#install-a-function}
 
@@ -31,7 +31,7 @@ sidebar_position: 1
 - **从社区安装：**打开[社区资源库](https://openwebui.com/search?type=function)，点击该函数的**获取**，输入实例的 URL（例如 `http://localhost:3000`），再点击**导入到 Open WebUI**。随后会打开函数编辑器。审查代码后点击**保存**。[社区插件](/ecosystem/community/plugins)介绍如何安全地浏览插件。
 - **从 URL 导入：**在**设置 > 函数**中点击 **+**，选择**从 URL 导入**。GitHub 链接会转换为原始文件的 URLs。
 - **从文件导入：**用**导入 JSON**加载通过**导出 JSON**保存的函数。
-- **编写函数：**点击 **+ > 创建** 打开编辑器。输入 ID（可使用字母、数字和下划线）、名称和描述，编写代码并保存。参见[插件开发](/reference/plugins/)。
+- **编写函数**：点击 **+ > 创建** 打开编辑器。输入 ID（可使用字母、数字和下划线）、名称和描述，编写代码并保存。参见[插件开发](/reference/plugins/)。
 
 **设置 > 函数**会在 [`ENABLE_FUNCTIONS`](/reference/env-configuration#enable_functions) 为 `False` 时隐藏。如果声明了 `requirements:` 行，函数首次加载时会安装其中的软件包，前提是启用了 [`ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS`](/reference/env-configuration#enable_pip_install_frontmatter_requirements)（默认启用）。
 
@@ -68,6 +68,6 @@ sidebar_position: 1
 
 **版本历史**的用法与[工具的版本历史](/features/tools/#version-history)相同。版本选择器位于编辑器的**返回**旁，提供**与当前版本比较**、**设为生产版本**和**删除**。只有管理员能打开和更改函数版本。实际运行的是**生产版本**。Valves、启用开关和**全局**开关都属于函数，切换版本时会保留原值。如果当前 Valves 与较旧版本的代码不兼容，**设为生产版本**会被拒绝，显示 **Current Valves are incompatible with this code**，原版本继续运行。也可通过 API 访问版本。端点经常变动，未在文档中列出，可让智能体读取后端源码了解当前端点。
 
-**翻译：**函数编辑器中的地球图标可为每种语言保存名称、描述、Valve 标签和各操作的标签，以用户使用的语言显示操作按钮。参见[翻译](/features/administration/translations)。
+**翻译**：函数编辑器中的地球图标可为每种语言保存名称、描述、Valve 标签和各操作的标签，以用户使用的语言显示操作按钮。参见[翻译](/features/administration/translations)。
 
 **自动关闭的函数**是加载失败的函数，通常发生在重启后。原因可能是语法错误、`import` 失败、构建类时发生异常，或在容器中手动安装软件包而未通过 `requirements` 声明。Open WebUI 会停用函数，避免每次请求都失败，并记录 `Error loading module: <function id>: <the error>`。修复代码后再启用函数。在编辑器中保存时会先运行新代码。如果无法加载，则会拒绝保存并显示 Python 错误，已经保存的版本会继续运行。参见[插件加载失败时](/reference/plugins#when-a-plugin-fails-to-load)。

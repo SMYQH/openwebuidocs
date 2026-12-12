@@ -11,7 +11,7 @@ sidebar_position: 2
 
 将新的 bcrypt 哈希写入数据库。替换 `your-new-password`、`HASH`（生成的哈希）和 `admin@example.com`。电子邮件地址以小写存储。若输入混合大小写的地址，将匹配不到任何记录，且 sqlite3 不会输出提示，请用 `SELECT changes();` 确认。
 
-**Docker 安装：**在挂载了数据卷的临时 Alpine 容器中操作：
+**Docker 安装**：在挂载了数据卷的临时 Alpine 容器中操作：
 
 ```bash
 docker run -it --rm -v open-webui:/data alpine
@@ -27,7 +27,7 @@ UPDATE auth SET password='HASH' WHERE email='admin@example.com';
 
 按 `Ctrl+D` 退出 sqlite。
 
-**本地安装：**用 `htpasswd -bnBC 10 "" your-new-password | tr -d ':\n'` 生成哈希，再找到 `webui.db`：
+**本地安装**：用 `htpasswd -bnBC 10 "" your-new-password | tr -d ':\n'` 生成哈希，再找到 `webui.db`：
 
 - 已设置 `DATA_DIR`（uv 快速入门使用 `~/.open-webui`）：`webui.db` 位于该目录。
 - pip 安装且未设置 `DATA_DIR`：位于包内部。保持同一个虚拟环境处于激活状态，运行 `python -c "import open_webui, os; print(os.path.join(os.path.dirname(open_webui.__file__), 'data', 'webui.db'))"`。`No module named 'open_webui'` 表示该环境未激活。

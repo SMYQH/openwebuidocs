@@ -89,7 +89,7 @@ def wait_for_processing(token, file_id, timeout=300):
 
 ### 扫描版 PDF 中的文本缺失 {#text-in-scanned-pdfs-is-missing}
 
-默认的 pypdf 提取器只读取每页的文本层，且**PDF 提取图片（OCR）**默认关闭，因此不会从扫描页面提取文本。如果所有页面均没有文本，上传会失败并报上面的 `The content provided is empty`。如果至少有一页含文本，上传会成功，但扫描页面不会出现在搜索结果中，也不会提示。
+默认的 pypdf 提取器只读取每页的文本层，且**PDF 提取图片（OCR）** 默认关闭，因此不会从扫描页面提取文本。如果所有页面均没有文本，上传会失败并报上面的 `The content provided is empty`。如果至少有一页含文本，上传会成功，但扫描页面不会出现在搜索结果中，也不会提示。
 
 1. 在**设置 > 文档**中开启 **PDF 提取图片（OCR）**。每个上传的 OCR 使用一个处理器线程。在空闲的多核服务器上，可调高 [`RAPIDOCR_PARAMS`](/reference/env-configuration#rapidocr_params) 中的 `EngineConfig.onnxruntime.intra_op_num_threads`，以加快单次上传的 OCR。
 2. 如果日志显示 `Skipping unreadable PDF image` 并附带图片名和错误，说明默认提取器无法解码该图片（文件的其他部分仍会处理）。将**内容提取引擎**切换为自带 OCR 的 **Apache Tika** 或 **Docling**。
@@ -153,7 +153,7 @@ aiohttp.client_exceptions.ClientResponseError: 429, message='Too Many Requests',
 
 ### 大文件上传后嵌入耗时很长 {#large-uploads-take-a-long-time-to-embed}
 
-使用**默认（SentenceTransformers）**引擎时，较大的 CSV 或 XLSX，或一次上传的大批 PDF，会长时间处于处理中。**嵌入批大小**（[`RAG_EMBEDDING_BATCH_SIZE`](/reference/env-configuration#embedding_batch_size)）默认为 `1`，因此本地引擎每次只嵌入一个分块。
+使用**默认（SentenceTransformers）** 引擎时，较大的 CSV 或 XLSX，或一次上传的大批 PDF，会长时间处于处理中。**嵌入批大小**（[`RAG_EMBEDDING_BATCH_SIZE`](/reference/env-configuration#embedding_batch_size)）默认为 `1`，因此本地引擎每次只嵌入一个分块。
 
 1. 在**设置 > 文档**中提高**嵌入批大小**，例如设为 `32`。如果随后出现 `CUDA out of memory`，请将它调低（参见[上文](#cuda-out-of-memory-during-embedding)）。
 2. 将**嵌入模型引擎**（[`RAG_EMBEDDING_ENGINE`](/reference/env-configuration#embedding_engine)）设为 **Ollama**、**OpenAI** 或 **Azure OpenAI**。批大小会决定每个请求的分块数，因此仅当提供商支持多项输入时才调高。使用 **Ollama** 时，上传和搜索会调用 `/api/embed`。如果内存无法同时容纳嵌入和聊天模型，Ollama 重新加载模型时，回复就会卡住。请选择足够小、能常驻的嵌入模型（检查 `ollama ps` 是否列出两者），或将 [`RAG_OLLAMA_BASE_URL`](/reference/env-configuration#embedding_ollama_base_url) 指向单独的 Ollama 实例（参见[系统模型参数](/features/models/model-settings#system-model-parameters)）。
@@ -290,7 +290,7 @@ Web 搜索变量（`WEB_SEARCH_TRUST_ENV`、`WEB_SEARCH_RESULT_COUNT`、`WEB_SEA
 - **OpenAI**：用 [OpenAI 语音转文本](/features/voice/speech-to-text#openai)的 `gpt-transcribe` 转写，用 [OpenAI Realtime](/features/voice/text-to-speech#openai-realtime) 生成语音。OpenAI 将于 2027-01-06 停用 Speech API 模型（`tts-1`、`tts-1-hd`、`gpt-4o-mini-tts`）。
 - **Mistral**：[Voxtral 语音转文本](/features/voice/speech-to-text#mistral)和 [Mistral 文本转语音](/features/voice/text-to-speech#mistral)。
 - **免费自托管**：[Whisper（本地）](/features/voice/speech-to-text#whisper-local)搭配 [openai-edge-tts](/features/voice/self-hosted-tts#openai-edge-tts) 或 [Kokoro-FastAPI](/features/voice/self-hosted-tts#kokoro-fastapi)。
-- **仅在浏览器运行**：用户选择 **Web API** 进行语音转文本，选择 **Kokoro.js（浏览器）**进行文本转语音。管理员引擎设为 **Web API** 时，用户也可保留 **默认**选项。管理员将 **文本转语音引擎**设为 **Web API** 时（默认情况下 [`AUDIO_TTS_ENGINE`](/reference/env-configuration#audio_tts_engine) 为空），服务器完全不生成语音。
+- **仅在浏览器运行**：用户选择 **Web API** 进行语音转文本，选择 **Kokoro.js（浏览器）** 进行文本转语音。管理员引擎设为 **Web API** 时，用户也可保留 **默认**选项。管理员将 **文本转语音引擎**设为 **Web API** 时（默认情况下 [`AUDIO_TTS_ENGINE`](/reference/env-configuration#audio_tts_engine) 为空），服务器完全不生成语音。
 
 ### 找不到语音模式按钮或音频设置选项卡 {#the-voice-mode-button-or-the-audio-settings-tab-is-missing}
 

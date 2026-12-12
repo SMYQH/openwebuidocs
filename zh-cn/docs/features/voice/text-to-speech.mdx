@@ -43,7 +43,7 @@ environment:
 - **"Configure an OpenAI Realtime API key."**：**API 密钥**为空。
 - **"Configure the OpenAI Realtime model, voice, and API base URL."**：其中某项为空。
 - **"OpenAI Realtime requires an HTTP(S) API base URL without credentials or a query."**：请修正**API 基础 URL**。
-- **"OpenAI Realtime connection rejected (HTTP ...)"**或 **"OpenAI Realtime rejected synthesis. Check the model, voice, and key."**：提供商拒绝了密钥、模型或音色。
+- **"OpenAI Realtime connection rejected (HTTP ...)"** 或 **"OpenAI Realtime rejected synthesis. Check the model, voice, and key."**：提供商拒绝了密钥、模型或音色。
 - **"OpenAI Realtime speech synthesis timed out."**：两分钟内未生成完整音频。
 
 ## OpenAI {#openai}
@@ -61,7 +61,7 @@ environment:
 
 如果基础 URL 指向 OpenAI 以外的服务，Open WebUI 会依次通过 `/audio/models`、`/models` 获取模型，并通过 `/audio/voices` 获取音色。如果服务没有响应，界面会推荐 `tts-1` 和 `tts-1-hd` 以及六种音色 `alloy`、`echo`、`fable`、`onyx`、`nova` 和 `shimmer`。请换成服务支持的值，否则无法播放音频。MP3 以外的回复格式会通过 FFmpeg 转为 MP3。精简镜像直接传递原格式。如果浏览器无法播放该格式，就会出现 **"TTS returned unsupported format ..."** 错误。
 
-**使用 OpenAI 官方 API 时：**OpenAI 将下线全部 Speech API 模型，包括 `tts-1`、`tts-1-hd` 和 `gpt-4o-mini-tts`，下线日期为 2027-01-06。替代模型 `gpt-realtime-2.1-mini` 仅支持实时端点，请改用 [OpenAI Realtime](#openai-realtime) 引擎。Open WebUI 仍会填入 `tts-1` 和 `alloy`，这也是在选择 **OpenAI** 引擎时使用的变量默认值。停用前，音色字段仅推荐六种音色，但 OpenAI 的 Speech API 支持更多音色（`tts-1` 和 `tts-1-hd` 还支持 `ash`、`coral` 和 `sage`），你可以手动输入任何受支持的音色。请参阅 [OpenAI 弃用页面](https://developers.openai.com/api/docs/deprecations)。
+**使用 OpenAI 官方 API 时**：OpenAI 将下线全部 Speech API 模型，包括 `tts-1`、`tts-1-hd` 和 `gpt-4o-mini-tts`，下线日期为 2027-01-06。替代模型 `gpt-realtime-2.1-mini` 仅支持实时端点，请改用 [OpenAI Realtime](#openai-realtime) 引擎。Open WebUI 仍会填入 `tts-1` 和 `alloy`，这也是在选择 **OpenAI** 引擎时使用的变量默认值。停用前，音色字段仅推荐六种音色，但 OpenAI 的 Speech API 支持更多音色（`tts-1` 和 `tts-1-hd` 还支持 `ash`、`coral` 和 `sage`），你可以手动输入任何受支持的音色。请参阅 [OpenAI 弃用页面](https://developers.openai.com/api/docs/deprecations)。
 
 变量：[`AUDIO_TTS_OPENAI_API_BASE_URL`](/reference/env-configuration#audio_tts_openai_api_base_url)、[`AUDIO_TTS_OPENAI_API_KEY`](/reference/env-configuration#audio_tts_openai_api_key)、[`AUDIO_TTS_OPENAI_PARAMS`](/reference/env-configuration#audio_tts_openai_params)。
 

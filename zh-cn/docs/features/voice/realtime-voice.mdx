@@ -46,7 +46,7 @@ sidebar_position: 3
      - 使用用户分配的托管标识时，将 `AZURE_CLIENT_ID` 设为其客户端 ID（在 Open WebUI 容器上配置），再设置 `AZURE_TOKEN_CREDENTIALS=ManagedIdentityCredential`，使其仅尝试托管标识。
      - 服务主体需要 `AZURE_TENANT_ID`、`AZURE_CLIENT_ID` 和 `AZURE_CLIENT_SECRET`。
      - 也可以使用 `az login` 通过 Azure CLI 登录，但 Docker 镜像不包含 Azure CLI，因此需要使用包含该工具的镜像，或采用不依赖 Docker 的安装方式。教程 [通过 Entra ID 使用 Azure OpenAI](/tutorials/integrations/llm-providers/azure-openai)介绍了 Azure CLI 登录和 AKS 工作负载标识。
-7. 点击 **保存**并开始一次通话。密钥错误或角色缺失会提示**"Realtime provider authentication rejected. Check the credentials and access."**，URL 或部署名称错误会提示**"Realtime endpoint not found. Check the API base URL and deployment name."**
+7. 点击 **保存**并开始一次通话。密钥错误或角色缺失会提示 **"Realtime provider authentication rejected. Check the credentials and access."**，URL 或部署名称错误会提示 **"Realtime endpoint not found. Check the API base URL and deployment name."**
 
 ## 提供商需要支持的功能 {#requirements-and-providers}
 
@@ -96,11 +96,11 @@ Approvals and questions requiring user input must be resolved in the chat UI. Sp
 
 ## 实时通话的工作方式 {#how-a-realtime-call-works}
 
-1. **连接。**用户点击 **语音模式**后，Open WebUI 会检查其权限以及是否可以访问所选模型，然后使用此处配置的凭据连接提供商。Open WebUI 双向转发 24 kHz 音频。浏览器不会直接连接提供商，因此语音模型的指令和工具完全按配置执行。
+1. **连接**。用户点击 **语音模式**后，Open WebUI 会检查其权限以及是否可以访问所选模型，然后使用此处配置的凭据连接提供商。Open WebUI 双向转发 24 kHz 音频。浏览器不会直接连接提供商，因此语音模型的指令和工具完全按配置执行。
 2. **补齐聊天上下文。** 通话开始时，语音模型会收到当前对话中可见的文本：最多最近 100 条用户与助手消息，总计约 64,000 个字符。推理过程和原始工具输出不会包含在内。
-3. **用户说话。**提供商检测到用户停止说话后，会用 **输入转写模型**转写其语音。Open WebUI 将转写结果作为用户消息添加到聊天中。
+3. **用户说话**。提供商检测到用户停止说话后，会用 **输入转写模型**转写其语音。Open WebUI 将转写结果作为用户消息添加到聊天中。
 4. **寒暄。** 对于问候、致谢、通话状态询问，以及要求重复或缩短先前回答的请求，语音模型自行作答。
-5. **实际问题和任务。**对于其他请求，语音模型调用 `generate_chat_completion`，通常会先说一句“我查一下”。随后，Open WebUI 将转写后的消息发送给聊天中选中的模型，处理方式与输入文字相同，会应用该模型的系统提示词、知识、工具、过滤器和聊天记录。答案边生成边显示在聊天中。如果请求失败，语音模型会告知一次失败，并说明没有在重试。
+5. **实际问题和任务**。对于其他请求，语音模型调用 `generate_chat_completion`，通常会先说一句“我查一下”。随后，Open WebUI 将转写后的消息发送给聊天中选中的模型，处理方式与输入文字相同，会应用该模型的系统提示词、知识、工具、过滤器和聊天记录。答案边生成边显示在聊天中。如果请求失败，语音模型会告知一次失败，并说明没有在重试。
 6. **朗读答案。** 聊天模型完成后，其可见答案会回传给语音模型，由它用自己的声音朗读出来，必要时为收听效果做缩短或改写。完整答案保留在聊天中。
 
 通话使用实例自身的模型。用户必须选择一个有权访问、且由服务器配置的模型或智能体，且只能选一个。通话期间，[语音模式提示词](/features/voice/voice-mode#the-voice-mode-prompt)会添加到发给聊天模型的请求中。

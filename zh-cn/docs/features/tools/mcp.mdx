@@ -28,8 +28,8 @@ Open WebUI 可直接连接 MCP（模型上下文协议）服务器，服务器�
 
 连接由 Open WebUI 后端发起，因此后端必须能访问该 URL，且它必须指向服务器的 Streamable HTTP 端点。SSE 端点无法使用。
 
-- **Open WebUI 在 Docker 中运行，MCP 服务器在宿主机上：**使用 `http://host.docker.internal:<port>`，例如 `http://host.docker.internal:3000/mcp`。在容器内，`localhost` 指容器自身。
-- **MCP 服务器在同一 Docker 网络的另一个容器中：**使用其服务名和容器内的监听端口，例如 `http://mcp-server:8000/mcp`。参见 Docker 的 [Compose 网络](https://docs.docker.com/compose/how-tos/networking/)文档。
+- **Open WebUI 在 Docker 中运行，MCP 服务器在宿主机上**：使用 `http://host.docker.internal:<port>`，例如 `http://host.docker.internal:3000/mcp`。在容器内，`localhost` 指容器自身。
+- **MCP 服务器在同一 Docker 网络的另一个容器中**：使用其服务名和容器内的监听端口，例如 `http://mcp-server:8000/mcp`。参见 Docker 的 [Compose 网络](https://docs.docker.com/compose/how-tos/networking/)文档。
 
 ### 为什么只有管理员可以添加 MCP 服务器？ {#mcp-servers-are-admin-only}
 
@@ -70,7 +70,7 @@ MCP 服务器保有状态，支持采样、输入请求和持久会话等功能�
 - **OAuth 权限范围**（位于 **高级**下）：留空时请求服务器公布的权限范围。若要缩小范围，或元数据中没有可用的范围，请填写所需范围。使用 CIMD 时，此设置会覆盖受保护资源元数据中的权限范围。
 - **OAuth 资源参数**（位于 **高级**下）：控制授权和令牌请求是否发送 RFC 8707 的 `resource` 参数。**自动**（默认）依据服务器公布的信息决定，**包含**始终发送，**省略**始终不发送。仅当提供商返回的错误指向 `resource` 时才修改此设置。服务器的 [RFC 9728](https://datatracker.ietf.org/doc/html/rfc9728) 受保护资源元数据（`/.well-known/oauth-protected-resource`）中有 `resource` 字段时，Open WebUI 会在授权重定向、令牌交换和每次刷新时发送该字段，从而设置令牌的 `aud` 声明。`invalid_audience` 错误通常意味着元数据公布了错误的 `resource` URL。
 - **检查 OAuth 发现**会取代 **验证连接**，适用于 OAuth 2.1 模式。该操作读取受保护资源元数据，获取并解析发现文档，然后显示 "OAuth discovery successful"。它不测试工具调用。在 **OAuth 2.1 (Static)** 模式下，若填写了 **OAuth 服务器 URL**，则检查该地址，否则检查 MCP **URL**。
-- **没有发现文档的服务器：**若找不到文档且受保护资源元数据未指定授权服务器，Open WebUI 会使用 [MCP 2025-03-26 授权规范](https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization)中的默认端点。`/authorize`、`/token` 和 `/register` 使用 MCP **URL** 的源站地址，若设置了 **OAuth 服务器 URL**，则使用其源站地址。此类服务器无法通过 **检查 OAuth 发现**，但 **注册客户端**在 **OAuth 2.1** 或 **OAuth 2.1 (Static)** 模式下仍可使用。CIMD 需要服务器明确公布其支持情况。如果元数据指定了授权服务器，但无法获取发现文档，**注册客户端**会失败。
+- **没有发现文档的服务器**：若找不到文档且受保护资源元数据未指定授权服务器，Open WebUI 会使用 [MCP 2025-03-26 授权规范](https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization)中的默认端点。`/authorize`、`/token` 和 `/register` 使用 MCP **URL** 的源站地址，若设置了 **OAuth 服务器 URL**，则使用其源站地址。此类服务器无法通过 **检查 OAuth 发现**，但 **注册客户端**在 **OAuth 2.1** 或 **OAuth 2.1 (Static)** 模式下仍可使用。CIMD 需要服务器明确公布其支持情况。如果元数据指定了授权服务器，但无法获取发现文档，**注册客户端**会失败。
 
 ### 连接个人账号 {#connecting-an-account}
 
@@ -113,9 +113,9 @@ Open WebUI 只向服务器发送工具名称和模型填写的实参。[保留�
 
 **服务器指令**在 Open WebUI 连接时发送，并附加到系统提示词中 `MCP server "<server ID>" instructions:` 一行之下。
 
-**输入请求（elicitation）：**服务器可以在调用期间请求输入。Open WebUI 会显示含服务器 ID 和消息的对话框。表单请求会列出所需字段，点击 **提交** 即可发送符合服务器 Schema 的答案。链接请求会显示可打开的链接，打开后服务器会收到用户继续操作的通知。若链接并非 `http://` 或 `https://`，或含用户名或密码，请求会在显示对话框前取消。**拒绝**可拒绝请求，**取消**可关闭对话框，由服务器决定调用如何继续。对话框最多等待 120 秒，若 [`WEBSOCKET_EVENT_CALLER_TIMEOUT`](/reference/env-configuration#websocket_event_caller_timeout) 更小则采用该值，并且只在聊天已于某个标签页打开时显示。否则会立即取消请求。
+**输入请求（elicitation）：** 服务器可以在调用期间请求输入。Open WebUI 会显示含服务器 ID 和消息的对话框。表单请求会列出所需字段，点击 **提交** 即可发送符合服务器 Schema 的答案。链接请求会显示可打开的链接，打开后服务器会收到用户继续操作的通知。若链接并非 `http://` 或 `https://`，或含用户名或密码，请求会在显示对话框前取消。**拒绝**可拒绝请求，**取消**可关闭对话框，由服务器决定调用如何继续。对话框最多等待 120 秒，若 [`WEBSOCKET_EVENT_CALLER_TIMEOUT`](/reference/env-configuration#websocket_event_caller_timeout) 更小则采用该值，并且只在聊天已于某个标签页打开时显示。否则会立即取消请求。
 
-**MCP 应用：**工具的 `_meta.ui.resourceUri` 指向 `ui://` 资源，且资源类型为 `text/html;profile=mcp-app`、大小不超过 5 MB 时，Open WebUI 会在工具运行后内嵌显示该 [应用](https://modelcontextprotocol.io/extensions/apps/overview)。应用在沙箱 iframe 中运行，可运行脚本、下载文件和打开弹窗，但无法访问 Open WebUI 的源站，受 [`IFRAME_CSP`](/reference/env-configuration#iframe_csp) 限制。应用可以读取和列出服务器资源，在新标签页打开 `http` 和 `https` 链接，调用服务器工具（每次调用都先通过 **工具调用**对话框征求确认），并向聊天发送文本消息（通过 **确认嵌入提示词**显示，确认后作为你的下一条消息发送，省略图片和文件）。提供的文件会先列在 **下载**对话框中。工具的 `_meta.ui.visibility` 决定谁可以使用它：没有 `model` 时，模型看不到它，没有 `app` 时，应用无法调用它。
+**MCP 应用**：工具的 `_meta.ui.resourceUri` 指向 `ui://` 资源，且资源类型为 `text/html;profile=mcp-app`、大小不超过 5 MB 时，Open WebUI 会在工具运行后内嵌显示该 [应用](https://modelcontextprotocol.io/extensions/apps/overview)。应用在沙箱 iframe 中运行，可运行脚本、下载文件和打开弹窗，但无法访问 Open WebUI 的源站，受 [`IFRAME_CSP`](/reference/env-configuration#iframe_csp) 限制。应用可以读取和列出服务器资源，在新标签页打开 `http` 和 `https` 链接，调用服务器工具（每次调用都先通过 **工具调用**对话框征求确认），并向聊天发送文本消息（通过 **确认嵌入提示词**显示，确认后作为你的下一条消息发送，省略图片和文件）。提供的文件会先列在 **下载**对话框中。工具的 `_meta.ui.visibility` 决定谁可以使用它：没有 `model` 时，模型看不到它，没有 `app` 时，应用无法调用它。
 
 ## stdio 和 SSE 服务器（mcpo） {#stdio-and-sse-servers-mcpo}
 
@@ -171,9 +171,9 @@ mcpo 后的工具仍可通过 [事件端点](/reference/plugins/events-and-ui#ex
 即使通过了 **验证连接**，聊天仍可能在使用工具时显示此错误（**检查 OAuth 发现**也只能确认找到了发现文档）。服务器日志会记录 `Failed to connect to MCP server '<id>'` 及具体原因，请先查看日志。服务器在聊天中途变得不可访问时，只有当次调用会失败，模型会收到错误作为工具结果。
 
 - **身份验证：** **Bearer** 未设置密钥时不发送请求头。如果无需令牌，请使用 **无**。
-- **将 OAuth 2.1 服务器设为模型默认工具：**请从模型的 **工具**列表中移除，让用户在各个聊天中自行启用。参见 [连接个人账号](#connecting-an-account)。
-- **握手缓慢：**服务器冷启动缓慢或列出大量工具时，连接、列出工具或读取资源可能超过 [`MCP_INITIALIZE_TIMEOUT`](/reference/env-configuration#mcp_initialize_timeout)（默认 `10` 秒）。工具调用使用 [`AIOHTTP_CLIENT_TIMEOUT_TOOL_SERVER`](/reference/env-configuration#aiohttp_client_timeout_tool_server)。
-- **SSE URL：**URL 以 `/sse` 结尾时，无法响应 Streamable HTTP。如果服务器提供 Streamable HTTP 路径，请使用该路径，否则请 [使用 mcpo 桥接](#stdio-and-sse-servers-mcpo)。
+- **将 OAuth 2.1 服务器设为模型默认工具**：请从模型的 **工具**列表中移除，让用户在各个聊天中自行启用。参见 [连接个人账号](#connecting-an-account)。
+- **握手缓慢**：服务器冷启动缓慢或列出大量工具时，连接、列出工具或读取资源可能超过 [`MCP_INITIALIZE_TIMEOUT`](/reference/env-configuration#mcp_initialize_timeout)（默认 `10` 秒）。工具调用使用 [`AIOHTTP_CLIENT_TIMEOUT_TOOL_SERVER`](/reference/env-configuration#aiohttp_client_timeout_tool_server)。
+- **SSE URL**：URL 以 `/sse` 结尾时，无法响应 Streamable HTTP。如果服务器提供 Streamable HTTP 路径，请使用该路径，否则请 [使用 mcpo 桥接](#stdio-and-sse-servers-mcpo)。
 
 ### 添加连接后一直加载，或连接类型错误 {#infinite-loading}
 

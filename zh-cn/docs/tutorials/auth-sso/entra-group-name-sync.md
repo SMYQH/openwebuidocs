@@ -5,7 +5,7 @@ title: "Entra ID 群组名称同步"
 
 # Microsoft Entra ID 群组名称同步 {#microsoft-entra-id-group-name-sync}
 
-默认情况下，配置 Microsoft Entra ID OAuth 并用 Open WebUI 启用自动创建组后，安全组通过难以阅读的**组 ID（GUID）**同步。这是 Microsoft 的限制：ID token 默认不包含组的显示名称。
+默认情况下，配置 Microsoft Entra ID OAuth 并用 Open WebUI 启用自动创建组后，安全组通过难以阅读的**组 ID（GUID）** 同步。这是 Microsoft 的限制：ID token 默认不包含组的显示名称。
 
 本教程介绍如何配置 Microsoft Entra ID 返回组**名称**，以便在 Open WebUI 中管理组。
 
@@ -182,8 +182,8 @@ WEBUI_SECRET_KEY=your_secure_secret_key
 
 完成配置后：
 
-1. **测试 token。**使用 [https://jwt.ms](https://jwt.ms) 解码 ID token，确认 `groups` 声明包含显示名称。
-2. **以测试用户身份登录。**管理员与非管理员账号的同步方式相同。
+1. **测试 token**。使用 [https://jwt.ms](https://jwt.ms) 解码 ID token，确认 `groups` 声明包含显示名称。
+2. **以测试用户身份登录**。管理员与非管理员账号的同步方式相同。
 3. **检查 Open WebUI**。打开**设置 > 组**，确认列表显示易读的组名称。
 
 :::info 管理员用户

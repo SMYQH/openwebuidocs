@@ -222,7 +222,7 @@ oikb history --clear --days 7   # prune entries older than 7 days
 
 连接方法：
 
-1. **先限制访问。**设置 `OIKB_API_KEY`，让只有持有密钥的用户可以调用 `/sync` 和 `/history`。
+1. **先限制访问**。设置 `OIKB_API_KEY`，让只有持有密钥的用户可以调用 `/sync` 和 `/history`。
 2. 将守护进程的 URL（例如 `http://oikb:8080`）添加为工具服务器。在**设置 → 集成**的管理区使用**连接器**添加实例级连接，或在 [Tether](/ecosystem/tether#bring-your-own-models-and-tools) 的**设置 > 集成**添加个人连接。将同一个 `OIKB_API_KEY` 用作连接的 API 密钥。
 
 这是标准的 OpenAPI 工具服务器连接，采用[OpenAPI / MCP 工具服务器](/features/tools/mcp)页面所述的同一机制。

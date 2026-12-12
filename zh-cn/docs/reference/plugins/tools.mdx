@@ -42,10 +42,10 @@ class Tools:
 
 工具类的加载方式决定了以下四条规则：
 
-- **每个公开的可调用对象都是一个工具。**辅助方法的名称应以 `_` 开头。
-- **方法使用 `async def`。**普通 `def` 在大多数情况下会被自动改写。参见[异步规则](/reference/plugins#async-rules)。
-- **在 `__init__` 中设置 `self.valves = self.Valves()`。**只有实例已有 `valves` 属性，才会加载已保存的 Valves。缺少这行代码时，无论管理员保存了什么，工具都使用类的默认值。有关 Valves、UserValves 及其输入类型，请参阅[参数与 Valves](/reference/plugins/arguments-and-valves#valves)。
-- **四种导入前缀会被改写。**加载器通过简单的子字符串替换将 `from utils`、`from apps`、`from main` 和 `from config` 改成 `from open_webui.…`，因此 `from configparser import ConfigParser` 会出错。请使用 `import configparser`。参见[加载器会为代码提供什么？](/reference/plugins#what-the-loader-gives-you)
+- **每个公开的可调用对象都是一个工具**。辅助方法的名称应以 `_` 开头。
+- **方法使用 `async def`。** 普通 `def` 在大多数情况下会被自动改写。参见[异步规则](/reference/plugins#async-rules)。
+- **在 `__init__` 中设置 `self.valves = self.Valves()`。** 只有实例已有 `valves` 属性，才会加载已保存的 Valves。缺少这行代码时，无论管理员保存了什么，工具都使用类的默认值。有关 Valves、UserValves 及其输入类型，请参阅[参数与 Valves](/reference/plugins/arguments-and-valves#valves)。
+- **四种导入前缀会被改写**。加载器通过简单的子字符串替换将 `from utils`、`from apps`、`from main` 和 `from config` 改成 `from open_webui.…`，因此 `from configparser import ConfigParser` 会出错。请使用 `import configparser`。参见[加载器会为代码提供什么？](/reference/plugins#what-the-loader-gives-you)
 
 在编辑器中点击工具名称旁的图片，上传 PNG、JPEG、WebP 或 GIF。图片会显示在聊天工具菜单里的工具旁。
 
@@ -131,10 +131,10 @@ class Tools:
 
 管理员启用[工具沙箱](/features/tools/#tool-sandbox)后，每个工作区工具都在独立的工作进程中运行。服务器只读取源代码，不执行它。因此工具须遵循工作进程的限制。Functions 不受影响。
 
-- **导入。**仅支持部分标准库，例如 `json`、`re`、`math`、`datetime` 和 `asyncio`。没有 `urllib`、`uuid`、`statistics` 等模块，`httpx` 等包无法使用，保存时拒绝 `requirements:`。
+- **导入**。仅支持部分标准库，例如 `json`、`re`、`math`、`datetime` 和 `asyncio`。没有 `urllib`、`uuid`、`statistics` 等模块，`httpx` 等包无法使用，保存时拒绝 `requirements:`。
 - **网络。**`await http_request(method, url, params=None, headers=None, json=None, data=None)` 返回 `status`、`headers`、正文 `text` 和解析后的 `json`（或 `None`）。此函数遵守网页抓取规则，包括 [`WEB_FETCH_FILTER_LIST`](/reference/env-configuration#web_fetch_filter_list) 和 [`ENABLE_LOCAL_WEB_FETCH`](/reference/env-configuration#enable_local_web_fetch)，并拒绝大于**最大上传大小**的响应。此限制位于**设置 > 文档**。
-- **Valves。**默认值必须是简单字面量，或者是使用字面量参数的 `Field(...)`。
-- **参数。**与 JSON 兼容的保留参数（如 `__user__` 和 `__metadata__`）以普通数据形式传入。`__event_emitter__` 和 `__event_call__` 可以使用。`__request__` 不会传入。
+- **Valves**。默认值必须是简单字面量，或者是使用字面量参数的 `Field(...)`。
+- **参数**。与 JSON 兼容的保留参数（如 `__user__` 和 `__metadata__`）以普通数据形式传入。`__event_emitter__` 和 `__event_call__` 可以使用。`__request__` 不会传入。
 - **输出。**`print` 写入服务器日志。
 
 工具违反这些规则时，保存或加载会失败，错误消息会说明需要修改什么。工具加载失败后如果被关闭，即使关闭沙箱，也必须手动重新启用工具。
