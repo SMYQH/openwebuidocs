@@ -69,6 +69,10 @@ jobs:
           DOMAIN: ${{ secrets.DOMAIN }}
         run: npm run build
 
+      - name: Verify machine-readable downloads
+        working-directory: zh-cn
+        run: npm run test:llms -- --build
+
       - name: Install root dependencies
         run: npm ci
 

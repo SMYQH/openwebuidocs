@@ -126,7 +126,7 @@ const config: Config = {
 		[
 			"classic",
 			{
-				sitemap: false,
+				sitemap: {},
 				...(shouldEnableGtag
 					? {
 							gtag: {

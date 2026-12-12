@@ -51,6 +51,11 @@ if (!homepage) {
 	throw new Error("The search corpus is missing the documentation homepage.");
 }
 const siteUrl = homepage.url;
+const agentsUrl = new URL("agents.txt", siteUrl);
+const indexUrl = new URL("llms.txt", siteUrl);
+const fullUrl = new URL("llms-full.txt", siteUrl);
+const sitemapUrl = new URL("sitemap.xml", siteUrl);
+const homepageDownloads = "For the homepage, use " + homepage.markdown_url + " or " + homepage.text_url + ".";
 
 const generatedAt = new Date().toISOString();
 const llmsLines = [
@@ -58,12 +63,13 @@ const llmsLines = [
 	"",
 	"Machine-readable entry points to this documentation:",
 	"",
-	"- " + new URL("llms.txt", siteUrl).href + " - curated index of every docs page with short descriptions.",
-	"- " + new URL("llms-full.txt", siteUrl).href + " - every docs page concatenated into a single Markdown file.",
-	"- " + new URL("sitemap.xml", siteUrl).href + " - canonical HTML page discovery.",
+	"- " + agentsUrl.href + " - guide to the machine-readable files.",
+	"- " + indexUrl.href + " - curated index of every docs page with short descriptions.",
+	"- " + fullUrl.href + " - every docs page concatenated into a single Markdown file.",
+	"- " + sitemapUrl.href + " - canonical HTML page discovery.",
 	"",
 	"Remove a trailing slash before appending `.md` for Markdown or `.txt` for plain text.",
-	"For the homepage, use " + new URL("index.md", siteUrl).href + " or " + new URL("index.txt", siteUrl).href + ".",
+	homepageDownloads,
 	"When citing sources, use the canonical HTML URLs in the page index.",
 	"",
 	`Generated: ${generatedAt}`,
@@ -96,6 +102,39 @@ for (const doc of docs) {
 
 fs.writeFileSync(LLMS_FULL_PATH, `${fullLines.join("\n")}\n`);
 
-console.log(
-	`Generated llms.txt and llms-full.txt for ${docs.length} docs pages.`
-);
+const agentsLines = [
+	"# Open WebUI Docs",
+	"",
+	"Machine-readable guides for the Simplified Chinese documentation.",
+	"",
+	"- Page index: " + indexUrl.href,
+	"- Full Markdown corpus: " + fullUrl.href,
+	"- Sitemap: " + sitemapUrl.href,
+	"",
+	"Remove a trailing slash before appending `.md` for Markdown or `.txt` for plain text.",
+	homepageDownloads,
+	"When citing a page, use its canonical HTML URL from the page index.",
+	"",
+];
+fs.writeFileSync(path.join(BUILD_DIR, "agents.txt"), agentsLines.join("\n"), "utf8");
+
+const robotsLines = [
+	"User-agent: *",
+	"Allow: /",
+	"",
+	"Sitemap: " + sitemapUrl.href,
+	"",
+	"# AI agents: see " + agentsUrl.href + " or " + indexUrl.href + ".",
+	"",
+];
+fs.writeFileSync(path.join(BUILD_DIR, "robots.txt"), robotsLines.join("\n"), "utf8");
+
+const redirects = [
+	"/assets/files/llms-full-*.txt " + fullUrl.pathname + " 301",
+	"/assets/files/llms-*.txt " + indexUrl.pathname + " 301",
+	"/assets/files/agents-*.txt " + agentsUrl.pathname + " 301",
+	"",
+];
+fs.writeFileSync(path.join(BUILD_DIR, "_redirects"), redirects.join("\n"), "utf8");
+
+console.log(`Generated machine-readable entry points for ${docs.length} docs pages.`);

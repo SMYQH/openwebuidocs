@@ -28,6 +28,7 @@ See the [semantic review workflow](.agents/skills/translation-semantic-review/SK
 
 - The homepage links directly to the generated `llms.txt` and `llms-full.txt`. The Cloudflare asset configuration declares UTF-8 for both. The exports derive local URLs from the built pages' canonical metadata, including the deployment base path.
 - The production build generated both exports for all 316 routed pages. The export test covers root and prefixed deployments.
+- Follow-up coverage includes the generated `agents.txt` and `robots.txt`, redirects from old hashed URLs, and UTF-8 for raw text and Markdown. The Chinese build generates its own sitemap to exclude missing upstream routes.
 
 ### 2026-12-12 Chinese bold rendering
 
