@@ -285,11 +285,11 @@
       "reason": "Keycloak: the upstream env fence at EOF lacks its closing delimiter. The Chinese file closes it and every fenced code body matches."
     },
     {
-      "fingerprint": "221d3cfb63463df07f058ae857ae5e6e66f0d84faf41572c38eb5dd6560e8a16",
+      "fingerprint": "3e351ea7c02a0e3774b5425a9c0b040b7b6a40e395970f127db5bca32b9ecbed",
       "reason": "The Chinese homepage keeps its translation-status notice and its link to the English source; the extra bold delimiters belong to that notice."
     },
     {
-      "fingerprint": "3e36dd0cb545c9fc6eea7c1fa8dd963b561adda11304d4534086dd0c6343a3cc",
+      "fingerprint": "b649f36fdb9941deb47b87346509427b3452821269eeb3fbbaa7c172e6fc6593",
       "reason": "The Chinese translation Beta notice directs readers to the official English documentation because translated content may be out of date or incomplete."
     },
     {

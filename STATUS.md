@@ -24,6 +24,11 @@
 
 See the [semantic review workflow](.agents/skills/translation-semantic-review/SKILL.md) and [checker workflow](.agents/skills/translation-checker/SKILL.md). Exact exceptions expire when either document changes beyond line endings.
 
+### 2026-12-12 Machine-readable documentation
+
+- The homepage links directly to the generated `llms.txt` and `llms-full.txt`. The Cloudflare asset configuration declares UTF-8 for both. The exports derive local URLs from the built pages' canonical metadata, including the deployment base path.
+- The production build generated both exports for all 316 routed pages. The export test covers root and prefixed deployments.
+
 ### 2026-12-12 Chinese bold rendering
 
 - Repaired 227 lines in 57 documents. The production build generated 316 routed documentation pages with zero broken links, anchors, Markdown links, or duplicate routes.

@@ -364,6 +364,12 @@ class ExtractionTests(Fixture):
 
 
 class VerificationTests(Fixture):
+    def test_docusaurus_pathname_navigation_preserves_the_destination(self):
+        text = generated_cjk(3)
+        source = "[Export](https://docs.openwebui.com/report.txt)\n"
+        self.assertNotIn("literal-destination", self.codes(source, f"[{text}](pathname:///report.txt)\n"))
+        self.assertIn("literal-destination", self.codes(source, f"[{text}](pathname:///other.txt)\n"))
+
     def strong_findings(self, target, suffix=".mdx"):
         source = Document("**Label.** Description.\n", suffix, self.terms)
         translated = Document(target, suffix, self.terms)

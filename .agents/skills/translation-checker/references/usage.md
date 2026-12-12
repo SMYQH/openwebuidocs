@@ -93,6 +93,8 @@ number of times. Link destinations are compared after resolving them, so
 relative and absolute forms, `.md`/`.mdx` suffixes, and links that upstream
 points at the English site while the translation points at its own pages
 compare equal.
+Docusaurus `pathname:///…` links compare as their local paths. This preserves
+destination checks for assets generated after the site build.
 The `literal-inline-code-substitution` warning identifies a section that
 omits a repeated code identifier and introduces a new one. Check both values
 in the affected section; finding the original identifier elsewhere does not

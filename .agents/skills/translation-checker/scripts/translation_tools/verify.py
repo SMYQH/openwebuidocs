@@ -326,6 +326,8 @@ def canonical_destination(value: str, base: str) -> str:
         stripped = stripped[1:-1].strip()
     if not stripped or stripped.startswith("#") or stripped.startswith("mailto:"):
         return value
+    # Docusaurus uses this prefix to navigate directly to generated assets.
+    stripped = stripped.removeprefix("pathname://") if stripped.startswith("pathname:///") else stripped
     for prefix in UPSTREAM_SITE:
         if stripped.startswith(prefix + "/"):
             stripped = stripped[len(prefix):]

@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import { rawDocUrl } from "./raw-doc-url.mjs";
 
 const BUILD_DIR = "build";
-const SITE_URL = "https://docs.openwebui.com";
 const OUTPUT_PATH = path.join(BUILD_DIR, "search-corpus.json");
 
 function walk(dir) {
@@ -31,14 +31,6 @@ function titleFromMarkdown(markdown) {
 	return markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() || "Untitled";
 }
 
-function markdownUrl(route) {
-	return route === `${SITE_URL}/` ? `${SITE_URL}/index.md` : `${route}.md`;
-}
-
-function textUrl(route) {
-	return route === `${SITE_URL}/` ? `${SITE_URL}/index.txt` : `${route}.txt`;
-}
-
 if (!fs.existsSync(BUILD_DIR)) {
 	throw new Error("Run `npm run build` before generating the search corpus.");
 }
@@ -48,14 +40,17 @@ const docs = walk(BUILD_DIR)
 	.map((filePath) => {
 		const content = fs.readFileSync(filePath, "utf8");
 		const route = routeFromFile(filePath);
-		const url = `${SITE_URL}${route === "/" ? "/" : route}`;
+		const url = content.match(/^(?:# [^\n]+\n\n)?Source: (https?:\/\/\S+)\n/)?.[1];
+		if (!url) {
+			throw new Error("Missing canonical source URL in " + filePath + ". Generate raw docs first.");
+		}
 
 		return {
 			title: titleFromMarkdown(content),
 			path: route,
 			url,
-			markdown_url: markdownUrl(url),
-			text_url: textUrl(url),
+			markdown_url: rawDocUrl(url, route === "/", "md").href,
+			text_url: rawDocUrl(url, route === "/", "txt").href,
 			content,
 		};
 	})

@@ -38,7 +38,7 @@ function descriptionFor(content) {
 		.filter((line) => !line.startsWith("import "));
 
 	const firstUsefulLine = lines.find((line) => !line.startsWith("|")) || "";
-	return truncate(normalizeWhitespace(firstUsefulLine), 180);
+	return truncate(cleanMarkdownInline(firstUsefulLine), 180);
 }
 
 if (!fs.existsSync(CORPUS_PATH)) {
@@ -46,6 +46,11 @@ if (!fs.existsSync(CORPUS_PATH)) {
 }
 
 const { docs } = JSON.parse(fs.readFileSync(CORPUS_PATH, "utf8"));
+const homepage = docs.find((doc) => doc.path === "/");
+if (!homepage) {
+	throw new Error("The search corpus is missing the documentation homepage.");
+}
+const siteUrl = homepage.url;
 
 const generatedAt = new Date().toISOString();
 const llmsLines = [
@@ -53,13 +58,13 @@ const llmsLines = [
 	"",
 	"Machine-readable entry points to this documentation:",
 	"",
-	"- /llms.txt - curated index of every docs page with short descriptions.",
-	"- /llms-full.txt - every docs page concatenated into a single Markdown file.",
-	"- /sitemap.xml - canonical HTML page discovery.",
-	"- /api/search?q=YOUR_QUERY - deterministic docs search.",
+	"- " + new URL("llms.txt", siteUrl).href + " - curated index of every docs page with short descriptions.",
+	"- " + new URL("llms-full.txt", siteUrl).href + " - every docs page concatenated into a single Markdown file.",
+	"- " + new URL("sitemap.xml", siteUrl).href + " - canonical HTML page discovery.",
 	"",
-	"For any docs page, append `.md` for Markdown or `.txt` for plain text.",
-	"When citing sources, cite canonical HTML URLs, not `.md`, `.txt`, search API, sitemap, agents.txt, or llms.txt URLs.",
+	"Remove a trailing slash before appending `.md` for Markdown or `.txt` for plain text.",
+	"For the homepage, use " + new URL("index.md", siteUrl).href + " or " + new URL("index.txt", siteUrl).href + ".",
+	"When citing sources, use the canonical HTML URLs in the page index.",
 	"",
 	`Generated: ${generatedAt}`,
 	"",

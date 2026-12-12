@@ -10,6 +10,7 @@
 		"raw-docs": "node scripts/generate-raw-docs.mjs",
 		"search-corpus": "node scripts/generate-search-corpus.mjs",
 		"llms-files": "node scripts/generate-llms-files.mjs",
+		"test:llms": "node scripts/test-llms.mjs",
 		"test:docs-search": "node scripts/test-docs-search.mjs",
 		"test:analytics": "node scripts/test-analytics.mjs",
 		"check-index-links": "node scripts/check-index-links.mjs",

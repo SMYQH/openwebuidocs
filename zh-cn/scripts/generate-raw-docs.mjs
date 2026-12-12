@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import * as cheerio from "cheerio";
+import { rawDocUrl } from "./raw-doc-url.mjs";
 
 const DOCS_DIR = "docs";
 const BUILD_DIR = "build";
-const SITE_URL = "https://docs.openwebui.com";
 
 function walk(dir) {
 	const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -99,17 +99,6 @@ function routeToRawPath(route, extension) {
 		return path.join(BUILD_DIR, `index.${extension}`);
 	}
 	return path.join(BUILD_DIR, `${route.slice(1)}.${extension}`);
-}
-
-function routeToRawHref(route, extension) {
-	if (route === "/") {
-		return `/index.${extension}`;
-	}
-	return `${route}.${extension}`;
-}
-
-function htmlUrl(route) {
-	return `${SITE_URL}${route === "/" ? "/" : route}`;
 }
 
 function textOf($, node) {
@@ -267,22 +256,38 @@ function compactMarkdown(markdown) {
 		.concat("\n");
 }
 
-function markdownFromHtml(htmlPath, route) {
+function markdownFromHtml(htmlPath) {
 	const $ = cheerio.load(fs.readFileSync(htmlPath, "utf8"));
 	const content = $(".theme-doc-markdown.markdown").first();
 
 	if (!content.length) {
-		return "";
+		return null;
 	}
 
+	const canonicalUrl = $('link[rel="canonical"]').attr("href");
+	if (!canonicalUrl) {
+		throw new Error("Missing canonical URL in " + htmlPath);
+	}
+	content.find("a[href], img[src]").each((_, node) => {
+		const attribute = node.name === "a" ? "href" : "src";
+		const target = $(node).attr(attribute);
+		if (target && !/^[a-z][a-z\d+.-]*:/i.test(target)) {
+			$(node).attr(attribute, new URL(target, canonicalUrl).href);
+		}
+	});
 	const markdown = compactMarkdown(convertChildren($, content));
-	return markdown.replace(/^(# .+\n)/, `$1\nSource: ${htmlUrl(route)}\n`);
+	const heading = markdown.match(/^# .+\n/)?.[0] ?? "";
+	const source = "Source: " + canonicalUrl + "\n\n";
+	return {
+		canonicalUrl,
+		markdown: (heading ? heading + "\n" : "") + source + markdown.slice(heading.length).trimStart(),
+	};
 }
 
-function injectAlternateLinks(htmlPath, route) {
+function injectAlternateLinks(htmlPath, canonicalUrl, isHome) {
 	const html = fs.readFileSync(htmlPath, "utf8");
-	const mdHref = routeToRawHref(route, "md");
-	const txtHref = routeToRawHref(route, "txt");
+	const mdHref = rawDocUrl(canonicalUrl, isHome, "md").pathname;
+	const txtHref = rawDocUrl(canonicalUrl, isHome, "txt").pathname;
 	const links = [
 		`<link rel="alternate" type="text/markdown" href="${mdHref}">`,
 		`<link rel="alternate" type="text/plain" href="${txtHref}">`,
@@ -322,13 +327,13 @@ for (const filePath of walk(DOCS_DIR).filter(isDocPage)) {
 		continue;
 	}
 
-	const markdown = markdownFromHtml(htmlPath, route);
-	if (!markdown) {
+	const doc = markdownFromHtml(htmlPath);
+	if (!doc) {
 		continue;
 	}
 
-	writeRawFiles(route, markdown);
-	injectAlternateLinks(htmlPath, route);
+	writeRawFiles(route, doc.markdown);
+	injectAlternateLinks(htmlPath, doc.canonicalUrl, route === "/");
 	count += 1;
 }
 

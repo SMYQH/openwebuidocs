@@ -40,6 +40,7 @@ Other conventions:
 - `tab-*/` content is included via MDX `<Tabs>` and does not appear in the sidebar
 - Static assets (images, etc.) are copied from `en-us/static/` to `zh-cn/static/` at the same relative path
 - For site config differences see `AGENTS.MD` section 3; do not blindly overwrite `zh-cn` localized configuration
+- Preserve the Chinese postbuild LLM export pipeline and its UTF-8 headers when syncing site code. Keep `llms.txt` and `llms-full.txt` out of `zh-cn/static/` and verify the generated downloads with `npm --prefix zh-cn run test:llms`.
 
 ---
 
