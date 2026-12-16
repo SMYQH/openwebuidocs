@@ -281,10 +281,6 @@
       "reason": "LDAP: the upstream Bash fence at EOF lacks its closing delimiter. The Chinese file closes it and every fenced code body matches."
     },
     {
-      "fingerprint": "f8320fac78dde1ca0f8e50f4dd92e5c95bf30874b26b3c2c20b0c7bf15744d78",
-      "reason": "Keycloak: the upstream env fence at EOF lacks its closing delimiter. The Chinese file closes it and every fenced code body matches."
-    },
-    {
       "fingerprint": "b8aab3e21aac844d483c9ee3d8b0c8e305542ba2a1903e75b86bb97f2b6f2374",
       "reason": "The Chinese homepage keeps its translation-status notice and its link to the English source; the extra bold delimiters belong to that notice."
     },

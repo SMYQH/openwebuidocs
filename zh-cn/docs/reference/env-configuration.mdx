@@ -908,14 +908,14 @@ SQLite 不支持 NFS、SMB、Azure Files、CephFS 或其他以网络为后端的
 
 #### `REDIS_RECONNECT_DELAY` {#redis\_reconnect\_delay}
 
-- 类型：`float` (milliseconds)
+- 类型：`float`（毫秒）
 - 默认值：None
 - 描述：Redis Sentinel 重试逻辑的可选重连延迟（毫秒），在同步和异步 Redis 操作中一致应用。通过在 Sentinel 故障转移期间防止紧密重试循环来提高稳定性。未设置或无效时，重试行为保持不变。
 
 #### `REDIS_HEALTH_CHECK_INTERVAL` {#redis\_health\_check\_interval}
 
 - 类型：`int`（秒）
-- 默认值：None (disabled)
+- 默认值：None（禁用）
 - 描述：指定 redis-py 在复用池中空闲连接前发送 PING 的检查间隔（秒）。设为正整数时，redis-py 会先向空闲超过该时长的连接发送 PING，再将连接交给调用方。这样可在实际命令发送前检测已失效的连接，避免 `ConnectionError: Connection reset by peer` 错误。设为 `0` 或留空可关闭此功能。该值应低于 Redis 服务器的 `timeout` 及所有防火墙的空闲超时，例如 `60`。
 
 ### WebSockets {#websockets}
@@ -2098,7 +2098,7 @@ GOOGLE_OAUTH_AUTHORIZE_PARAMS={"prompt":"consent","login_hint":"user@example.com
 - 类型：`str`
 - 默认值：`openid email profile`
 - 持久化：采用 `ConfigVar` 变量机制，条件为 [`ENABLE_OAUTH_PERSISTENT_CONFIG`](#enable_oauth_persistent_config) 是 `True`。保存至配置键 `oauth.scopes`。
-- 描述：设置 OIDC 身份验证的作用域。`openid` 和 `email` 是必需的。
+- 描述：设置 OIDC 身份验证的作用域。`openid` 和 `email` 是必需的。添加 `offline_access` 后，即使提供商令牌过期，**认证方式**设为 **OAuth** 的连接和工具也能继续工作。详见[确保提供商令牌可以持续刷新](/features/authentication-access/auth/sso#keeping-provider-tokens-refreshable)。
 
 #### `OAUTH_TOKEN_ENDPOINT_AUTH_METHOD` {#oauth\_token\_endpoint\_auth\_method}
 
@@ -4508,7 +4508,7 @@ The format for the JSON response is strictly:
 
 #### `AUTOMATION_AUTH_TOKEN_EXPIRES_IN` {#automation\_auth\_token\_expires\_in}
 
-- 类型： `str` (duration)
+- 类型：`str`（时长）
 - 默认值：`1h`
 - 持久化：这是 `ConfigVar` 变量，保存在配置键 `automations.auth_token_expires_in` 下。
 - 描述： 自动化在无头运行时用于回调 Open WebUI 的短期认证令牌的生命周期（这样定时运行可以访问经过会话认证的工具和终端）。接受持续时间字符串，如 `30m`、`1h`、`24h`。
@@ -4658,7 +4658,7 @@ The format for the JSON response is strictly:
 #### `EMBEDDING_TIMEOUT` {#embedding\_timeout}
 
 - 类型：`int`（秒）
-- 默认值：`None` (no timeout)
+- 默认值：`None`（不设超时）
 - 别名：`RAG_EMBEDDING_TIMEOUT`
 - 描述：限制 Open WebUI 为单份文档生成嵌入向量的总时间（秒）。上限针对该文档的全部嵌入请求之和，适用于所有嵌入引擎，包括 Ollama、OpenAI 和 Azure OpenAI。超时后，文档处理失败，已保存的分块会被移除。默认未设置，即没有时间限制。若要分别限制发往远程嵌入服务的每个请求，请使用 [`AIOHTTP_CLIENT_TIMEOUT_EMBEDDING`](#aiohttp_client_timeout_embedding)。请求因此超时时，会按 [`EMBEDDING_MAX_RETRIES`](#embedding_max_retries) 的设置重试。
 
@@ -5677,7 +5677,7 @@ Strictly return in JSON format:
 
 - 类型：`int`
 - 默认值：`8000`
-- 描述：指定远程 ChromaDB 服务器 的端口。
+- 描述：指定远程 ChromaDB 服务器的端口。
 
 #### `CHROMA_HTTP_HEADERS` {#chroma\_http\_headers}
 
@@ -5690,20 +5690,20 @@ Strictly return in JSON format:
 
 - 类型：`bool`
 - 默认值：`False`
-- 描述：控制是否在连接 ChromaDB 服务器 时使用 SSL。
+- 描述：控制是否在连接 ChromaDB 服务器时使用 SSL。
 
 #### `CHROMA_CLIENT_AUTH_PROVIDER` {#chroma\_client\_auth\_provider}
 
 - 类型：`str`
 - 默认值：空字符串
-- 描述：指定远程 ChromaDB 服务器 的身份验证提供商。
+- 描述：指定远程 ChromaDB 服务器的身份验证提供商。
 - 示例：`chromadb.auth.basic_authn.BasicAuthClientProvider`
 
 #### `CHROMA_CLIENT_AUTH_CREDENTIALS` {#chroma\_client\_auth\_credentials}
 
 - 类型：`str`
 - 默认值：空字符串
-- 描述：指定远程 ChromaDB 服务器 的身份验证凭据。
+- 描述：指定远程 ChromaDB 服务器的身份验证凭据。
 - 示例：`username:password`
 
 ### Elasticsearch {#elasticsearch}
@@ -5718,7 +5718,7 @@ Strictly return in JSON format:
 
 - 类型：`str`
 - 默认值：`None`（未设置）。
-- 描述：指定 Elasticsearch 的 云 ID。
+- 描述：指定 Elasticsearch 的云 ID。
 
 #### `ELASTICSEARCH_API_KEY` {#elasticsearch\_api\_key}
 
@@ -6312,7 +6312,7 @@ Qdrant 由核心团队以外的人员维护。升级 Open WebUI 前请先备份�
 
 - 类型：`str`
 - 默认值：未设置
-- 描述：指定要存储向量的 S3 向量桶 名称。
+- 描述：指定用于存储向量的 S3 向量桶名称。
 
 #### `S3_VECTOR_REGION` {#s3\_vector\_region}
 
@@ -6457,8 +6457,8 @@ Qdrant 由核心团队以外的人员维护。升级 Open WebUI 前请先备份�
 
 #### `WEB_FETCH_FILTER_LIST` {#web\_fetch\_filter\_list}
 
-- 类型：`string` (comma-separated list)
-- 默认值：`""` (empty, but default blocklist is always applied)
+- 类型：`string`（以逗号分隔的列表）
+- 默认值：`""`（空字符串，默认阻止列表始终生效）
 - 描述：为网页抓取配置额外的 URL 过滤规则，以防止服务端请求伪造（SSRF）攻击。系统内置阻止列表，用于防止访问云元数据端点（AWS、Google Cloud、Azure 和 Alibaba Cloud）。不带 ! 前缀的条目归入允许列表（仅允许这些域名），带 ! 前缀的条目归入阻止列表（始终拒绝这些域名）。默认阻止列表包括云元数据地址（`!169.254.169.254`、`!fd00:ec2::254`、`!metadata.google.internal`、`!metadata.azure.com`、`!100.100.100.200`）和不应作为抓取目标的其他地址，例如组播范围以及保留或弃用的 IPv6 范围。自定义条目会合并到该列表。例如，`!internal.example.com,!192.168.1.1` 阻止两个主机，`example.com,trusted.org` 仅允许指定的两个域名。
 
 #### `WEB_SEARCH_TRUST_ENV` {#web\_search\_trust\_env}
@@ -7390,7 +7390,7 @@ Qdrant 由核心团队以外的人员维护。升级 Open WebUI 前请先备份�
 - 类型：`str`
 - 默认值：空字符串
 - 持久化：这是 `ConfigVar` 变量，保存在配置键 `audio.realtime.openai.api_key` 下。
-- 描述：设置 API 密钥，用于 Realtime API。通常作为 Bearer 令牌发送。若使用 `api-key` 请求头，则须设为 `AUDIO_REALTIME_PROVIDER=azure`。密钥仅保存在服务器端。若设为 `AUDIO_REALTIME_AUTH_TYPE=microsoft_entra_id`，则不使用此密钥。
+- 描述：设置 Realtime API 的 API 密钥。通常以 Bearer 令牌的形式发送，使用 Azure 时则通过 `api-key` 请求头发送（`AUDIO_REALTIME_PROVIDER=azure`）。密钥仅保存在服务器端。若设为 `AUDIO_REALTIME_AUTH_TYPE=microsoft_entra_id`，则不使用此密钥。
 
 #### `AUDIO_REALTIME_MODEL` {#audio\_realtime\_model}
 

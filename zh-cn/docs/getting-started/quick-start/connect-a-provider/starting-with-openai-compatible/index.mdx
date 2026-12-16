@@ -680,7 +680,7 @@ AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST=30
 
 :::info OAuth 认证类型
 
-当 **Auth** 设为 **OAuth** 时，Open WebUI 会把用户 SSO 登录得到的访问令牌以 bearer token 的形式发送给该服务器。浏览器中的聊天使用该浏览器会话的登录状态。当该会话没有令牌，或请求根本没有浏览器会话（使用 API key 或 bearer token 的 API 调用）时，则使用该用户最近一次 SSO 登录的结果。从未通过 SSO 登录的用户不会发送任何令牌。
+当**认证方式**设为 **OAuth** 时，Open WebUI 会把用户 SSO 登录得到的访问令牌以 bearer token 的形式发送给该服务器。浏览器中的聊天使用该浏览器会话的登录状态。当该会话没有令牌，或请求根本没有浏览器会话（使用 API key 或 bearer token 的 API 调用）时，则使用该用户最近一次 SSO 登录的结果。从未通过 SSO 登录的用户不会发送任何令牌。请向提供商请求 `offline_access`，以便令牌过期后仍能刷新。详见[确保提供商令牌可以持续刷新](/features/authentication-access/auth/sso#keeping-provider-tokens-refreshable)。
 
 :::
 

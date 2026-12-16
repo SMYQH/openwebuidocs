@@ -33,6 +33,7 @@ title: "Okta SSO（OIDC）"
     ![Okta 客户端密钥](/images/tutorials/okta/okta-auth-clientkey.png)
 
 6.  确保在 **Assignments** 标签下将正确的用户或群组分配给该应用程序。
+7.  **（可选）** 如果用户要使用**认证方式**设为 **OAuth** 的连接或 MCP 工具服务器，请在 **General** 选项卡的 **Grant type** 下勾选 **Refresh Token**，并在下方配置的 `OAUTH_SCOPES` 中添加 `offline_access`。只有同时完成这两项设置，Okta 才会返回刷新令牌。没有刷新令牌，提供商令牌一旦过期，这些功能就会停止工作。详见[确保提供商令牌可以持续刷新](/features/authentication-access/auth/sso#keeping-provider-tokens-refreshable)。
 
 ### 2. 向 ID 令牌添加群组声明 {#2-add-a-groups-claim-to-the-id-token}
 

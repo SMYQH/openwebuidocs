@@ -104,6 +104,25 @@ Open WebUI 将 OAuth 会话存储在服务器上。这样可避免大令牌（�
 
 更多信息请参阅[环境变量文档](https://docs.openwebui.com/reference/env-configuration/)。
 
+#### 确保提供商令牌可以持续刷新 {#keeping-provider-tokens-refreshable}
+
+将**认证方式**设为 **OAuth** 的连接和 MCP 工具服务器会发送用户通过 SSO 登录时从提供商获得的令牌。读取用户 OAuth 令牌的工具和函数也会使用该令牌。提供商令牌的有效期有限，Microsoft 和 Google 的令牌均在一小时后过期。过期后，相关功能下次需要令牌时，Open WebUI 会使用刷新令牌获取新令牌。如果没有刷新令牌，或提供商拒绝接受该令牌，Open WebUI 会删除已保存的会话。日志中会出现以下警告。
+
+```
+WARNING | No refresh token available for session xxx
+WARNING | Token refresh failed for user xxx, provider oidc, deleting session xxx
+```
+
+用户仍处于 Open WebUI 登录状态，但必须退出并重新登录才能恢复这些功能。
+
+要获取可长期使用的刷新令牌，请请求 `offline_access` 作用域。Microsoft 和 Okta 只有在收到该请求时才会返回刷新令牌。Keycloak 默认会返回刷新令牌，但用户的 Keycloak 会话超时后，刷新令牌也会失效。因此，用户离开一段时间后回来，可能会发现这些功能无法使用。请求 `offline_access` 后，即使会话结束，刷新令牌也仍然有效。
+
+- **OIDC**：`OAUTH_SCOPES=openid email profile offline_access`
+- **Microsoft**：`MICROSOFT_OAUTH_SCOPE=openid email profile offline_access`
+- **Google**：设置 `access_type` 和 `prompt`，详见 [Google](#google)。
+
+将 [`JWT_EXPIRES_IN`](/reference/env-configuration#jwt_expires_in) 设为短于提供商允许刷新令牌闲置的最长时间。这样，用户就必须在刷新令牌过期前重新登录 Open WebUI，系统会在登录时保存新的刷新令牌。提供商端的配置请参阅 [Keycloak](/features/authentication-access/auth/sso/keycloak) 和 [Okta](/tutorials/auth-sso/okta-oidc-sso) 指南。
+
 ### 外部应用的 OAuth Token 交换 {#oauth-token-exchange-for-external-applications}
 
 Open WebUI 还支持**OAuth 令牌交换**。外部应用可以向 Open WebUI 提交 OAuth 提供商的访问令牌，换取 Open WebUI JWT 会话令牌，完成身份验证。这适用于已经从身份提供商获取 OAuth 令牌的脚本、命令行工具或服务，可用于编程访问。
@@ -162,6 +181,12 @@ Open WebUI 支持 **OIDC 后端通道注销**，允许您的身份提供商（Id
 GOOGLE_OAUTH_AUTHORIZE_PARAMS={"prompt":"consent","login_hint":"user@example.com","hd":"example.com"}
 ```
 
+Google 仅在 `access_type` 为 `offline` 时返回刷新令牌。后续登录时，还要求 `prompt` 为 `consent` 才会再次返回刷新令牌。如果用户依赖**认证方式**设为 **OAuth** 的连接或工具，请同时设置这两个参数，确保一小时后仍能使用这些功能。这样设置后，用户每次登录都会看到 Google 的授权同意页面。详见[确保提供商令牌可以持续刷新](#keeping-provider-tokens-refreshable)。
+
+```bash
+GOOGLE_OAUTH_AUTHORIZE_PARAMS={"access_type":"offline","prompt":"consent"}
+```
+
 ### Microsoft {#microsoft}
 
 要配置 Microsoft OAuth 客户端，请参阅 [Microsoft 的文档](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app)，了解如何创建 Microsoft OAuth 客户端，用于**网页应用**。
@@ -179,32 +204,13 @@ Microsoft OAuth 支持目前仅限于单个租户，即单个 Entra 组织或个
 
 #### Token 刷新（`offline_access`） {#token-refresh-offline\_access}
 
-默认情况下，Microsoft 的身份平台只返回 `access_token`，大约 1 小时后过期。要启用自动 token 刷新（防止用户需要重新认证），请添加 `offline_access` scope：
+默认情况下，Microsoft 的身份平台只返回 `access_token`，大约 1 小时后过期。添加 `offline_access` 作用域后，Microsoft 还会返回刷新令牌。
 
 ```
 MICROSOFT_OAUTH_SCOPE=openid email profile offline_access
 ```
 
-`offline_access` scope 指示 Microsoft 还返回**刷新 token**，Open WebUI 的服务端会话中间件使用它在过期前自动获取新的访问 token。
-
-:::warning `offline_access` 缺失的症状
-
-没有 `offline_access`，用户登录超过 1 小时后可能会看到重复的日志警告：
-
-```
-WARNING | No refresh token available for session xxx
-WARNING | Token refresh failed for user xxx, provider microsoft, deleting session xxx
-```
-
-基本对话功能（使用 Open WebUI JWT）**不受**影响，但以下功能**将**失败：
-
-- MCP 工具服务器（使用 `auth_type: "system_oauth"`）
-- 模型连接中将 **Auth** 设置为 **OAuth**
-- OneDrive / SharePoint 文件访问
-
-头像不受影响：图片是在登录回调时用刚签发的访问 token 获取的，因此不需要 refresh token。
-
-:::
+如果未添加该作用域，使用提供商令牌的连接、工具服务器和工具将在登录约一小时后停止工作。日志警告和受影响功能的完整列表见[确保提供商令牌可以持续刷新](#keeping-provider-tokens-refreshable)。
 
 :::tip
 
@@ -241,7 +247,7 @@ Microsoft Entra ID 中无需额外配置。`offline_access` scope 对于具有�
 1. `OAUTH_CLIENT_SECRET` - OIDC 客户端密钥
 1. `OPENID_PROVIDER_URL` - **必填。** OIDC well known URL，例如 `https://accounts.google.com/.well-known/openid-configuration`
 1. `OAUTH_PROVIDER_NAME` - 在 UI 上显示的提供商名称，默认为 SSO
-1. `OAUTH_SCOPES` - 请求的 scope。默认为 `openid email profile`
+1. `OAUTH_SCOPES` - 要请求的作用域。默认为 `openid email profile`。添加 `offline_access` 可[确保提供商令牌可以持续刷新](#keeping-provider-tokens-refreshable)。
 1. [`OAUTH_TOKEN_ENDPOINT_AUTH_METHOD`](/reference/env-configuration#oauth_token_endpoint_auth_method) - 可选。Open WebUI 对提供方令牌端点进行认证的方式（`client_secret_basic`、`client_secret_post` 或 `none`）。当提供方只接受其中一种方式时才需要设置。登录和令牌刷新都使用该方式，因此使用 `client_secret_basic` 时，刷新时客户端 ID 和密钥也会放在 HTTP Basic 头中。
 1. `OPENID_REDIRECT_URI` - 可选，用于覆盖重定向 URI。为空时，Open WebUI 会根据传入的请求推导出 `<open-webui>/oauth/oidc/callback`，而这正是你需要在提供方处注册的值。
 1. `OAUTH_AUDIENCE`：可选的 `audience` 值，作为额外查询参数传给 oauth 提供商的授权端点。

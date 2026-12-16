@@ -42,7 +42,7 @@ MCP 服务器保有状态，支持采样、输入请求和持久会话等功能�
 | **无** | 不发送凭据 | 无需令牌的本地服务器或内部网络。 |
 | **Bearer** | 你填写的 **密钥**，所有用户共用 | 服务器需要一个 API 令牌。密钥为空时，Bearer 不发送 Authorization 请求头，需要该请求头的服务器会拒绝连接。 |
 | **会话** | 用户自己的 Open WebUI 会话令牌 | 服务器向 Open WebUI 验证身份。 |
-| **OAuth** | 用户通过 Open WebUI SSO 登录取得的访问令牌 | 用户通过同一提供商登录 Open WebUI，且令牌涵盖服务器需要的权限范围。 |
+| **OAuth** | 用户通过 Open WebUI SSO 登录取得的访问令牌 | 用户通过同一提供商登录 Open WebUI，且令牌涵盖服务器需要的权限范围。登录时请请求 `offline_access`，以便[持续刷新令牌](/features/authentication-access/auth/sso#keeping-provider-tokens-refreshable)。 |
 | **OAuth 2.1** | 由服务器的授权服务器按用户发放令牌，通过动态客户端注册（DCR）注册客户端 | 服务器支持 DCR。如果注册遭拒，连接会切换到 **OAuth 2.1 (Static)** 并要求填写客户端 ID 和密钥。 |
 | **OAuth 2.1 (Static)** | 同样按用户发放令牌，使用你在提供商处创建的 **客户端 ID** 和 **客户端密钥** | 提供商不支持 DCR，或安全团队手动管理凭据。 |
 | **OAuth 2.1 (CIMD)** | 同样按用户发放令牌，使用 Open WebUI 提供的客户端 ID 元数据文档 | 授权服务器支持 CIMD。无需 DCR 或客户端密钥。将 **WebUI URL** 设为 Open WebUI 的公开 HTTPS 地址，并确保授权服务器可访问。 |

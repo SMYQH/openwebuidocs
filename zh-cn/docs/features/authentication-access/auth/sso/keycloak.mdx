@@ -152,3 +152,15 @@ ENABLE_OAUTH_GROUP_CREATION=true
 # The claim key for groups in the token
 OAUTH_GROUPS_CLAIM=groups
 ```
+
+## 10. 确保 OAuth 连接的令牌持续有效 {#10-keep-tokens-working-for-oauth-connections}
+
+将**认证方式**设为 **OAuth** 的连接和 MCP 工具服务器会发送用户登录 Keycloak 时获得的提供商令牌。令牌过期后，Open WebUI 会使用刷新令牌获取新令牌。普通的 Keycloak 刷新令牌会随用户的 Keycloak 会话一起失效。会话空闲时间达到 **SSO Session Idle** 或总时长达到 **SSO Session Max** 时，会话就会结束（见 **Realm settings > Sessions**）。客户端还可单独设置 **Client Session Idle** 和 **Client Session Max**。用户离开一段时间后回来，虽然仍处于 Open WebUI 登录状态，但必须退出并重新登录才能恢复这些连接。
+
+请向 Keycloak 请求离线令牌，也就是长期刷新令牌。只要在每个 **Offline Session Idle** 周期内（默认为 30 天）至少使用一次，Keycloak 就会让离线令牌保持有效，不受普通会话超时设置的影响。
+
+```env
+OAUTH_SCOPES=openid email profile offline_access
+```
+
+将 [`JWT_EXPIRES_IN`](/reference/env-configuration#jwt_expires_in) 设为短于 **Offline Session Idle** 的时长。如果客户端单独设置了 **Client Offline Session Idle**，则 `JWT_EXPIRES_IN` 也应短于该时长。默认值 `4w` 短于默认的 30 天。这样，用户就必须在离线令牌过期前重新登录 Open WebUI，届时系统会获取新的离线令牌。日志警告见[确保提供商令牌可以持续刷新](/features/authentication-access/auth/sso#keeping-provider-tokens-refreshable)。
