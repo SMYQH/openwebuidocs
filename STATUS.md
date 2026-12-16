@@ -3,9 +3,9 @@
 ## en-us Source Version
 
 - **Repo** `en-us` (submodule)
-- **Git commit** `baa33de956196520e28c79cd130c396d4fd77cd7`
+- **Git commit** `0484c378842dd2f242245dc3bf193dd802775d9a`
 - **Upstream branch** `main`
-- **Snapshot date** 2026-12-11 (Asia/Shanghai)
+- **Snapshot date** 2026-12-16 (Asia/Shanghai)
 
 ## Translation Progress Overview
 
@@ -16,13 +16,20 @@
 | en-us `_category_.json` | 50 |
 | zh-cn `_category_.json` | 50 |
 | File coverage | **100%**. Every upstream document and category has a Chinese counterpart. |
-| Semantic review | **304/304 changed pairs passed**. The checker validated source, target, and configuration hashes. |
-| Strict checker audit | **384/384 pairs** with 0 errors, 0 warnings, 0 notes, and 21 exact exceptions. |
+| Semantic review | **9/9 changed pairs passed**. The checker validated source, target, and configuration hashes. |
+| Strict checker audit | **384/384 pairs** with 0 errors, 0 warnings, 0 notes, and 20 exact exceptions. |
 | Production build | **Passed** with Node.js 24.15.0. Generated 316 routed documentation pages with zero broken links, anchors, Markdown links, or duplicate routes. |
-| Other checks | TypeScript typecheck, 185 checker behavior tests, and both offline DeepL plans passed. |
+| Other checks | TypeScript typecheck, 191 checker behavior tests, and both offline DeepL plans passed. Download and sitemap checks passed for all 316 built pages. |
 | Optional search smoke test | Blocked by the existing missing `zh-cn/workers/docs-search/src/search.mjs` import. The production build generated the search corpus. |
 
 See the [semantic review workflow](.agents/skills/translation-semantic-review/SKILL.md) and [checker workflow](.agents/skills/translation-checker/SKILL.md). Exact exceptions expire when either document changes beyond line endings.
+
+### 2026-12-16 Sync through `0484c378`
+
+- Synced five upstream commits that modified nine existing documents. File paths, categories, assets, and site code stayed unchanged.
+- Updated OAuth token refresh guidance for SSO, Keycloak, Okta, MCP, and OpenAI-compatible connections. Translated the new vision section and clarified which security inquiries can go by email. Vulnerability reports and CVE requests go exclusively through GitHub Security Advisories.
+- Removed the Keycloak exception after upstream closed the environment example's code fence. Translated remaining type and default notes in the environment reference.
+- Two upstream discrepancies remain. The SSO guide and environment reference disagree on whether Google and Microsoft sign-out requires `OPENID_PROVIDER_URL`. The OpenAI-compatible guide predicts verification failure without `/models`, but its MiniMax instructions predict success.
 
 ### 2026-12-12 Machine-readable documentation
 
