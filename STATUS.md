@@ -3,9 +3,9 @@
 ## en-us Source Version
 
 - **Repo** `en-us` (submodule)
-- **Git commit** `0484c378842dd2f242245dc3bf193dd802775d9a`
+- **Git commit** `5bf2c22d9ec526fc7e97dc4e735a6f50ec365b46`
 - **Upstream branch** `main`
-- **Snapshot date** 2026-12-16 (Asia/Shanghai)
+- **Snapshot date** 2026-12-17 (Asia/Shanghai)
 
 ## Translation Progress Overview
 
@@ -16,13 +16,16 @@
 | en-us `_category_.json` | 50 |
 | zh-cn `_category_.json` | 50 |
 | File coverage | **100%**. Every upstream document and category has a Chinese counterpart. |
-| Semantic review | **9/9 changed pairs passed**. The checker validated source, target, and configuration hashes. |
+| Semantic review | **1/1 changed pair passed**. The checker validated source, target, and configuration hashes. |
 | Strict checker audit | **384/384 pairs** with 0 errors, 0 warnings, 0 notes, and 20 exact exceptions. |
-| Production build | **Passed** with Node.js 24.15.0. Generated 316 routed documentation pages with zero broken links, anchors, Markdown links, or duplicate routes. |
-| Other checks | TypeScript typecheck, 191 checker behavior tests, and both offline DeepL plans passed. Download and sitemap checks passed for all 316 built pages. |
-| Optional search smoke test | Blocked by the existing missing `zh-cn/workers/docs-search/src/search.mjs` import. The production build generated the search corpus. |
+| Production build | **Passed** with Node.js 24.22.3. Generated 316 routed documentation pages with zero broken links, anchors, Markdown links, or duplicate routes. |
+| Other checks | Download and sitemap checks passed for all 316 built pages. |
 
 See the [semantic review workflow](.agents/skills/translation-semantic-review/SKILL.md) and [checker workflow](.agents/skills/translation-checker/SKILL.md). Exact exceptions expire when either document changes beyond line endings.
+
+### 2026-12-17 Sync through `5bf2c22d`
+
+- Synced the shorter Mission page. The new opening leads with the mission statement and condenses the examples and vision. The Chinese page keeps its stable anchors and existing external link policy.
 
 ### 2026-12-16 Sync through `0484c378`
 
